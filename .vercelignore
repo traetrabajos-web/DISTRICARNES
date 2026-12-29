@@ -1,0 +1,14 @@
+.git
+.dockerignore
+Dockerfile
+Dockerfile.vercel
+docker-compose.yml
+phpunit.xml
+tests/
+db/db/*.sql
+db/db/*.txt
+node_modules
+composer.json
+composer.lock
+assets/icon/*.mp4
+assets/img-sobre-nosotros/

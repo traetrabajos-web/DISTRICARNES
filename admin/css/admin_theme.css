@@ -1,0 +1,1315 @@
+/* ============================================================
+   DISTRICARNES — Panel de Administración
+   admin_theme.css — tema + responsividad completa
+   Cargado en todas las páginas admin después de theme.css.
+   ============================================================ */
+
+/* ============================================================
+   1. BASE / LAYOUT
+   ============================================================ */
+html[data-theme="light"] body,
+html[data-theme="light"] .main-content {
+    background: var(--dc-bg) !important;
+    color: var(--dc-text) !important;
+}
+html[data-theme="dark"] body,
+html[data-theme="dark"] .main-content {
+    background: var(--dc-bg) !important;
+    color: var(--dc-text) !important;
+}
+
+/* Overrides de body con gradiente negro hardcodeado */
+body {
+    background: var(--dc-bg) !important;
+    color: var(--dc-text) !important;
+}
+
+/* ============================================================
+   2. SIDEBAR — TEMA + RESPONSIVE
+   ============================================================ */
+.sidebar {
+    background: var(--dc-surface) !important;
+    border-right: 1px solid var(--dc-border) !important;
+    transition: transform 0.3s ease, background-color 0.25s ease !important;
+}
+
+.sidebar .logo {
+    background: transparent !important;
+    border-bottom: 1px solid var(--dc-border) !important;
+    padding-bottom: 16px;
+    margin-bottom: 24px;
+}
+
+/* Nav links */
+.sidebar .nav-link,
+.sidebar .menu-item {
+    color: var(--dc-text-muted) !important;
+    border-radius: var(--dc-radius-sm) !important;
+    padding: 11px 14px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    transition: background 0.18s ease, color 0.18s ease, border-left-color 0.18s ease !important;
+    border-left: 3px solid transparent;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.925rem;
+    margin-bottom: 2px;
+}
+
+.sidebar .nav-link i,
+.sidebar .menu-item i {
+    width: 20px;
+    text-align: center;
+    color: var(--dc-text-faint) !important;
+    font-size: 1rem;
+    flex-shrink: 0;
+    margin-right: 0 !important;
+}
+
+.sidebar .nav-link:hover,
+.sidebar .menu-item:hover {
+    background: var(--dc-hover) !important;
+    color: var(--dc-text) !important;
+    border-left-color: var(--dc-primary) !important;
+}
+
+.sidebar .nav-link:hover i,
+.sidebar .menu-item:hover i {
+    color: var(--dc-primary) !important;
+}
+
+/* Indicador lateral rojo en item activo */
+.sidebar .nav-link.active,
+.sidebar .menu-item.active {
+    background: var(--dc-primary-soft) !important;
+    color: var(--dc-primary) !important;
+    border-left-color: var(--dc-primary) !important;
+    font-weight: 700 !important;
+}
+
+.sidebar .nav-link.active i,
+.sidebar .menu-item.active i {
+    color: var(--dc-primary) !important;
+}
+
+.sidebar .menu-divider {
+    border-top: 1px solid var(--dc-border) !important;
+    margin: 8px 0 !important;
+}
+
+/* ============================================================
+   3. TOPBAR / HEADER DEL PANEL
+   ============================================================ */
+.main-content .header {
+    position: static !important;
+    top: auto; left: auto; right: auto; width: auto;
+    z-index: auto;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--dc-surface) !important;
+    border-bottom: 1px solid var(--dc-border) !important;
+    padding: 14px 20px !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+    margin-bottom: 0 !important;
+}
+
+.header .header-left,
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.header h1 {
+    font-size: 1.5rem !important;
+    font-weight: 700 !important;
+    color: var(--dc-text) !important;
+    background: none !important;
+    -webkit-text-fill-color: unset !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.menu-toggle {
+    background: var(--dc-surface-2) !important;
+    border: 1px solid var(--dc-border) !important;
+    color: var(--dc-text) !important;
+    width: 38px; height: 38px;
+    border-radius: var(--dc-radius-sm) !important;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease;
+    flex-shrink: 0;
+}
+
+.menu-toggle:hover {
+    background: var(--dc-hover) !important;
+    border-color: var(--dc-primary) !important;
+    color: var(--dc-primary) !important;
+}
+
+.header-right,
+.header .header-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+/* Buscador */
+.search-box {
+    position: relative;
+}
+
+.search-box input {
+    background: var(--dc-surface-2) !important;
+    border: 1px solid var(--dc-border-strong) !important;
+    color: var(--dc-text) !important;
+    border-radius: var(--dc-radius-sm) !important;
+    padding: 9px 38px 9px 12px !important;
+    width: 240px;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.search-box input:focus {
+    outline: none;
+    border-color: var(--dc-primary) !important;
+    box-shadow: 0 0 0 3px var(--dc-ring) !important;
+}
+
+.search-box input::placeholder { color: var(--dc-text-faint) !important; }
+.search-box i { color: var(--dc-text-faint) !important; }
+
+/* Notificaciones */
+.notifications i { color: var(--dc-text-muted) !important; }
+.notifications:hover i { color: var(--dc-primary) !important; }
+.notification-badge {
+    background: var(--dc-primary) !important;
+    color: #fff !important;
+}
+
+/* Perfil de usuario topbar */
+.user-profile {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--dc-surface-2) !important;
+    border: 1px solid var(--dc-border) !important;
+    border-radius: var(--dc-radius-full) !important;
+    padding: 6px 12px !important;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.user-profile:hover {
+    background: var(--dc-hover) !important;
+    border-color: var(--dc-primary) !important;
+}
+
+.user-avatar {
+    background: linear-gradient(135deg, var(--dc-primary), var(--dc-accent)) !important;
+    color: #fff !important;
+}
+
+.user-avatar-large {
+    background: linear-gradient(135deg, var(--dc-primary), var(--dc-accent)) !important;
+    color: #fff !important;
+}
+
+/* ============================================================
+   4. DROPDOWN DE USUARIO
+   ============================================================ */
+.user-dropdown {
+    background: var(--dc-surface) !important;
+    border: 1px solid var(--dc-border) !important;
+    box-shadow: var(--dc-shadow-lg) !important;
+    color: var(--dc-text) !important;
+    border-radius: var(--dc-radius) !important;
+}
+
+.user-info-dropdown {
+    background: var(--dc-surface-2) !important;
+    border-bottom: 1px solid var(--dc-border) !important;
+}
+
+.user-details h4 { color: var(--dc-text) !important; }
+.user-details p  { color: var(--dc-text-muted) !important; }
+
+.user-role {
+    background: linear-gradient(135deg, var(--dc-primary), var(--dc-accent)) !important;
+    color: #fff !important;
+}
+
+.menu-divider { background: var(--dc-border) !important; }
+
+.menu-item {
+    color: var(--dc-text-muted) !important;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.menu-item:hover {
+    background: var(--dc-hover) !important;
+    color: var(--dc-text) !important;
+}
+
+.menu-item i { color: var(--dc-primary) !important; }
+
+.menu-item.logout { color: var(--dc-danger) !important; }
+.menu-item.logout i { color: var(--dc-danger) !important; }
+.menu-item.logout:hover {
+    background: rgba(220, 38, 38, 0.08) !important;
+    color: var(--dc-danger) !important;
+}
+
+/* ============================================================
+   5. STAT CARDS CON JERARQUÍA VISUAL
+   ============================================================ */
+.stat-card {
+    background: var(--dc-surface) !important;
+    border: 1px solid var(--dc-border) !important;
+    border-radius: var(--dc-radius) !important;
+    box-shadow: var(--dc-shadow-sm) !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+    /* Línea roja superior de jerarquía */
+    border-top: 3px solid var(--dc-primary) !important;
+}
+
+.stat-card:hover {
+    transform: translateY(-3px) !important;
+    box-shadow: var(--dc-shadow) !important;
+    border-color: var(--dc-primary) !important;
+}
+
+.stat-title, .stat-label, .stat-header {
+    color: var(--dc-text-muted) !important;
+    font-size: 0.82rem !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.06em !important;
+}
+
+.stat-value { color: var(--dc-text) !important; }
+
+.stat-icon {
+    border-radius: var(--dc-radius-sm) !important;
+    box-shadow: var(--dc-shadow-sm) !important;
+}
+
+.stat-change.positive, .stat-change.up, .trend-up { color: var(--dc-success) !important; }
+.stat-change.negative, .stat-change.down, .trend-down { color: var(--dc-danger) !important; }
+.trend-neutral { color: var(--dc-text-faint) !important; }
+
+/* ============================================================
+   6. TABLAS — RESPONSIVE + TEMA
+   ============================================================ */
+.table-container,
+.sales-table-container,
+.users-table-container {
+    background: var(--dc-surface) !important;
+    border: 1px solid var(--dc-border) !important;
+    border-radius: var(--dc-radius) !important;
+    overflow-x: auto !important;   /* scroll horizontal en móvil */
+    -webkit-overflow-scrolling: touch;
+}
+
+table,
+.table,
+.users-table,
+.orders-table,
+.invoices-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--dc-surface) !important;
+    color: var(--dc-text) !important;
+    min-width: 600px; /* fuerza scroll en pantallas pequeñas */
+}
+
+table thead th,
+.table thead th,
+.users-table thead th,
+.orders-table thead th,
+.invoices-table thead th {
+    background: var(--dc-surface-2) !important;
+    color: var(--dc-text-muted) !important;
+    border-bottom: 2px solid var(--dc-border) !important;
+    padding: 12px 14px !important;
+    font-size: 0.78rem !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.06em !important;
+    white-space: nowrap;
+}
+
+table tbody td,
+.table tbody td,
+.users-table tbody td,
+.orders-table tbody td,
+.invoices-table tbody td {
+    color: var(--dc-text) !important;
+    border-bottom: 1px solid var(--dc-border-soft) !important;
+    padding: 12px 14px !important;
+    vertical-align: middle;
+}
+
+table tbody tr:hover,
+.table tbody tr:hover,
+.users-table tbody tr:hover,
+.orders-table tbody tr:hover {
+    background: var(--dc-hover) !important;
+}
+
+table tbody tr:nth-child(even),
+.users-table tbody tr:nth-child(even),
+.orders-table tbody tr:nth-child(even) {
+    background: var(--dc-surface-2) !important;
+}
+
+table tbody tr:nth-child(even):hover,
+.users-table tbody tr:nth-child(even):hover,
+.orders-table tbody tr:nth-child(even):hover {
+    background: var(--dc-hover) !important;
+}
+
+.customer-name, .item-name, .product-title { color: var(--dc-text) !important; }
+.customer-email { color: var(--dc-text-muted) !important; }
+
+/* ============================================================
+   7. CARDS DE CONTENIDO (productos, inventory, etc.)
+   ============================================================ */
+.product-card,
+.inventory-card,
+.promotion-card,
+.category-card,
+.report-card,
+.profile-card,
+.settings-card,
+.chart-container,
+.activity-feed,
+.alerts-section {
+    background: var(--dc-surface) !important;
+    border: 1px solid var(--dc-border) !important;
+    border-radius: var(--dc-radius) !important;
+    box-shadow: var(--dc-shadow-sm) !important;
+    color: var(--dc-text) !important;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+.product-card:hover,
+.inventory-card:hover,
+.promotion-card:hover,
+.category-card:hover,
+.report-card:hover {
+    border-color: var(--dc-primary) !important;
+    box-shadow: var(--dc-shadow) !important;
+}
+
+.product-image,
+.inventory-card .card-image {
+    background: var(--dc-surface-2) !important;
+    border-bottom: 1px solid var(--dc-border) !important;
+}
+
+.card-footer,
+.profile-footer,
+.settings-footer {
+    background: var(--dc-surface-2) !important;
+    border-top: 1px solid var(--dc-border) !important;
+}
+
+.info-label, .detail-label, .lotes-title { color: var(--dc-text-muted) !important; }
+.info-value, .detail-value, .profile-info { color: var(--dc-text) !important; }
+.detail-row, .info-grid { border-bottom: 1px solid var(--dc-border-soft) !important; }
+
+.product-price, .item-price, .lote-price { color: var(--dc-price) !important; font-weight: 700 !important; }
+.product-stock, .product-status, .lote-qty, .lote-exp { color: var(--dc-text-muted) !important; }
+
+/* Section titles */
+.section-title, .table-title, .table-header,
+.page-title, .export-title, .card-title {
+    color: var(--dc-text) !important;
+    font-weight: 700 !important;
+}
+
+.section-title i { color: var(--dc-primary) !important; }
+
+/* Quick actions */
+.action-btn {
+    background: var(--dc-primary) !important;
+    color: #fff !important;
+    border: none !important;
+    border-radius: var(--dc-radius-sm) !important;
+    font-weight: 600 !important;
+    transition: background 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease !important;
+}
+
+.action-btn:hover {
+    background: var(--dc-primary-hover) !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 18px var(--dc-ring) !important;
+}
+
+/* ============================================================
+   8. BOTONES
+   ============================================================ */
+.btn-primary {
+    background: var(--dc-primary) !important;
+    border: 1px solid var(--dc-primary) !important;
+    color: #fff !important;
+    border-radius: var(--dc-radius-sm) !important;
+    font-weight: 600 !important;
+    transition: background 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease !important;
+}
+.btn-primary:hover {
+    background: var(--dc-primary-hover) !important;
+    box-shadow: 0 4px 14px var(--dc-ring) !important;
+}
+
+.btn-secondary, .action-btn-profile {
+    background: var(--dc-surface-2) !important;
+    border: 1px solid var(--dc-border-strong) !important;
+    color: var(--dc-text) !important;
+    border-radius: var(--dc-radius-sm) !important;
+    font-weight: 500 !important;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease !important;
+}
+.btn-secondary:hover, .action-btn-profile:hover {
+    border-color: var(--dc-primary) !important;
+    color: var(--dc-primary) !important;
+    background: var(--dc-hover) !important;
+}
+
+.btn-danger {
+    background: rgba(220,38,38,0.10) !important;
+    border: 1px solid rgba(220,38,38,0.40) !important;
+    color: var(--dc-danger) !important;
+    border-radius: var(--dc-radius-sm) !important;
+    font-weight: 600 !important;
+}
+.btn-danger:hover { background: rgba(220,38,38,0.20) !important; }
+
+.btn-success {
+    background: rgba(22,163,74,0.10) !important;
+    border: 1px solid rgba(22,163,74,0.40) !important;
+    color: var(--dc-success) !important;
+    border-radius: var(--dc-radius-sm) !important;
+    font-weight: 600 !important;
+}
+.btn-success:hover { background: rgba(22,163,74,0.20) !important; }
+
+/* Botones de tabla */
+.btn-view, .btn-edit, .btn-email,
+.btn-download, .btn-inline,
+.btn-export, .btn-toggle, .btn-link {
+    background: var(--dc-surface-2) !important;
+    border: 1px solid var(--dc-border) !important;
+    color: var(--dc-text) !important;
+    border-radius: var(--dc-radius-sm) !important;
+    font-size: 0.82rem !important;
+    padding: 5px 10px !important;
+    transition: border-color 0.15s ease, color 0.15s ease !important;
+}
+.btn-view:hover, .btn-edit:hover, .btn-email:hover,
+.btn-download:hover, .btn-inline:hover,
+.btn-export:hover, .btn-toggle:hover, .btn-link:hover {
+    border-color: var(--dc-primary) !important;
+    color: var(--dc-primary) !important;
+}
+
+.btn-delete {
+    background: var(--dc-surface-2) !important;
+    border: 1px solid rgba(220,38,38,0.35) !important;
+    color: var(--dc-danger) !important;
+    border-radius: var(--dc-radius-sm) !important;
+    font-size: 0.82rem !important;
+    padding: 5px 10px !important;
+}
+.btn-delete:hover { background: rgba(220,38,38,0.10) !important; }
+
+/* ============================================================
+   9. FORMULARIOS
+   ============================================================ */
+.form-control,
+.form-group input,
+.form-group select,
+.form-group textarea,
+input.form-control,
+select.form-control,
+textarea.form-control {
+    background: var(--dc-surface-2) !important;
+    border: 1px solid var(--dc-border-strong) !important;
+    color: var(--dc-text) !important;
+    border-radius: var(--dc-radius-sm) !important;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+.form-control::placeholder,
+.form-group input::placeholder,
+.form-group textarea::placeholder { color: var(--dc-text-faint) !important; }
+
+.form-control:focus,
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    border-color: var(--dc-primary) !important;
+    box-shadow: 0 0 0 3px var(--dc-ring) !important;
+    outline: none;
+    background: var(--dc-surface) !important;
+}
+
+select option {
+    background: var(--dc-surface-2) !important;
+    color: var(--dc-text) !important;
+}
+
+.form-group label,
+.form-label,
+.form-grid label { color: var(--dc-text-muted) !important; font-size: 0.85rem !important; font-weight: 600 !important; }
+
+.image-upload,
+.image-preview,
+.avatar-preview,
+.photo-actions {
+    background: var(--dc-surface-2) !important;
+    border: 2px dashed var(--dc-border-strong) !important;
+    color: var(--dc-text-muted) !important;
+    border-radius: var(--dc-radius) !important;
+}
+
+/* Filtros */
+.search-filter-bar, .filter-bar {
+    background: var(--dc-surface) !important;
+    border: 1px solid var(--dc-border) !important;
+    border-radius: var(--dc-radius-sm) !important;
+    padding: 12px 16px !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+    align-items: flex-end !important;
+}
+
+.filter-select, .filter-input,
+.filter select, .filter input {
+    background: var(--dc-surface-2) !important;
+    border: 1px solid var(--dc-border-strong) !important;
+    color: var(--dc-text) !important;
+    border-radius: var(--dc-radius-sm) !important;
+}
+
+.filter-group label, .filter label { color: var(--dc-text-muted) !important; }
+
+/* ============================================================
+   10. MODALES
+   ============================================================ */
+.modal-content {
+    background: var(--dc-surface) !important;
+    border: 1px solid var(--dc-border) !important;
+    box-shadow: var(--dc-shadow-lg) !important;
+    border-radius: var(--dc-radius) !important;
+    color: var(--dc-text) !important;
+    max-width: 95vw !important; /* no desborda en móvil */
+}
+
+.modal-header, .modal-footer {
+    background: var(--dc-surface-2) !important;
+    border-color: var(--dc-border) !important;
+    color: var(--dc-text) !important;
+}
+
+.modal-title, .modal-body { color: var(--dc-text) !important; }
+.modal-header .close, .close-btn { color: var(--dc-text-muted) !important; }
+.modal-header .close:hover, .close-btn:hover { color: var(--dc-primary) !important; }
+
+/* ============================================================
+   11. BADGES DE ESTADO
+   ============================================================ */
+.status-active, .status-completed, .status-paid,
+.status-normal-stock, .status-scheduled, .factus-sent {
+    background: rgba(22,163,74,0.12) !important;
+    color: var(--dc-success) !important;
+    border: 1px solid rgba(22,163,74,0.30) !important;
+    padding: 3px 10px !important;
+    border-radius: var(--dc-radius-full) !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    display: inline-block;
+}
+
+.status-pending, .status-processing, .factus-pending {
+    background: rgba(217,119,6,0.12) !important;
+    color: var(--dc-warning) !important;
+    border: 1px solid rgba(217,119,6,0.30) !important;
+    padding: 3px 10px !important;
+    border-radius: var(--dc-radius-full) !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    display: inline-block;
+}
+
+.status-inactive, .status-expired, .status-cancelled,
+.status-low-stock, .factus-error {
+    background: rgba(220,38,38,0.10) !important;
+    color: var(--dc-danger) !important;
+    border: 1px solid rgba(220,38,38,0.30) !important;
+    padding: 3px 10px !important;
+    border-radius: var(--dc-radius-full) !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    display: inline-block;
+}
+
+.status-badge, .lowstock-badge, .expiry-badge,
+.lote-tag, .proof-badge {
+    background: var(--dc-surface-2) !important;
+    color: var(--dc-text-muted) !important;
+    border: 1px solid var(--dc-border) !important;
+    padding: 3px 10px !important;
+    border-radius: var(--dc-radius-full) !important;
+    font-size: 0.78rem !important;
+}
+
+/* ============================================================
+   12. PAGINACIÓN Y PESTAÑAS
+   ============================================================ */
+.pagination button, .pagination a {
+    background: var(--dc-surface-2) !important;
+    border: 1px solid var(--dc-border) !important;
+    color: var(--dc-text) !important;
+    border-radius: var(--dc-radius-sm) !important;
+    transition: border-color 0.15s ease, color 0.15s ease !important;
+}
+.pagination button:hover, .pagination a:hover {
+    border-color: var(--dc-primary) !important;
+    color: var(--dc-primary) !important;
+}
+.pagination button.active, .pagination a.active, .pagination .active {
+    background: var(--dc-primary) !important;
+    border-color: var(--dc-primary) !important;
+    color: #fff !important;
+}
+
+.settings-tabs, .tab-content {
+    background: var(--dc-surface) !important;
+    border: 1px solid var(--dc-border) !important;
+}
+.tab-link { color: var(--dc-text-muted) !important; }
+.tab-link:hover { color: var(--dc-text) !important; }
+.tab-link.active {
+    color: var(--dc-primary) !important;
+    border-bottom: 2px solid var(--dc-primary) !important;
+}
+
+/* Empty states */
+.empty-state { color: var(--dc-text-faint) !important; }
+.empty-state i { color: var(--dc-border-strong) !important; }
+.empty-state h3, .empty-state .title { color: var(--dc-text-muted) !important; }
+
+/* ============================================================
+   13. SWEETALERT2 — SIEMPRE OSCURO EN EL PANEL
+   ============================================================ */
+.swal2-container { background: rgba(0,0,0,0.70) !important; }
+
+.swal2-popup.swal2-modal,
+.swal2-popup.swal2-toast {
+    background: #111111 !important;
+    color: #ffffff !important;
+    border: 1px solid #2a2a2a !important;
+    border-radius: 14px !important;
+}
+
+.swal2-title, .swal2-toast .swal2-title { color: #ffffff !important; }
+.swal2-html-container, .swal2-toast .swal2-html-container { color: #d1d5db !important; }
+.swal2-close { color: #ffffff !important; }
+
+.swal2-confirm {
+    background: var(--dc-primary) !important;
+    border-color: var(--dc-primary) !important;
+    color: #fff !important;
+    border-radius: var(--dc-radius-full) !important;
+}
+.swal2-confirm:hover { background: var(--dc-primary-hover) !important; }
+
+.swal2-cancel {
+    background: #1f1f1f !important;
+    color: #ffffff !important;
+    border-color: #333333 !important;
+    border-radius: var(--dc-radius-full) !important;
+}
+.swal2-cancel:hover { background: #2a2a2a !important; }
+
+.swal2-input, .swal2-textarea, .swal2-select {
+    background: #0f0f0f !important;
+    color: #ffffff !important;
+    border-color: #2a2a2a !important;
+}
+
+.swal2-timer-progress-bar { background: var(--dc-primary) !important; }
+
+/* ============================================================
+   14. SPINNER DE CARGA
+   ============================================================ */
+.loading {
+    display: flex; justify-content: center; align-items: center; padding: 60px;
+}
+.loading i {
+    font-size: 3rem;
+    color: var(--dc-primary);
+    animation: adminSpin 0.9s linear infinite;
+}
+@keyframes adminSpin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
+/* ============================================================
+   15. LOGIN DEL PANEL
+   ============================================================ */
+#loginForm {
+    background: var(--dc-surface) !important;
+    border: 1px solid var(--dc-border) !important;
+    box-shadow: var(--dc-shadow-lg) !important;
+    border-radius: var(--dc-radius) !important;
+    color: var(--dc-text) !important;
+}
+#loginForm .input-group-text {
+    background: var(--dc-surface-2) !important;
+    border-color: var(--dc-border-strong) !important;
+    color: var(--dc-text-muted) !important;
+}
+#loginForm .form-control,
+#loginForm input[type="email"],
+#loginForm input[type="password"] {
+    background: var(--dc-surface-2) !important;
+    border: 1px solid var(--dc-border-strong) !important;
+    color: var(--dc-text) !important;
+}
+#loginForm .form-label, #loginForm label { color: var(--dc-text) !important; }
+#loginForm input::placeholder { color: var(--dc-text-faint) !important; }
+.admin-header p, .form-section p { color: var(--dc-text-muted) !important; }
+
+/* Toggle de tema en el panel */
+.dc-theme-target .dc-theme-toggle {
+    background: var(--dc-surface-2) !important;
+    border: 1px solid var(--dc-border) !important;
+    border-radius: var(--dc-radius-sm) !important;
+    color: var(--dc-text) !important;
+}
+.dc-theme-target .dc-theme-toggle:hover {
+    border-color: var(--dc-primary) !important;
+    color: var(--dc-primary) !important;
+}
+
+/* ============================================================
+   16. RESPONSIVE — PANEL ADMIN
+   Breakpoints: 1200 / 992 / 768 / 480px
+   ============================================================ */
+
+/* --- Pantallas medianas: sidebar más angosto --- */
+@media (max-width: 1200px) {
+    .sidebar { width: 240px !important; }
+    .main-content { margin-left: 240px !important; }
+    .main-content.expanded { margin-left: 0 !important; }
+}
+
+/* --- Tablet landscape y abajo: sidebar oculto por defecto --- */
+@media (max-width: 992px) {
+    /* Sidebar se convierte en overlay lateral */
+    .sidebar {
+        transform: translateX(-100%) !important;
+        width: 280px !important;
+        z-index: 2000 !important;
+        box-shadow: 4px 0 24px rgba(0,0,0,0.50) !important;
+    }
+
+    .sidebar.active,
+    .sidebar.show {
+        transform: translateX(0) !important;
+    }
+
+    /* Overlay de fondo cuando sidebar está abierto */
+    .sidebar-overlay {
+        display: none;
+        position: fixed; inset: 0;
+        background: rgba(0,0,0,0.55);
+        z-index: 1999;
+        -webkit-backdrop-filter: blur(2px);
+        backdrop-filter: blur(2px);
+    }
+    .sidebar-overlay.active { display: block !important; }
+
+    /* Main content ocupa todo el ancho */
+    .main-content,
+    .main-content.expanded {
+        margin-left: 0 !important;
+        padding: 12px !important;
+    }
+
+    /* Header */
+    .main-content .header { padding: 12px 14px !important; }
+    .header h1 { font-size: 1.2rem !important; }
+    .search-box input { width: 180px !important; }
+
+    /* Stats grid: 2 columnas */
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 14px !important;
+    }
+
+    /* Dashboard grid: columna única */
+    .dashboard-grid {
+        grid-template-columns: 1fr !important;
+        gap: 16px !important;
+    }
+
+    /* Quick actions: 2 columnas */
+    .quick-actions {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 12px !important;
+    }
+}
+
+/* --- Tablet portrait y abajo --- */
+@media (max-width: 768px) {
+    .main-content { padding: 10px !important; }
+
+    /* Stats: columna única */
+    .stats-grid {
+        grid-template-columns: 1fr !important;
+        gap: 12px !important;
+    }
+
+    .stat-value { font-size: 2rem !important; }
+
+    /* Quick actions: columna única */
+    .quick-actions { grid-template-columns: 1fr !important; }
+
+    /* Header — ocultar buscador para ganar espacio */
+    .search-box { display: none !important; }
+
+    /* User-info: ocultar nombre, mostrar solo avatar */
+    .user-profile span:not(.user-avatar) { display: none !important; }
+    #userMenuArrow { display: none !important; }
+
+    /* Tablas: scroll horizontal */
+    .table-container,
+    .sales-table-container,
+    .users-table-container {
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        border-radius: var(--dc-radius) !important;
+    }
+
+    table, .table, .users-table, .orders-table, .invoices-table {
+        min-width: 560px !important;
+    }
+
+    /* Formularios: una columna */
+    .form-grid,
+    .form-row {
+        grid-template-columns: 1fr !important;
+        flex-direction: column !important;
+    }
+
+    /* Filtros: columna única */
+    .search-filter-bar, .filter-bar {
+        flex-direction: column !important;
+        align-items: stretch !important;
+    }
+    .filter-select, .filter-input,
+    .filter select, .filter input {
+        width: 100% !important;
+    }
+
+    /* Modales */
+    .modal-content {
+        width: 95vw !important;
+        margin: 10px auto !important;
+    }
+
+    /* Cards de productos: 2 columnas */
+    .products-grid,
+    .inventory-grid,
+    .promotions-grid,
+    .categories-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 12px !important;
+    }
+
+    /* Profile header */
+    .profile-header {
+        flex-direction: column !important;
+        text-align: center !important;
+        gap: 12px !important;
+    }
+
+    /* Pagination */
+    .pagination {
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+        justify-content: center !important;
+    }
+}
+
+/* --- Móvil pequeño --- */
+@media (max-width: 480px) {
+    .main-content { padding: 8px !important; }
+
+    /* Header compacto */
+    .main-content .header { padding: 10px 10px !important; gap: 6px !important; }
+    .header h1 { font-size: 1rem !important; }
+
+    /* Stat card compacto */
+    .stat-card { padding: 14px !important; }
+    .stat-value { font-size: 1.6rem !important; }
+    .stat-icon { width: 40px !important; height: 40px !important; font-size: 1.1rem !important; }
+
+    /* Cards: columna única */
+    .products-grid,
+    .inventory-grid,
+    .promotions-grid,
+    .categories-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    /* Dropdown de usuario: ancho máximo en pantalla */
+    .user-dropdown { width: min(320px, 92vw) !important; right: -8px !important; }
+
+    /* Acciones de tabla en pila */
+    td .actions,
+    td .btn-group {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 4px !important;
+    }
+
+    /* Botones de acción más compactos */
+    .btn-view, .btn-edit, .btn-delete,
+    .btn-email, .btn-download,
+    .btn-inline, .btn-export {
+        padding: 4px 8px !important;
+        font-size: 0.76rem !important;
+    }
+
+    /* Quick actions: siempre columna única */
+    .quick-actions { grid-template-columns: 1fr !important; padding: 0 !important; }
+    .action-btn { padding: 14px 16px !important; }
+
+    /* Sidebar: 90% del ancho en pantallas muy pequeñas */
+    .sidebar { width: 88vw !important; max-width: 320px !important; }
+}
+
+/* ============================================================
+   17. OVERRIDES MODO CLARO — PANEL ADMIN
+   Paleta blanca/gris/roja. Sin nada de color piel ni crema.
+   ============================================================ */
+html[data-theme="light"] body,
+html[data-theme="light"] .main-content {
+    background: var(--dc-bg) !important;   /* #f5f6f8 — gris muy claro */
+    color: var(--dc-text) !important;       /* #111827 */
+}
+
+html[data-theme="light"] .sidebar {
+    background: #ffffff !important;
+    border-right-color: var(--dc-border) !important;
+    box-shadow: 2px 0 12px rgba(17,24,39,0.06) !important;
+}
+
+html[data-theme="light"] .sidebar .logo {
+    border-bottom-color: var(--dc-border) !important;
+}
+
+html[data-theme="light"] .sidebar .nav-link,
+html[data-theme="light"] .sidebar .menu-item {
+    color: var(--dc-text-muted) !important;
+}
+
+html[data-theme="light"] .sidebar .nav-link i,
+html[data-theme="light"] .sidebar .menu-item i {
+    color: var(--dc-text-faint) !important;
+}
+
+html[data-theme="light"] .sidebar .nav-link:hover,
+html[data-theme="light"] .sidebar .menu-item:hover {
+    background: var(--dc-surface-2) !important;
+    color: var(--dc-text) !important;
+    border-left-color: var(--dc-primary) !important;
+}
+
+html[data-theme="light"] .sidebar .nav-link.active,
+html[data-theme="light"] .sidebar .menu-item.active {
+    background: var(--dc-primary-soft) !important;
+    color: var(--dc-primary) !important;
+    border-left-color: var(--dc-primary) !important;
+}
+
+html[data-theme="light"] .main-content .header {
+    background: #ffffff !important;
+    border-bottom-color: var(--dc-border) !important;
+    box-shadow: 0 1px 6px rgba(17,24,39,0.05) !important;
+}
+
+html[data-theme="light"] .header h1 {
+    color: var(--dc-text) !important;
+    background: none !important;
+    -webkit-text-fill-color: unset !important;
+}
+
+html[data-theme="light"] .menu-toggle {
+    background: var(--dc-surface-2) !important;
+    border-color: var(--dc-border) !important;
+    color: var(--dc-text) !important;
+}
+
+html[data-theme="light"] .search-box input {
+    background: var(--dc-surface-2) !important;
+    border-color: var(--dc-border-strong) !important;
+    color: var(--dc-text) !important;
+}
+
+html[data-theme="light"] .user-profile {
+    background: var(--dc-surface-2) !important;
+    border-color: var(--dc-border) !important;
+}
+
+html[data-theme="light"] .user-dropdown {
+    background: #ffffff !important;
+    border-color: var(--dc-border) !important;
+    box-shadow: var(--dc-shadow-lg) !important;
+}
+
+html[data-theme="light"] .user-info-dropdown {
+    background: var(--dc-surface-2) !important;
+}
+
+html[data-theme="light"] .menu-item { color: var(--dc-text-muted) !important; }
+html[data-theme="light"] .menu-item:hover { background: var(--dc-hover) !important; color: var(--dc-text) !important; }
+html[data-theme="light"] .menu-divider { background: var(--dc-border) !important; }
+
+/* Stat cards modo claro */
+html[data-theme="light"] .stat-card {
+    background: #ffffff !important;
+    border-color: var(--dc-border) !important;
+    box-shadow: var(--dc-shadow-sm) !important;
+}
+
+/* Tablas modo claro */
+html[data-theme="light"] .table-container,
+html[data-theme="light"] .sales-table-container,
+html[data-theme="light"] .users-table-container {
+    background: #ffffff !important;
+    border-color: var(--dc-border) !important;
+}
+
+html[data-theme="light"] table thead th,
+html[data-theme="light"] .table thead th {
+    background: var(--dc-surface-2) !important;
+    color: var(--dc-text-muted) !important;
+    border-bottom-color: var(--dc-border) !important;
+}
+
+html[data-theme="light"] table tbody td,
+html[data-theme="light"] .table tbody td {
+    color: var(--dc-text) !important;
+    border-bottom-color: var(--dc-border-soft) !important;
+}
+
+html[data-theme="light"] table tbody tr:hover,
+html[data-theme="light"] .table tbody tr:hover { background: var(--dc-hover) !important; }
+
+html[data-theme="light"] table tbody tr:nth-child(even),
+html[data-theme="light"] .table tbody tr:nth-child(even) {
+    background: var(--dc-surface-2) !important;
+}
+
+/* Cards contenido modo claro */
+html[data-theme="light"] .product-card,
+html[data-theme="light"] .inventory-card,
+html[data-theme="light"] .promotion-card,
+html[data-theme="light"] .category-card,
+html[data-theme="light"] .report-card,
+html[data-theme="light"] .profile-card,
+html[data-theme="light"] .settings-card,
+html[data-theme="light"] .chart-container,
+html[data-theme="light"] .activity-feed,
+html[data-theme="light"] .alerts-section {
+    background: #ffffff !important;
+    border-color: var(--dc-border) !important;
+    box-shadow: var(--dc-shadow-sm) !important;
+    color: var(--dc-text) !important;
+}
+
+/* Formularios modo claro */
+html[data-theme="light"] .form-control,
+html[data-theme="light"] .form-group input,
+html[data-theme="light"] .form-group select,
+html[data-theme="light"] .form-group textarea {
+    background: var(--dc-surface-2) !important;
+    border-color: var(--dc-border-strong) !important;
+    color: var(--dc-text) !important;
+}
+
+html[data-theme="light"] .modal-content {
+    background: #ffffff !important;
+    border-color: var(--dc-border) !important;
+}
+
+html[data-theme="light"] #loginForm {
+    background: #ffffff !important;
+    border-color: var(--dc-border) !important;
+}
+
+/* ============================================================
+   18. OVERRIDES MODO OSCURO — PANEL ADMIN
+   Tinte rojizo cálido en superficies para coherencia con la marca.
+   ============================================================ */
+html[data-theme="dark"] body,
+html[data-theme="dark"] .main-content {
+    background: var(--dc-bg) !important;   /* #0d0b0b */
+    color: var(--dc-text) !important;
+}
+
+html[data-theme="dark"] .sidebar {
+    background: var(--dc-surface) !important;  /* #1a1414 */
+    border-right-color: var(--dc-border) !important;
+}
+
+html[data-theme="dark"] .main-content .header {
+    background: var(--dc-surface) !important;
+    border-bottom-color: var(--dc-border) !important;
+}
+
+html[data-theme="dark"] .user-dropdown {
+    background: var(--dc-surface-2) !important;
+    border-color: var(--dc-border-strong) !important;
+}
+
+html[data-theme="dark"] .user-info-dropdown {
+    background: var(--dc-surface-3) !important;
+}
+
+html[data-theme="dark"] .stat-card {
+    background: var(--dc-surface) !important;
+    border-color: var(--dc-border) !important;
+}
+
+html[data-theme="dark"] .table-container,
+html[data-theme="dark"] .sales-table-container,
+html[data-theme="dark"] .users-table-container,
+html[data-theme="dark"] table,
+html[data-theme="dark"] .table {
+    background: var(--dc-surface) !important;
+    border-color: var(--dc-border) !important;
+    color: var(--dc-text) !important;
+}
+
+html[data-theme="dark"] table thead th,
+html[data-theme="dark"] .table thead th {
+    background: var(--dc-surface-2) !important;
+    color: var(--dc-text-muted) !important;
+    border-bottom-color: var(--dc-border) !important;
+}
+
+html[data-theme="dark"] table tbody td,
+html[data-theme="dark"] .table tbody td {
+    color: var(--dc-text) !important;
+    border-bottom-color: var(--dc-border-soft) !important;
+}
+
+html[data-theme="dark"] table tbody tr:nth-child(even),
+html[data-theme="dark"] .table tbody tr:nth-child(even) {
+    background: var(--dc-surface-2) !important;
+}
+
+html[data-theme="dark"] .product-card,
+html[data-theme="dark"] .inventory-card,
+html[data-theme="dark"] .promotion-card,
+html[data-theme="dark"] .category-card,
+html[data-theme="dark"] .report-card,
+html[data-theme="dark"] .profile-card,
+html[data-theme="dark"] .settings-card,
+html[data-theme="dark"] .chart-container,
+html[data-theme="dark"] .activity-feed,
+html[data-theme="dark"] .alerts-section {
+    background: var(--dc-surface) !important;
+    border-color: var(--dc-border) !important;
+}
+
+html[data-theme="dark"] .form-control,
+html[data-theme="dark"] .form-group input,
+html[data-theme="dark"] .form-group select,
+html[data-theme="dark"] .form-group textarea {
+    background: var(--dc-surface-2) !important;
+    border-color: var(--dc-border-strong) !important;
+    color: var(--dc-text) !important;
+}
+
+html[data-theme="dark"] select option {
+    background: var(--dc-surface-2) !important;
+    color: var(--dc-text) !important;
+}
+
+html[data-theme="dark"] .modal-content {
+    background: var(--dc-surface-2) !important;
+    border-color: var(--dc-border) !important;
+}
+
+html[data-theme="dark"] .modal-header,
+html[data-theme="dark"] .modal-footer {
+    background: var(--dc-surface-2) !important;
+    border-color: var(--dc-border) !important;
+}
+
+html[data-theme="dark"] #loginForm {
+    background: var(--dc-surface) !important;
+    border-color: var(--dc-border) !important;
+}
+
+html[data-theme="dark"] .search-filter-bar,
+html[data-theme="dark"] .filter-bar {
+    background: var(--dc-surface) !important;
+    border-color: var(--dc-border) !important;
+}
+
+html[data-theme="dark"] .filter-select,
+html[data-theme="dark"] .filter-input,
+html[data-theme="dark"] .filter select,
+html[data-theme="dark"] .filter input {
+    background: var(--dc-surface-2) !important;
+    border-color: var(--dc-border-strong) !important;
+    color: var(--dc-text) !important;
+}
+
+/* Categorías / botones de filtro */
+html[data-theme="light"] .category-btn {
+    background: var(--dc-surface-2) !important;
+    border-color: var(--dc-border) !important;
+    color: var(--dc-text) !important;
+}
+html[data-theme="light"] .category-btn:hover,
+html[data-theme="light"] .category-btn.active {
+    background: var(--dc-primary) !important;
+    border-color: var(--dc-primary) !important;
+    color: #ffffff !important;
+}
+html[data-theme="dark"] .category-btn {
+    background: var(--dc-surface-2) !important;
+    border-color: var(--dc-border-strong) !important;
+    color: var(--dc-text-muted) !important;
+}
+html[data-theme="dark"] .category-btn:hover,
+html[data-theme="dark"] .category-btn.active {
+    border-color: var(--dc-primary) !important;
+    color: var(--dc-primary) !important;
+}
+
+/* Perfil */
+html[data-theme="light"] .profile-header {
+    background: linear-gradient(135deg, #ffffff, var(--dc-surface-2)) !important;
+    border-bottom-color: var(--dc-border) !important;
+}
+html[data-theme="dark"] .profile-header {
+    background: linear-gradient(135deg, var(--dc-surface-2), var(--dc-surface-3)) !important;
+    border-bottom-color: var(--dc-border) !important;
+}
