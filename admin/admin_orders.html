@@ -14,22 +14,22 @@
             } catch (e) { location.href = '../index.php'; }
         })();
     </script>
-    <script src="js/admin_session.js?v=20261230c"></script>
-    <script src="js/admin_onboarding.js?v=20261230c"></script>
-    <script src="../static/js/auth_modal.js?v=20261230c"></script>
-    <link rel="stylesheet" href="../static/css/theme.css?v=20261230c">
-    <script src="../static/js/theme.js?v=20261230c"></script>
+    <script src="js/admin_session.js?v=20261230d"></script>
+    <script src="js/admin_onboarding.js?v=20261230d"></script>
+    <script src="../static/js/auth_modal.js?v=20261230d"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261230d">
+    <script src="../static/js/theme.js?v=20261230d"></script>
     <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230c">
-    <link rel="stylesheet" href="css/panel_menu.css?v=20261230c">
-    <link rel="stylesheet" href="css/panel_app.css?v=20261230c">
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230d">
+    <link rel="stylesheet" href="css/panel_menu.css?v=20261230d">
+    <link rel="stylesheet" href="css/panel_app.css?v=20261230d">
 </head>
 <body class="panel">
     <nav id="sidebar"></nav>
-    <script src="js/panel_menu.js?v=20261230c"></script>
+    <script src="js/panel_menu.js?v=20261230d"></script>
 
     <main id="mainContent"><div class="p-ancho">
         <div class="p-barra">
@@ -49,9 +49,9 @@
         </div>
     </div></main>
 
-    <script src="../static/js/admin_logout.js?v=20261230c"></script>
-    <script src="../static/js/csrf_client.js?v=20261230c"></script>
-    <script src="js/panel_app.js?v=20261230c"></script>
+    <script src="../static/js/admin_logout.js?v=20261230d"></script>
+    <script src="../static/js/csrf_client.js?v=20261230d"></script>
+    <script src="js/panel_app.js?v=20261230d"></script>
     <script>
         const { $, esc, pesos, estado } = P;
         const URL_ESTADO = 'orders/orders_update_status.php';
@@ -172,11 +172,12 @@
         window.exportarPagina = f => P.exportar(f, 'Pedidos', [{ nombre: 'Pedidos', cols: ['Pedido', 'Fecha', 'Cliente', 'Correo', 'Entrega', 'Pago', 'Estado', 'Envío', 'Total'], filas: visible.map(p => [p.id, P.dia(p.created_at), p.customer_name, p.customer_email, P.entrega(p.delivery_method), P.pago(p.pay_method), P.estadoTexto(p.status), p.envio || 0, p.total]) }]);
         cargar().then(ok => {
             const id = new URLSearchParams(location.search).get('orderId'), p = id && pedidos.find(x => String(x.id) === id);
-            if (ok && p) abrir(p); else if (ok && !pedidos.some(x => enGrupo(x, 'atender'))) tabs.poner('todos');
+            if (ok && P.param('q')) $('buscar').value = P.param('q');
+            if (ok && p) abrir(p); else if (ok && (P.param('ver') in GRUPO)) tabs.poner(P.param('ver')); else if (ok && P.param('q')) tabs.poner('todos'); else if (ok && !pedidos.some(x => enGrupo(x, 'atender'))) tabs.poner('todos');
         });
         setInterval(() => { if (!document.hidden && !P.hayLateral()) cargar(true); }, 30000);
     </script>
-    <script src="../static/js/session_guard.js?v=20261230c" defer></script>
-    <script src="../static/js/network_guard.js?v=20261230c" defer></script>
+    <script src="../static/js/session_guard.js?v=20261230d" defer></script>
+    <script src="../static/js/network_guard.js?v=20261230d" defer></script>
 </body>
 </html>

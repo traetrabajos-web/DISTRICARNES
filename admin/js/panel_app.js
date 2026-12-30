@@ -121,6 +121,25 @@
     };
   };
 
+  // Cambia un botón por un campo: Enter o salir guarda, Escape deja como estaba
+  P.editarNumero = (boton, valor, etiqueta, { min = 0, guardar, cancelar }) => {
+    const i = document.createElement('input');
+    i.type = 'number'; i.min = min; i.step = 1; i.value = valor; i.className = 'p-stock-in'; i.setAttribute('aria-label', etiqueta);
+    boton.replaceWith(i); i.focus(); i.select();
+    let listo = false;
+    const fin = si => {
+      if (listo) return; listo = true;
+      const v = i.value.trim();
+      if (!si || v === '' || Number(v) === Number(valor)) return cancelar();
+      if (!/^\d+$/.test(v) || Number(v) < min) { P.fallo(`Escribe un número entero de ${min} en adelante.`); return cancelar(); }
+      i.disabled = true; guardar(Number(v));
+    };
+    i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') fin(true); if (e.key === 'Escape') fin(false); });
+    i.addEventListener('blur', () => fin(true));
+  };
+  P.param = k => new URLSearchParams(location.search).get(k) || '';
+  P.iniciales = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+
   // ---------- Pedidos ----------
   const EST = { PENDING: ['Pendiente', 'ambar'], PAID: ['Pagado', 'morado'], PROCESSING: ['En proceso', 'azul'], COMPLETED: ['Completado', 'verde'], CANCELLED: ['Cancelado', 'gris'] };
   P.estado = s => { const k = String(s || '').toUpperCase().replace('CANCELED', 'CANCELLED'); return EST[k] ? k : 'PENDING'; };

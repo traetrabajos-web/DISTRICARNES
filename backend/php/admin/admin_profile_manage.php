@@ -26,8 +26,8 @@ switch ($action) {
 }
 
 function updateProfile($conexion, $userId) {
-    $fullName = $_POST['fullName'] ?? '';
-    $email = $_POST['email'] ?? '';
+    $fullName = trim($_POST['fullName'] ?? '');
+    $email = trim($_POST['email'] ?? '');
 
     if (empty($fullName) || empty($email)) {
         echo json_encode(['success' => false, 'message' => 'Por favor, completa todos los campos.']);
@@ -40,7 +40,7 @@ function updateProfile($conexion, $userId) {
     }
 
     // Check if email is already in use by another user
-    $sql_check = "SELECT id_usuario FROM usuario WHERE correo_electronico = ? AND id_usuario != ?";
+    $sql_check = "SELECT id_usuario FROM usuario WHERE LOWER(correo_electronico) = LOWER(?) AND id_usuario != ?";
     $stmt_check = $conexion->prepare($sql_check);
     $stmt_check->execute([$email, $userId]);
     $row_check = $stmt_check->fetch(PDO::FETCH_ASSOC);

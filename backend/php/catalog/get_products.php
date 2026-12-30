@@ -209,6 +209,8 @@ function provider_name(PDO $db, $id, ?string $idCol, ?string $nameCol, array &$c
 
 $products = [];
 while ($row = $result->fetch(PDO::FETCH_ASSOC)) {
+  // Productos guardados antes de la corrección: tenían la categoría solo en categoria_id
+  if (array_key_exists('id_categoria', $row) && $row['id_categoria'] === null && !empty($row['categoria_id'])) $row['id_categoria'] = $row['categoria_id'];
   // Unificar/normalizar campo de imagen
   $image = null;
   foreach (['imagen','image','imagen_url','image_url','foto','imagen_producto','url_imagen'] as $c) {

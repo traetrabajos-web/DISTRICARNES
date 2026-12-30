@@ -165,6 +165,16 @@ if ($action === 'create' || $action === 'update') {
             }
         }
     }
+    // Dos personas no pueden compartir nombre de acceso (ana@gmail y ana@hotmail)
+    if (!empty($data['usuario_usuario'])) {
+        $data['usuario_usuario'] = $raiz = substr($data['usuario_usuario'], 0, 44);
+        $st = $conexion->prepare('SELECT 1 FROM usuario WHERE LOWER(TRIM(usuario_usuario)) = LOWER(?)');
+        for ($n = 2; $n < 200; $n++) {
+            $st->execute([$data['usuario_usuario']]);
+            if (!$st->fetch()) break;
+            $data['usuario_usuario'] = $raiz . $n;
+        }
+    }
     // Asegurar que nombres y apellidos se guarden en las columnas del sistema de ventas
     if (in_array('usuario_nombre', $columns, true)) $data['usuario_nombre'] = $first ?: 'Sin Nombre';
     if (in_array('usuario_apellido', $columns, true)) $data['usuario_apellido'] = $last ?: 'Sin Apellido';
@@ -235,10 +245,7 @@ if ($action === 'create' || $action === 'update') {
     // Asegurar que nombres y apellidos se actualicen en las columnas del sistema de ventas
     if (in_array('usuario_nombre', $columns, true)) $data['usuario_nombre'] = $first ?: 'Sin Nombre';
     if (in_array('usuario_apellido', $columns, true)) $data['usuario_apellido'] = $last ?: 'Sin Apellido';
-    if (in_array('usuario_usuario', $columns, true)) {
-        $parts = explode('@', $email);
-        $data['usuario_usuario'] = $parts[0];
-    }
+    // El nombre de acceso no cambia al editar: la persona seguiría entrando con el de siempre
     
     $setParts = [];
     foreach (array_keys($data) as $col) { $setParts[] = "\"$col\" = ?"; }

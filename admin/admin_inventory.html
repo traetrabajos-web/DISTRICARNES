@@ -14,22 +14,22 @@
             } catch (e) { location.href = '../index.php'; }
         })();
     </script>
-    <script src="js/admin_session.js?v=20261230c"></script>
-    <script src="js/admin_onboarding.js?v=20261230c"></script>
-    <script src="../static/js/auth_modal.js?v=20261230c"></script>
-    <link rel="stylesheet" href="../static/css/theme.css?v=20261230c">
-    <script src="../static/js/theme.js?v=20261230c"></script>
+    <script src="js/admin_session.js?v=20261230d"></script>
+    <script src="js/admin_onboarding.js?v=20261230d"></script>
+    <script src="../static/js/auth_modal.js?v=20261230d"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261230d">
+    <script src="../static/js/theme.js?v=20261230d"></script>
     <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230c">
-    <link rel="stylesheet" href="css/panel_menu.css?v=20261230c">
-    <link rel="stylesheet" href="css/panel_app.css?v=20261230c">
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230d">
+    <link rel="stylesheet" href="css/panel_menu.css?v=20261230d">
+    <link rel="stylesheet" href="css/panel_app.css?v=20261230d">
 </head>
 <body class="panel">
     <nav id="sidebar"></nav>
-    <script src="js/panel_menu.js?v=20261230c"></script>
+    <script src="js/panel_menu.js?v=20261230d"></script>
 
     <main id="mainContent"><div class="p-ancho">
         <div class="p-barra">
@@ -49,9 +49,9 @@
         </div>
     </div></main>
 
-    <script src="../static/js/admin_logout.js?v=20261230c"></script>
-    <script src="../static/js/csrf_client.js?v=20261230c"></script>
-    <script src="js/panel_app.js?v=20261230c"></script>
+    <script src="../static/js/admin_logout.js?v=20261230d"></script>
+    <script src="../static/js/csrf_client.js?v=20261230d"></script>
+    <script src="js/panel_app.js?v=20261230d"></script>
     <script>
         const { $, esc, pesos } = P;
         const URL_INV = 'admin/admin_inventory_manage.php', DIAS = 7;
@@ -121,17 +121,8 @@
             const m = e.target.closest('[data-mas]'), s = e.target.closest('[data-stock]');
             if (m) return reabastecer(m.dataset.mas);
             if (!s) return;
-            const p = buscarP(s.dataset.stock), i = document.createElement('input');
-            i.type = 'number'; i.min = 0; i.step = 1; i.value = p.stock; i.className = 'p-stock-in'; i.setAttribute('aria-label', `Stock de ${p.nombre}`);
-            s.replaceWith(i); i.focus(); i.select();
-            let listo = false;
-            const fin = guardar => {
-                if (listo) return; listo = true;
-                const v = i.value.trim();
-                if (guardar && v !== '' && Number(v) !== p.stock) { if (!/^\d+$/.test(v)) { P.fallo('Escribe un número entero de 0 en adelante.'); return pintar(true); } i.disabled = true; guardarStock(p, Number(v)); } else pintar(true);
-            };
-            i.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') fin(true); if (ev.key === 'Escape') fin(false); });
-            i.addEventListener('blur', () => fin(true));
+            const p = buscarP(s.dataset.stock);
+            P.editarNumero(s, p.stock, `Stock de ${p.nombre}`, { guardar: n => guardarStock(p, n), cancelar: () => pintar(true) });
         });
 
         function abrir(p) {
@@ -170,9 +161,9 @@
         }
         $('reabastecer').addEventListener('click', () => reabastecer());
         window.exportarPagina = x => P.exportar(x, 'Inventario', [{ nombre: 'Inventario', cols: ['Producto', 'Categoría', 'Stock', 'Mínimo', 'Estado', 'Vence', 'Precio compra', 'Precio venta', 'Valor en bodega'], filas: visible.map(p => [p.nombre, p.cat, p.stock, p.min, ROT[situ(p)][1], vence(p), p.costo, p.precio, p.costo * p.stock]) }]);
-        cargar();
+        cargar().then(() => { if (P.param('ver')) tabs.poner(P.param('ver')); });
     </script>
-    <script src="../static/js/session_guard.js?v=20261230c" defer></script>
-    <script src="../static/js/network_guard.js?v=20261230c" defer></script>
+    <script src="../static/js/session_guard.js?v=20261230d" defer></script>
+    <script src="../static/js/network_guard.js?v=20261230d" defer></script>
 </body>
 </html>

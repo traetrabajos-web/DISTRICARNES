@@ -73,6 +73,17 @@ try {
   $stmt = $conexion->query("SELECT $select FROM usuario ORDER BY id_usuario DESC");
   $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+  // Cuánto ha comprado cada quien, sin contar pedidos cancelados
+  try {
+    $compras = [];
+    foreach ($conexion->query("SELECT LOWER(user_email) AS correo, COUNT(*) AS n, SUM(total) AS total, MAX(created_at) AS ultimo FROM orders_pg WHERE status <> 'CANCELLED' AND user_email IS NOT NULL GROUP BY 1") as $c) { $compras[$c['correo']] = $c; }
+    foreach ($users as &$u) {
+      $c = $compras[strtolower((string)$u['correo_electronico'])] ?? null;
+      $u['pedidos'] = (int)($c['n'] ?? 0); $u['comprado'] = (float)($c['total'] ?? 0); $u['ultimo_pedido'] = $c['ultimo'] ?? null;
+    }
+    unset($u);
+  } catch (Throwable $e) { error_log('get_users.php (compras): ' . $e->getMessage()); }
+
   echo json_encode(['ok' => true, 'count' => count($users), 'users' => $users], JSON_UNESCAPED_UNICODE);
 } catch (Exception $e) {
   http_response_code(500);

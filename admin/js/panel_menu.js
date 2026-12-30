@@ -16,8 +16,13 @@
   nav.setAttribute('aria-label', 'Menú del panel');
   nav.innerHTML = '<a class="p-logo" href="./admin_dashboard.html"><img src="../assets/icon/LOGO-DISTRICARNES.png" alt="DistriCarnes, inicio del panel"></a><div class="p-grupos">' +
     GRUPOS.map(function (g) { return (g[0] ? '<p class="p-grupo">' + g[0] + '</p>' : '') + g[1].map(enlace).join(''); }).join('') +
-    '</div><div class="p-pie"><a class="p-link" href="../index.php" title="Ver la tienda"><i class="fas fa-store" aria-hidden="true"></i><span>Ver la tienda</span></a>' +
+    '</div><div class="p-pie"><a class="p-link" href="./admin_profile.html" title="Mi perfil" data-menu="profile"' + (actual === 'profile' ? ' aria-current="page"' : '') + '><i class="fas fa-circle-user" aria-hidden="true"></i><span id="menuNombre">Mi perfil</span></a><a class="p-link" href="../index.php" title="Ver la tienda"><i class="fas fa-store" aria-hidden="true"></i><span>Ver la tienda</span></a>' +
     '<a class="p-link" href="#" id="menuSalir" title="Cerrar sesión"><i class="fas fa-right-from-bracket" aria-hidden="true"></i><span>Cerrar sesión</span></a></div>';
+  try {
+    var yo = JSON.parse(localStorage.getItem('userData') || '{}'); yo = yo.user || yo;
+    var nom = String(yo.nombre || yo.nombres_completos || '').trim().toLowerCase().split(/\s+/).slice(0, 2).map(function (x) { return x.charAt(0).toUpperCase() + x.slice(1); }).join(' ');
+    if (nom) document.getElementById('menuNombre').textContent = nom;
+  } catch (e) {}
   document.getElementById('menuSalir').addEventListener('click', function (e) { e.preventDefault(); if (window.logout) window.logout(); });
 
   var grande = function () { return window.innerWidth > 992; };

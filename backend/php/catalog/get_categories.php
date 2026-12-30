@@ -15,7 +15,7 @@ function getColumns(PDO $db, string $table): array {
 
 $productoCols = getColumns($conexion, 'producto');
 $categoriaIdCol = null;
-foreach (['categoria_id', 'id_categoria', 'category_id'] as $c) {
+foreach (['id_categoria', 'categoria_id', 'category_id'] as $c) {
   if (in_array($c, $productoCols, true)) { $categoriaIdCol = $c; break; }
 }
 $categoriaTextCol = in_array('categoria', $productoCols, true) ? 'categoria' : null;
@@ -119,4 +119,4 @@ echo json_encode([
   'count' => count($categories),
   'categories' => $categories
 ], JSON_UNESCAPED_UNICODE);
-?>
+?>

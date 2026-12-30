@@ -141,6 +141,22 @@ if ($action === 'toggle') {
   exit;
 }
 
+// Cambiar solo el precio, desde la lista
+if ($action === 'set_price') {
+  $id = (int)($_POST['product_id'] ?? 0);
+  $precio = $_POST['price'] ?? '';
+  if ($id <= 0 || !is_numeric($precio) || $precio <= 0 || $precio > 99999999) {
+    echo json_encode(['success' => false, 'message' => 'El precio debe ser mayor a 0.']);
+    exit;
+  }
+  $st = $conexion->prepare('UPDATE producto SET precio_venta = ? WHERE id_producto = ?');
+  $st->execute([round((float)$precio), $id]);
+  cache_respuesta_invalidar();
+  $ok = $st->rowCount() > 0;
+  echo json_encode(['success' => $ok, 'message' => $ok ? 'Precio actualizado' : 'Producto no encontrado']);
+  exit;
+}
+
 // Eliminar producto
 if ($action === 'delete') {
   $productId = $_POST['product_id'] ?? null;
@@ -197,7 +213,8 @@ if ($action === 'create' || $action === 'update') {
   $error = null;
   if (trim((string)($_POST['productName'] ?? '')) === '') $error = 'Escribe el nombre del producto.';
   elseif (!is_numeric($num('productPrice')) || $num('productPrice') <= 0) $error = 'El precio debe ser mayor a 0.';
-  elseif (!is_numeric($num('productStock')) || $num('productStock') < 0) $error = 'El stock no puede ser negativo.';
+  // Al editar, el stock solo llega si se cambió: así no se pisan las ventas que entraron mientras tanto
+  elseif (($action === 'create' || $num('productStock') !== null) && (!ctype_digit((string)$num('productStock')))) $error = 'El stock debe ser un número entero de 0 en adelante.';
   elseif ($num('purchasePrice') !== null && (!is_numeric($num('purchasePrice')) || $num('purchasePrice') < 0)) $error = 'El precio de compra no puede ser negativo.';
   elseif ($num('productExpiry') !== null && !DateTime::createFromFormat('!Y-m-d', $num('productExpiry'))) $error = 'La fecha de caducidad no es válida.';
   elseif ($num('productCategory') === null) $error = 'Elige una categoría.';
@@ -206,7 +223,7 @@ if ($action === 'create' || $action === 'update') {
   $fields = [
     'nombre' => $_POST['productName'] ?? null,
     'precio' => isset($_POST['productPrice']) ? (float)$_POST['productPrice'] : null,
-    'stock' => isset($_POST['productStock']) ? (int)$_POST['productStock'] : null,
+    'stock' => $num('productStock') !== null ? (int)$num('productStock') : null,
     'stock_minimo' => $num('stock_minimo') !== null ? max(0, (int)$num('stock_minimo')) : null,
     'fecha_vencimiento' => $num('productExpiry'),
     'lote' => ($_POST['batchNumber'] ?? '') ?: null,
@@ -249,8 +266,10 @@ if ($action === 'create' || $action === 'update') {
   $catTextCol = in_array('categoria', $columns, true) ? 'categoria' : null;
   if ($selectedCategory !== null) {
     if ($catIdCol) {
-      // Usar el ID de categoría (FK)
-      $fields[$catIdCol] = $selectedCategory;
+      // La tabla tiene dos columnas de categoría y la tienda lee id_categoria: se guardan las dos iguales
+      foreach (['id_categoria','categoria_id','category_id'] as $c) {
+        if (in_array($c, $columns, true)) $fields[$c] = $selectedCategory;
+      }
     } elseif ($catTextCol) {
       // Usar el nombre de categoría en texto
       $fields[$catTextCol] = $selectedCategory;
@@ -353,7 +372,7 @@ if ($action === 'create' || $action === 'update') {
   // En este caso, si id_proveedor es NOT NULL en DB, necesitamos enviarlo.
   // Podríamos poner un valor por defecto o NULL si la BD lo permite.
   // Asumiremos 1 si no se envía, o NULL.
-  if (in_array('id_proveedor', $columns, true) && !isset($fields['id_proveedor'])) {
+  if ($action === 'create' && in_array('id_proveedor', $columns, true) && !isset($fields['id_proveedor'])) {
       $fields['id_proveedor'] = 1; // Default provider ID
   }
 
@@ -405,7 +424,7 @@ if ($action === 'create' || $action === 'update') {
             );
         }
         if ($ok) { cache_respuesta_invalidar(); }
-        echo json_encode(['success' => $ok, 'message' => $ok ? 'Producto creado' : 'No se pudo crear el producto']);
+        echo json_encode(['success' => $ok, 'id' => $newId, 'message' => $ok ? 'Producto creado' : 'No se pudo crear el producto']);
     } catch (PDOException $e) {
         error_log('admin_products_manage.php (crear): ' . $e->getMessage());
         echo json_encode(['success' => false, 'message' => 'Error de base de datos al crear el producto']);
@@ -442,6 +461,11 @@ if ($action === 'create' || $action === 'update') {
         echo json_encode(['success' => false, 'message' => $up['error']]); exit;
       }
     }
+    // La fecha llegó vacía a propósito: se quita, y el producto deja de estar vencido
+    if (isset($_POST['productExpiry']) && $_POST['productExpiry'] === '' && in_array('fecha_caducidad', $columns, true)) {
+      $filtered['fecha_caducidad'] = null;
+      if (in_array('estado_vencido', $columns, true)) $filtered['estado_vencido'] = 'false';
+    }
     if (empty($filtered)) {
       echo json_encode(['success' => false, 'message' => 'No hay campos válidos para actualizar']);
       exit;
@@ -471,4 +495,4 @@ if ($action === 'create' || $action === 'update') {
 
 echo json_encode(['success' => false, 'message' => 'Acción no soportada']);
 // $conexion->close();
-?>
+?>
