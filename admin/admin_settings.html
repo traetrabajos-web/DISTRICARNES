@@ -14,22 +14,22 @@
             } catch (e) { location.href = '../index.php'; }
         })();
     </script>
-    <script src="js/admin_session.js?v=20261230d"></script>
-    <script src="js/admin_onboarding.js?v=20261230d"></script>
-    <script src="../static/js/auth_modal.js?v=20261230d"></script>
-    <link rel="stylesheet" href="../static/css/theme.css?v=20261230d">
-    <script src="../static/js/theme.js?v=20261230d"></script>
+    <script src="js/admin_session.js?v=20261230e"></script>
+    <script src="js/admin_onboarding.js?v=20261230e"></script>
+    <script src="../static/js/auth_modal.js?v=20261230e"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261230e">
+    <script src="../static/js/theme.js?v=20261230e"></script>
     <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230d">
-    <link rel="stylesheet" href="css/panel_menu.css?v=20261230d">
-    <link rel="stylesheet" href="css/panel_app.css?v=20261230d">
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230e">
+    <link rel="stylesheet" href="css/panel_menu.css?v=20261230e">
+    <link rel="stylesheet" href="css/panel_app.css?v=20261230e">
 </head>
 <body class="panel">
     <nav id="sidebar"></nav>
-    <script src="js/panel_menu.js?v=20261230d"></script>
+    <script src="js/panel_menu.js?v=20261230e"></script>
 
     <main id="mainContent"><div class="p-ancho">
         <div class="p-barra">
@@ -39,7 +39,7 @@
             <div class="p-derecha"><span class="dc-theme-target"></span></div>
         </div>
         <div class="p-conf">
-            <nav aria-label="Secciones"><a href="#envios">Envíos</a><a href="#tienda">Ubicación</a><a href="#pausa">Recibir pedidos</a><a href="#respaldo">Respaldo y acceso</a></nav>
+            <nav aria-label="Secciones"><a href="#envios">Envíos</a><a href="#tienda">Ubicación</a><a href="#pausa">Recibir pedidos</a><a href="#factura">Factura</a><a href="#respaldo">Respaldo y acceso</a></nav>
             <form id="formAjustes" novalidate>
                 <section class="p-caja" id="envios">
                     <h2>Envíos</h2>
@@ -69,6 +69,29 @@
                     <div class="p-fila"><div><strong id="recTxt"></strong><span class="p-sub" style="margin:0">Al apagarlo, la tienda se sigue viendo pero nadie puede terminar una compra.</span></div><label class="p-switch"><input type="checkbox" role="switch" id="recibir" aria-labelledby="recTxt" checked><span></span></label></div>
                     <label class="p-campo" id="cajaPausa" hidden>Mensaje para el cliente<input type="text" id="pausa_mensaje" maxlength="200" placeholder="Volvemos el lunes a las 8:00 a. m."></label>
                 </section>
+                <section class="p-caja" id="factura">
+                    <h2>Factura</h2>
+                    <p class="p-sub">Estos datos salen en cada factura. Cópialos tal como están en tu RUT.</p>
+                    <div class="p-dos">
+                        <label class="p-campo">Nombre o razón social<input type="text" id="fact_razon" maxlength="150" placeholder="DistriCarnes Hermanos Navarro"></label>
+                        <label class="p-campo">NIT<input type="text" id="fact_nit" maxlength="20" placeholder="900123456-8"><small>Mientras esté vacío, la factura dice "NIT sin registrar"</small></label>
+                        <label class="p-campo">Responsabilidad de IVA<select id="fact_regimen"><option value="">No mostrar</option><option value="no_responsable">No responsable de IVA</option><option value="responsable">Responsable de IVA</option><option value="simple">Régimen Simple de Tributación</option></select></label>
+                        <label class="p-campo">Teléfono<input type="text" id="fact_telefono" maxlength="40" placeholder="+57 301 521 0177"></label>
+                        <label class="p-campo">Dirección<input type="text" id="fact_direccion" maxlength="200" placeholder="Olaya Herrera #34-71A-60, Cartagena de Indias"></label>
+                        <label class="p-campo">Correo<input type="email" id="fact_correo" maxlength="100" placeholder="districarneshermanosnavarro@gmail.com"></label>
+                    </div>
+                    <label class="p-campo">Nota al final (opcional)<input type="text" id="fact_nota" maxlength="300" placeholder="Conserva la carne refrigerada entre 0 y 4 °C"></label>
+                    <details class="p-mas"><summary>Autorización de numeración de la DIAN</summary>
+                        <p class="p-sub">Llénalo cuando la DIAN te autorice a facturar electrónicamente.</p>
+                        <div class="p-tres">
+                            <label class="p-campo">Número de autorización<input type="text" id="fact_res_numero" maxlength="30" inputmode="numeric"></label>
+                            <label class="p-campo">Fecha<input type="date" id="fact_res_fecha"></label>
+                            <label class="p-campo">Vigente hasta<input type="date" id="fact_res_vence"></label>
+                            <label class="p-campo">Prefijo<input type="text" id="fact_res_prefijo" maxlength="4"></label>
+                            <label class="p-campo">Desde el número<input type="text" id="fact_res_desde" maxlength="12" inputmode="numeric"></label>
+                            <label class="p-campo">Hasta el número<input type="text" id="fact_res_hasta" maxlength="12" inputmode="numeric"></label>
+                        </div></details>
+                </section>
                 <div class="p-guardar" id="barraGuardar" hidden><span>Tienes cambios sin guardar</span><button type="button" class="p-btn" id="btnDescartar">Descartar</button><button type="submit" class="p-btn fuerte" id="btnGuardar">Guardar cambios</button></div>
                 <section class="p-caja" id="respaldo" style="margin-top:18px">
                     <h2>Respaldo y acceso</h2>
@@ -79,16 +102,17 @@
         </div>
     </div></main>
 
-    <script src="../static/js/admin_logout.js?v=20261230d"></script>
-    <script src="../static/js/csrf_client.js?v=20261230d"></script>
-    <script src="../static/js/mapa_punto.js?v=20261230d"></script>
-    <script src="js/panel_app.js?v=20261230d"></script>
+    <script src="../static/js/admin_logout.js?v=20261230e"></script>
+    <script src="../static/js/csrf_client.js?v=20261230e"></script>
+    <script src="../static/js/mapa_punto.js?v=20261230e"></script>
+    <script src="js/panel_app.js?v=20261230e"></script>
     <script>
         const { $, pesos } = P;
         const URL_AJUSTES = 'admin/admin_settings_manage.php?action=';
         const NUM = ['envio_base', 'envio_km_incluidos', 'envio_por_km', 'envio_por_kilo', 'envio_gratis_desde', 'envio_km_max'];
+        const TXT = ['razon', 'nit', 'regimen', 'telefono', 'direccion', 'correo', 'nota', 'res_numero', 'res_fecha', 'res_vence', 'res_prefijo', 'res_desde', 'res_hasta'].map(k => 'fact_' + k);
         let punto = null, guardado = '', mapa = null, original = null;
-        const leer = () => ({ ...Object.fromEntries(NUM.map(k => [k, $(k).value === '' ? null : Number($(k).value)])), envio_lat: punto?.lat, envio_lng: punto?.lng, pedidos_pausados: !$('recibir').checked, pausa_mensaje: $('pausa_mensaje').value });
+        const leer = () => ({ ...Object.fromEntries(TXT.map(k => [k, $(k).value.trim()])), ...Object.fromEntries(NUM.map(k => [k, $(k).value === '' ? null : Number($(k).value)])), envio_lat: punto?.lat, envio_lng: punto?.lng, pedidos_pausados: !$('recibir').checked, pausa_mensaje: $('pausa_mensaje').value });
 
         function revisar() {
             const v = leer(), km = Number($('pKm').value) || 0, kg = Number($('pKg').value) || 0;
@@ -98,7 +122,7 @@
             $('barraGuardar').hidden = !guardado || JSON.stringify(v) === guardado;
         }
         function poner(s) {
-            NUM.forEach(k => { $(k).value = s[k]; });
+            NUM.forEach(k => { $(k).value = s[k]; }); TXT.forEach(k => { $(k).value = s[k] ?? ''; });
             $('recibir').checked = !s.pedidos_pausados; $('pausa_mensaje').value = s.pausa_mensaje || ''; punto = { lat: Number(s.envio_lat), lng: Number(s.envio_lng) };
             if (mapa) mapa.poner(punto); guardado = JSON.stringify(leer()); revisar();
         }
@@ -115,7 +139,7 @@
             e.preventDefault();
             if (!e.target.reportValidity() || !punto) return;
             const datos = leer(); $('btnGuardar').disabled = true;
-            try { const r = await P.json(URL_AJUSTES + 'save_settings', datos); if (r.success) { original = datos; guardado = JSON.stringify(datos); revisar(); P.toast('Configuración guardada'); } else P.fallo(r.message); }
+            try { const r = await P.json(URL_AJUSTES + 'save_settings', datos); if (r.success) { original = r.settings; poner(r.settings); P.toast('Configuración guardada'); } else P.fallo(r.message); }
             catch (err) { P.fallo(); }
             $('btnGuardar').disabled = false;
         });
@@ -131,7 +155,7 @@
         });
         cargar();
     </script>
-    <script src="../static/js/session_guard.js?v=20261230d" defer></script>
-    <script src="../static/js/network_guard.js?v=20261230d" defer></script>
+    <script src="../static/js/session_guard.js?v=20261230e" defer></script>
+    <script src="../static/js/network_guard.js?v=20261230e" defer></script>
 </body>
 </html>

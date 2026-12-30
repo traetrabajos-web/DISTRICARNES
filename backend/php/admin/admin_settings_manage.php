@@ -34,6 +34,22 @@ try {
         }
         if (array_key_exists('pedidos_pausados', $d)) $cfg['pedidos_pausados'] = (bool)$d['pedidos_pausados'];
         if (array_key_exists('pausa_mensaje', $d)) $cfg['pausa_mensaje'] = mb_substr(trim((string)$d['pausa_mensaje']), 0, 200);
+        // Datos de la factura
+        foreach (['fact_razon' => 150, 'fact_nit' => 20, 'fact_regimen' => 20, 'fact_direccion' => 200, 'fact_telefono' => 40, 'fact_correo' => 100, 'fact_nota' => 300, 'fact_res_numero' => 30, 'fact_res_fecha' => 10, 'fact_res_vence' => 10, 'fact_res_prefijo' => 4, 'fact_res_desde' => 12, 'fact_res_hasta' => 12] as $k => $max) {
+            if (array_key_exists($k, $d)) $cfg[$k] = mb_substr(trim((string)$d[$k]), 0, $max);
+        }
+        if ($cfg['fact_nit'] !== '') {
+            $n = preg_replace('/[^0-9-]/', '', $cfg['fact_nit']);
+            if (!preg_match('/^(\d{6,10})(?:-(\d))?$/', $n, $m)) $json(['success' => false, 'message' => 'Escribe el NIT con su dígito de verificación, por ejemplo 900123456-8.']);
+            $suma = 0; $pesos = [3, 7, 13, 17, 19, 23, 29, 37, 41, 43];
+            foreach (array_reverse(str_split($m[1])) as $i => $c) $suma += (int)$c * $pesos[$i];
+            $dv = $suma % 11; if ($dv > 1) $dv = 11 - $dv;
+            if (isset($m[2]) && (int)$m[2] !== $dv) $json(['success' => false, 'message' => "Revisa el NIT: para {$m[1]} el dígito de verificación es $dv."]);
+            $cfg['fact_nit'] = number_format((float)$m[1], 0, ',', '.') . '-' . $dv;
+        }
+        if ($cfg['fact_correo'] !== '' && !filter_var($cfg['fact_correo'], FILTER_VALIDATE_EMAIL)) $json(['success' => false, 'message' => 'El correo de la factura no es válido.']);
+        if (!in_array($cfg['fact_regimen'], ['', 'responsable', 'no_responsable', 'simple'], true)) $cfg['fact_regimen'] = '';
+        foreach (['fact_res_fecha', 'fact_res_vence'] as $k) if ($cfg[$k] !== '' && !DateTime::createFromFormat('!Y-m-d', $cfg[$k])) $json(['success' => false, 'message' => 'Una fecha de la autorización no es válida.']);
         dc_config_guardar($conexion, $cfg);
         $json(['success' => true, 'message' => 'Configuración guardada', 'settings' => $cfg]);
     }

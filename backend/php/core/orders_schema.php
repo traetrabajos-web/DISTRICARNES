@@ -58,6 +58,7 @@ if (!function_exists('ensure_orders_schema')) {
             'factus_number'    => 'VARCHAR(255) NULL',
             'factus_status'    => 'VARCHAR(32) NULL',
             'factus_pdf_url'   => 'TEXT NULL',
+            'cufe'             => 'VARCHAR(96) NULL', // lo entrega el proveedor cuando la DIAN valida la factura
             'payment_proof'    => 'TEXT NULL',
             'payment_confirmed'=> 'BOOLEAN NOT NULL DEFAULT FALSE',
             'payment_confirmed_at' => 'TIMESTAMP NULL',

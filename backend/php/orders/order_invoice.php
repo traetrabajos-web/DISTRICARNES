@@ -1,306 +1,176 @@
 <?php
-// Página HTML de factura imprimible (formato profesional, español, QR)
-require_once __DIR__ . '/../core/conexion.php';          // PDO (PostgreSQL)
-require_once __DIR__ . '/../core/paypal_config.php';
-require_once __DIR__ . '/../core/sesion.php';
-require_once __DIR__ . '/../core/pedido.php';
-require_once __DIR__ . '/../core/factus_config.php';     // Datos de empresa
+// Factura para ver, imprimir o guardar como PDF. Los datos salen de core/factura.php
+require_once __DIR__ . '/../core/conexion.php';
+require_once __DIR__ . '/../core/factura.php';
+header('Content-Type: text/html; charset=utf-8');
+header('X-Robots-Tag: noindex');
 
-$orderId = isset($_GET['order_id']) ? intval($_GET['order_id']) : 0;
-if ($orderId <= 0) { http_response_code(400); echo 'order_id requerido'; exit; }
-
-function money_es($n) {
-  // Formato español: separador miles '.', decimales ','
-  return ((float)$n < 0 ? '-' : '') . '$' . number_format(abs((float)$n), 0, ',', '.');
+$orderId = (int)($_GET['order_id'] ?? 0);
+$aviso = function (int $codigo, string $titulo, string $texto, string $boton = '') {
+    http_response_code($codigo);
+    echo '<!DOCTYPE html><html lang="es"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' . $titulo . '</title><body style="font-family:Arial,sans-serif;max-width:460px;margin:15vh auto;padding:0 20px;text-align:center;color:#231f20"><h1 style="font-size:22px">' . $titulo . '</h1><p>' . $texto . '</p>' . $boton . '</body></html>';
+    exit;
+};
+if ($orderId <= 0) $aviso(400, 'Falta el número del pedido', 'Abre la factura desde tu historial de compras.');
+$f = dc_factura_cargar($conexion, $orderId);
+if (!$f) $aviso(404, 'No encontramos esta factura', 'Revisa el enlace o ábrela desde tu historial de compras.');
+if (!dc_puede_ver_pedido($conexion, $orderId, $f['correo_cliente'])) {
+    $aviso(403, 'Inicia sesión para ver esta factura', 'Solo la persona que hizo el pedido puede abrirla.', '<p><a href="/login/login.php" style="display:inline-block;background:#c0121f;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">Iniciar sesión</a></p>');
 }
 
-// Cargar orden e ítems desde orders_pg/order_items_pg (PostgreSQL) o, si no existen, intentar 'orders'/'order_items'
-$order = null;
-$items = [];
-try {
-  $stmt = $conexion->prepare('SELECT id, paypal_id, user_email, user_name, status, total, delivery_method, pay_method, envio, distancia_km, address_json, schedule_json, created_at, factus_invoice_id, factus_number, factus_status, factus_pdf_url FROM orders_pg WHERE id = ?');
-  $stmt->execute([$orderId]);
-  $order = $stmt->fetch(PDO::FETCH_ASSOC);
-  if ($order) {
-    $stmtI = $conexion->prepare('SELECT title, price, qty, image FROM order_items_pg WHERE order_id = ?');
-    $stmtI->execute([$orderId]);
-    $items = $stmtI->fetchAll(PDO::FETCH_ASSOC);
-  }
-} catch (Throwable $e) {
-  // Auto-reparación: si faltan columnas factus_*, intentar agregarlas y reintentar
-  if (strpos($e->getMessage(), 'column') !== false && strpos($e->getMessage(), 'factus_') !== false) {
-    try {
-      $conexion->exec("ALTER TABLE orders_pg ADD COLUMN IF NOT EXISTS factus_invoice_id VARCHAR(255) NULL");
-      $conexion->exec("ALTER TABLE orders_pg ADD COLUMN IF NOT EXISTS factus_number VARCHAR(255) NULL");
-      $conexion->exec("ALTER TABLE orders_pg ADD COLUMN IF NOT EXISTS factus_status VARCHAR(32) NULL");
-      $conexion->exec("ALTER TABLE orders_pg ADD COLUMN IF NOT EXISTS factus_pdf_url TEXT NULL");
-      // Reintentar consulta
-      $stmt = $conexion->prepare('SELECT id, paypal_id, user_email, user_name, status, total, delivery_method, pay_method, envio, distancia_km, address_json, schedule_json, created_at, factus_invoice_id, factus_number, factus_status, factus_pdf_url FROM orders_pg WHERE id = ?');
-      $stmt->execute([$orderId]);
-      $order = $stmt->fetch(PDO::FETCH_ASSOC);
-      if ($order) {
-        $stmtI = $conexion->prepare('SELECT title, price, qty, image FROM order_items_pg WHERE order_id = ?');
-        $stmtI->execute([$orderId]);
-        $items = $stmtI->fetchAll(PDO::FETCH_ASSOC);
-      }
-    } catch (Throwable $e2) { /* fallback abajo */ }
-  }
-}
-
-if (!$order) {
-  try {
-    $stmt = $conexion->prepare('SELECT id, paypal_id, user_email, user_name, status, total, delivery_method, address_json, schedule_json, created_at, factus_invoice_id, factus_number, factus_status, factus_pdf_url FROM orders WHERE id = ?');
-    $stmt->execute([$orderId]);
-    $order = $stmt->fetch(PDO::FETCH_ASSOC);
-    if ($order) {
-      $stmtI = $conexion->prepare('SELECT title, price, qty, image FROM order_items WHERE order_id = ?');
-      $stmtI->execute([$orderId]);
-      $items = $stmtI->fetchAll(PDO::FETCH_ASSOC);
-    }
-  } catch (Throwable $e) { /* si no existe, caerá abajo */ }
-}
-
-// ÚLTIMO FALLBACK: Tabla 'venta' del sistema original
-if (!$order) {
-  try {
-    $stmt = $conexion->prepare("
-      SELECT v.id_venta as id, NULL as paypal_id, u.correo_electronico as user_email, u.nombres_completos as user_name, 
-             'COMPLETED' as status, v.total, 'domicilio' as delivery_method, v.metodo_pago as pay_method, 
-             NULL as address_json, NULL as schedule_json, v.fecha as created_at,
-             NULL as factus_invoice_id, NULL as factus_number, NULL as factus_status, NULL as factus_pdf_url
-      FROM venta v
-      JOIN usuario u ON v.id_usuario = u.id_usuario
-      WHERE v.id_venta = ?
-    ");
-    $stmt->execute([$orderId]);
-    $order = $stmt->fetch(PDO::FETCH_ASSOC);
-    if ($order) {
-      $stmtI = $conexion->prepare('
-        SELECT p.nombre as title, dv.precio_unitario as price, dv.cantidad as qty, p.imagen as image 
-        FROM detalle_venta dv
-        JOIN producto p ON dv.id_producto = p.id_producto
-        WHERE dv.id_venta = ?
-      ');
-      $stmtI->execute([$orderId]);
-      $items = $stmtI->fetchAll(PDO::FETCH_ASSOC);
-    }
-  } catch (Throwable $e) { /* no existe tabla venta */ }
-}
-
-if (!$order) { http_response_code(404); echo 'Orden no encontrada'; exit; }
-
-$address  = !empty($order['address_json']) ? (json_decode($order['address_json'], true) ?: []) : [];
-$schedule = !empty($order['schedule_json']) ? (json_decode($order['schedule_json'], true) ?: []) : [];
-
-// Datos empresa (desde factus_config si existen, con fallbacks)
-if ($order && !dc_puede_ver_pedido($conexion, $orderId, $order['user_email'] ?? null)) {
-  http_response_code(403);
-  echo '<!DOCTYPE html><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Factura protegida</title><body style="font-family:Arial,sans-serif;max-width:460px;margin:15vh auto;padding:0 20px;text-align:center;color:#222"><h1 style="font-size:22px">Inicia sesión para ver esta factura</h1><p>Solo la persona que hizo el pedido puede abrirla.</p><p><a href="/login/login.php" style="display:inline-block;background:#c0121f;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">Iniciar sesión</a></p></body>';
-  exit;
-}
-$companyName    = defined('FACTUS_COMPANY_NAME') ? FACTUS_COMPANY_NAME : 'DistriCarnes Hermanos Navarro';
-$companyEmail   = defined('FACTUS_COMPANY_EMAIL') ? FACTUS_COMPANY_EMAIL : 'districarneshermanosnavarro@gmail.com';
-$companyPhone   = defined('FACTUS_COMPANY_PHONE') ? FACTUS_COMPANY_PHONE : '+57 301 5210177';
-$companyAddress = defined('FACTUS_COMPANY_ADDRESS') ? FACTUS_COMPANY_ADDRESS : 'OLAYA HERRERA, Cartagena de Indias';
-$companyNit     = (defined('FACTUS_COMPANY_NIT') && FACTUS_COMPANY_NIT !== '') ? ('NIT ' . FACTUS_COMPANY_NIT) : '';
-
-// Moneda y cálculos
-$currency = 'COP';
-$subtotal = 0.0;
-foreach ($items as $it) { $subtotal += (float)($it['price'] ?? 0) * (float)($it['qty'] ?? 1); }
-$taxRate = 0.0; // Ajustar si manejas IVA
-$tax = $subtotal * $taxRate;
-$total = (float)($order['total'] ?? 0);
-if ($total <= 0) { $total = $subtotal + $tax; }
-$shipping = max(0, $total - ($subtotal + $tax));
-
-// Número/Código de factura (único por orden)
-$createdAt = !empty($order['created_at']) ? strtotime($order['created_at']) : time();
-$invoiceCode = 'FAC-' . date('Ymd', $createdAt) . '-' . strtoupper(base_convert($orderId, 10, 36));
-
-// URL absoluta de la factura para QR
-$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-$host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-$base = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/backend/php/orders/order_invoice.php'), '/');
-$invoiceUrl = $scheme . '://' . $host . $base . '/order_invoice.php?order_id=' . urlencode((string)$orderId) . '&t=' . dc_factura_token($orderId);
-$qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' . urlencode($invoiceUrl);
-
+$h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
+$raiz = preg_replace('#/backend/php/.*$#', '', (string)($_SERVER['SCRIPT_NAME'] ?? ''));
+$e = $f['emisor']; $c = $f['cliente']; $en = $f['entrega']; $p = $f['pago'];
+$titulo = $f['electronica'] ? 'Factura electrónica de venta' : 'Factura de venta';
+$qr = $f['electronica'] ? 'https://catalogo-vpfe.dian.gov.co/document/searchqr?documentkey=' . $f['cufe'] : dc_factura_url($orderId);
+$archivo = 'Factura ' . $f['numero'] . ' ' . $c['nombre'];
+$claseEstado = ['Pagada' => 'ok', 'Anulada' => 'no'][$p['estado']] ?? 'pend';
 ?><!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <?php $safeUserName = preg_replace('/[^a-zA-Z0-9_-]/', '_', trim((empty($order['user_name']) ? 'Cliente' : $order['user_name']))); ?>
-  <title>Factura_<?php echo htmlspecialchars($invoiceCode); ?>_<?php echo htmlspecialchars($safeUserName); ?>_<?php echo date('Y-m-d', $createdAt); ?></title>
-  <style>
-    body { font-family: Arial, Helvetica, sans-serif; color:#222; margin:24px; }
-    .header { display:flex; justify-content:space-between; align-items:flex-start; gap:18px; }
-    .brand { display:flex; align-items:center; gap:12px; }
-    .brand img { height:56px; object-fit:contain; }
-    .company { line-height:1.4; }
-    .customer { line-height:1.4; text-align:right; }
-    h1 { margin:0 0 4px 0; font-size:22px; text-transform:uppercase; letter-spacing:.3px; }
-    .meta { margin-top:6px; color:#666; }
-    table { width:100%; border-collapse:collapse; }
-    th, td { padding:10px; border:1px solid #e5e5e5; }
-    th { background:#fafafa; text-align:left; }
-    .totals { margin-top:10px; }
-    .totals td { padding:6px 0; }
-    .actions { margin:16px 0; display:flex; gap:10px; }
-    .badge { display:inline-block; padding:4px 8px; border-radius:16px; font-size:12px; border:1px solid transparent; }
-    .badge-ok { background:#e6ffed; color:#0a7a29; border-color:#b8f2c2; }
-    .badge-pending { background:#fff7e6; color:#ad6800; border-color:#ffe58f; }
-    .badge-processing { background:#e6f4ff; color:#0958d9; border-color:#bae0ff; }
-    .badge-shipped { background:#f0f5ff; color:#1d39c4; border-color:#d6e4ff; }
-    .badge-cancel { background:#fff1f0; color:#a8071a; border-color:#ffccc7; }
-    .footer { margin-top:18px; font-size:12px; color:#666; }
-    @media print { .actions { display:none; } }
-
-    /* Estilos Responsive para móviles */
-    @media (max-width: 768px) {
-      body { margin: 12px; font-size: 14px; }
-      .header { flex-direction: column; align-items: center; text-align: center; gap: 15px; }
-      .brand { flex-direction: column; align-items: center; gap: 8px; }
-      .brand img { height: 50px; }
-      .customer { text-align: center; width: 100%; border-top: 1px solid #eee; padding-top: 15px; }
-      .actions { justify-content: center; flex-direction: column; }
-      .actions button { width: 100%; padding: 12px; font-size: 16px; }
-      table th, table td { padding: 8px 4px; font-size: 13px; }
-      h1 { font-size: 20px; }
-      .totals td { font-size: 13px; }
-      /* Contenedor para scroll horizontal en tablas */
-      .table-wrapper { overflow-x: auto; width: 100%; margin-bottom: 10px; border: 1px solid #eee; border-radius: 4px; }
-      .table-wrapper table { border: none; }
-      .table-wrapper th, .table-wrapper td { border-left: none; border-right: none; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?= $h($archivo) ?></title>
+<link rel="icon" href="<?= $raiz ?>/assets/icon/image-removebg-preview%20sin%20fondo%20(1).ico">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root { --rojo: #b3101c; --tinta: #231f20; --gris: #655e5c; --linea: #ddd7d3; --papel: #fff; --suave: #f7f4f2; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #e9e5e2; color: var(--tinta); font: 400 14px/1.5 Inter, Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.barra { max-width: 816px; margin: 0 auto; padding: 18px 0 14px; display: flex; gap: 10px; }
+.barra button, .barra a { padding: 11px 18px; border: 1px solid #b9b1ad; border-radius: 8px; background: #fff; color: var(--tinta); font: 600 14.5px/1.2 Inter, Arial, sans-serif; text-decoration: none; cursor: pointer; }
+.barra .fuerte { background: var(--rojo); border-color: var(--rojo); color: #fff; }
+.barra :focus-visible { outline: 3px solid #1f5fbf; outline-offset: 2px; }
+.hoja { position: relative; max-width: 816px; margin: 0 auto 40px; padding: 44px 48px 36px; background: var(--papel); box-shadow: 0 1px 3px rgba(35, 31, 32, .18); }
+h1, h2, .numero, .total strong { font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; font-weight: 700; }
+.cabeza { display: flex; justify-content: space-between; gap: 32px; align-items: flex-start; }
+.cabeza img { display: block; width: 190px; height: auto; margin: 0 0 14px; }
+.emisor strong { font-size: 15px; } .emisor p, .doc p { color: var(--gris); font-size: 13px; }
+.doc { text-align: right; }
+.doc h1 { font-size: 21px; line-height: 1.15; }
+.numero { margin: 2px 0 8px; font-size: 31px; line-height: 1.1; color: var(--rojo); white-space: nowrap; }
+.estado { display: inline-block; margin-top: 10px; padding: 4px 12px; border: 1.5px solid; border-radius: 5px; font-weight: 700; font-size: 13.5px; }
+.ok { color: #17693a; } .pend { color: #8a5300; } .no { color: var(--rojo); }
+.datos { display: grid; grid-template-columns: 1.15fr 1.15fr .9fr; margin: 30px 0 26px; border-block: 2px solid var(--tinta); }
+.datos > div { padding: 14px 18px 15px; border-left: 1px solid var(--linea); overflow-wrap: anywhere; }
+.datos > div:first-child { padding-left: 0; border: 0; } .datos > div:last-child { padding-right: 0; }
+h2 { margin: 0 0 4px; font-size: 18px; line-height: 1.2; }
+.datos p { font-size: 13.5px; } .datos .g, .g { color: var(--gris); }
+table { width: 100%; border-collapse: collapse; }
+th { padding: 0 8px 8px; border-bottom: 1px solid var(--tinta); color: var(--gris); font-size: 13px; font-weight: 600; text-align: left; vertical-align: bottom; }
+td { padding: 11px 8px; border-bottom: 1px solid var(--linea); vertical-align: top; font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { padding-left: 0; } th:last-child, td:last-child { padding-right: 0; }
+.n { text-align: right; white-space: nowrap; } td.cod { color: var(--gris); font-size: 13px; } td.nom { font-weight: 600; }
+thead { display: table-header-group; } tr { break-inside: avoid; }
+.cierre { display: grid; grid-template-columns: 1fr 300px; gap: 40px; margin-top: 18px; break-inside: avoid; }
+.letras { font-size: 13.5px; } .letras strong { display: block; }
+.letras p + p { margin-top: 10px; }
+.sumas div { display: flex; justify-content: space-between; padding: 5px 0; font-variant-numeric: tabular-nums; } .sumas span:first-child { color: var(--gris); }
+.sumas .total { align-items: baseline; margin-top: 8px; padding: 10px 14px; border-radius: 6px; background: var(--rojo); color: #fff; }
+.sumas .total span { color: #fff; font-weight: 600; font-size: 15px; } .total strong { font-size: 32px; line-height: 1; }
+.dian { display: grid; grid-template-columns: 116px 1fr; gap: 20px; align-items: center; margin-top: 30px; padding: 16px 18px; background: var(--suave); border-radius: 8px; break-inside: avoid; }
+.dian .qr { width: 116px; height: 116px; background: #fff; padding: 6px; border-radius: 4px; } .dian svg { display: block; width: 100%; height: 100%; }
+.dian p { font-size: 12.5px; line-height: 1.5; color: var(--gris); } .dian strong { color: var(--tinta); font-size: 13.5px; } .cufe { overflow-wrap: anywhere; }
+.pie { margin-top: 20px; color: var(--gris); font-size: 12.5px; }
+.anulada { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%) rotate(-18deg); padding: 4px 34px; border: 7px solid; border-radius: 12px; color: var(--rojo); opacity: .2; font: 700 96px/1.1 "Barlow Condensed", "Arial Narrow", Arial, sans-serif; pointer-events: none; }
+@media screen and (max-width: 720px) {
+    .barra { padding: 12px; } .barra button { flex: 1; }
+    .hoja { padding: 24px 18px; margin-bottom: 0; }
+    .cabeza { flex-direction: column; gap: 18px; } .doc { text-align: left; } .cabeza img { width: 160px; }
+    .datos { grid-template-columns: 1fr; } .datos > div { padding: 12px 0; border-left: 0; border-top: 1px solid var(--linea); }
+    .items thead { display: none; } .items tr { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 11px 0; border-bottom: 1px solid var(--linea); }
+    .items td { padding: 0; border: 0; } .items .cod, .items .iva { display: none; } .items .nom { grid-area: 1 / 1; } .items .val { grid-area: 1 / 2; font-weight: 600; }
+    .items .cant, .items .pre { grid-row: 2; font-size: 13.5px; color: var(--gris); text-align: left; } .items .cant { grid-column: 1; } .items .pre { grid-column: 1; margin-left: 62px; } .items .pre::before { content: 'a '; }
+    .cierre { grid-template-columns: 1fr; gap: 18px; } .sumas { order: -1; }
+    .dian { grid-template-columns: 92px 1fr; gap: 14px; padding: 14px; align-items: start; } .dian .qr { width: 92px; height: 92px; }
+}
+@page { size: letter; margin: 13mm 14mm; }
+@media print {
+    body { background: #fff; font-size: 12.5px; } .barra { display: none; }
+    .hoja { max-width: none; margin: 0; padding: 0; box-shadow: none; }
+    .cabeza img { width: 165px; margin-bottom: 8px; } .datos { margin: 16px 0 14px; } .datos > div { padding-block: 9px 10px; }
+    td { padding-block: 7px; } .cierre { margin-top: 12px; } .dian { margin-top: 16px; padding: 11px 14px; } .pie { margin-top: 12px; }
+}
+</style>
 </head>
 <body>
-  <div class="actions">
-    <button onclick="window.print()" style="background:#007bff; color:#fff; border:none; border-radius:4px; cursor:pointer;">Imprimir</button>
-    <button onclick="window.print()" style="background:#28a745; color:#fff; border:none; border-radius:4px; cursor:pointer;">Descargar PDF</button>
-  </div>
-  <div class="header">
-    <div class="brand">
-      <?php
-        $root = dirname(__DIR__, 3);
-        $logoPath = $root . '/assets/icon/LOGO-DISTRICARNES.png';
-        if (file_exists($logoPath)) {
-          $logoData = 'data:image/png;base64,' . base64_encode(file_get_contents($logoPath));
-          echo '<img src="'.$logoData.'" alt="DistriCarnes"/>';
-        }
-      ?>
-      <div class="company">
-        <h1>Factura <?php echo htmlspecialchars($invoiceCode); ?></h1>
-        <div><strong><?php echo htmlspecialchars($companyName); ?></strong></div>
-        <div><?php echo htmlspecialchars($companyNit); ?></div>
-        <div><?php echo htmlspecialchars($companyAddress); ?></div>
-        <div>Tel: <?php echo htmlspecialchars($companyPhone); ?> • Email: <?php echo htmlspecialchars($companyEmail); ?></div>
-        <div class="meta">Moneda: <?php echo htmlspecialchars($currency); ?></div>
-      </div>
-    </div>
-    <div class="qr-container">
-      <img src="<?php echo htmlspecialchars($qrUrl); ?>" alt="QR Factura" style="width:120px;height:120px;border:1px solid #eee;padding:4px;border-radius:6px;">
-      <div class="meta" style="text-align:center;margin-top:4px;">Escanéame</div>
-    </div>
-    <div class="customer">
-      <div><strong>Cliente</strong></div>
-      <div><?php echo htmlspecialchars($order['user_name'] ?: ''); ?></div>
-      <div><?php echo htmlspecialchars($order['user_email'] ?: ''); ?></div>
-      <div><?php echo htmlspecialchars(($address['street'] ?? '') . ', ' . ($address['city'] ?? '') . ', ' . ($address['dept'] ?? '')); ?></div>
-      <div>Fecha: <?php echo htmlspecialchars(date('Y-m-d H:i', $createdAt)); ?></div>
-      <div class="meta">Pago: <?php echo htmlspecialchars($order['paypal_id'] ? 'PayPal' : (['efectivo' => 'Efectivo al recibir', 'nequi' => 'Nequi', 'payu' => 'PayU'][strtolower((string)($order['pay_method'] ?? ''))] ?? (($order['pay_method'] ?? '') ?: 'Sin registrar'))); ?><?php if(!empty($order['paypal_id'])){ echo ' • Transacción ' . htmlspecialchars($order['paypal_id']); } ?></div>
-      <?php if (!empty($order['user_email'])): ?>
-      <div class="meta">Factura enviada a: <strong><?php echo htmlspecialchars($order['user_email']); ?></strong></div>
-      <?php endif; ?>
-      <?php
-        $rawStatus = strtoupper(trim((string)($order['status'] ?? '')));
-        // Mapear estados numéricos o vacíos a texto
-        if ($rawStatus === '0' || $rawStatus === '' ) { $rawStatus = 'PENDING'; }
-        $label = 'Desconocido'; $cls = 'badge-pending';
-        switch ($rawStatus) {
-          case 'PENDING': case 'PENDIENTE': $label = 'Pendiente'; $cls='badge-pending'; break;
-          case 'PROCESSING': case 'PREPARANDO': $label = 'Preparando'; $cls='badge-processing'; break;
-          case 'SHIPPED': case 'ENVIADO': $label = 'Enviado'; $cls='badge-shipped'; break;
-          case 'DELIVERED': case 'ENTREGADO': $label = 'Entregado'; $cls='badge-ok'; break;
-          case 'COMPLETED': case 'COMPLETADO': $label = 'Completado'; $cls='badge-ok'; break;
-          case 'CANCELLED': case 'CANCELADO': $label = 'Cancelado'; $cls='badge-cancel'; break;
-        }
-      ?>
-      <div class="meta">Estado: <span class="badge <?php echo $cls; ?>"><?php echo htmlspecialchars($label); ?></span></div>
-      <?php if(!empty($order['factus_number']) || !empty($order['factus_invoice_id'])): ?>
-        <div class="meta">Factura electrónica Factus: <strong><?php echo htmlspecialchars($order['factus_number'] ?: $order['factus_invoice_id']); ?></strong></div>
-        <?php if(!empty($order['factus_pdf_url'])): ?>
-          <div class="meta"><a href="<?php echo htmlspecialchars($order['factus_pdf_url']); ?>" target="_blank">Descargar PDF Factus</a></div>
-        <?php endif; ?>
-      <?php endif; ?>
-    </div>
-  </div>
-  <hr />
-  <h3>Detalle de productos</h3>
-  <div class="table-wrapper">
-  <table>
-    <thead>
-      <tr>
-        <th>Producto</th>
-        <th style="text-align:right;">Precio (<?php echo htmlspecialchars($currency); ?>)</th>
-        <th style="text-align:center;">Cant.</th>
-        <th style="text-align:right;">Subtotal</th>
-      </tr>
-    </thead>
-    <tbody>
-      <?php foreach($items as $it): $line = (float)($it['price'] ?? 0) * (float)($it['qty'] ?? 1); ?>
-      <tr>
-        <td><?php echo htmlspecialchars(($it['title'] ?? '') ?: 'Producto'); ?></td>
-        <td style="text-align:right;"><?php echo money_es($it['price'] ?? 0); ?></td>
-        <td style="text-align:center;"><?php echo dc_cantidad_texto($it['qty'] ?? 1); ?></td>
-        <td style="text-align:right;"><?php echo money_es($line); ?></td>
-      </tr>
-      <?php endforeach; ?>
-    </tbody>
-  </table>
-  </div>
-  <table class="totals">
-    <tr><td style="text-align:right;">Subtotal: <?php echo money_es($subtotal); ?></td></tr>
-    <tr><td style="text-align:right;">Envío: <?php echo $shipping > 0 ? money_es($shipping) : 'Gratis'; ?></td></tr>
-    <tr><td style="text-align:right;"><strong>Total: <?php echo money_es($total); ?></strong></td></tr>
-  </table>
-  <?php
-    $delivery = $order['delivery_method'] ?: 'domicilio';
-    $addrLine = htmlspecialchars(($address['street'] ?? '') . ', ' . ($address['city'] ?? '') . ', ' . ($address['dept'] ?? ''));
-    $notesLine = htmlspecialchars($address['notes'] ?? '');
-    $scheduleStr = '';
-    if (is_array($schedule) && !empty($schedule)) {
-      $parts = [];
-      foreach ($schedule as $k=>$v) { if($v){ $parts[] = ucfirst($k) . ': ' . htmlspecialchars($v); } }
-      $scheduleStr = implode(' • ', $parts);
-    }
-  ?>
-  <?php if ($delivery === 'punto'): ?>
-    <div style="margin-top:14px;">
-      <h3>Retiro en la tienda</h3>
-      <p><?php require_once __DIR__ . '/../../../config/negocio.php'; echo DC_DIRECCION; ?></p>
-      <p class="meta">Horario: <?php echo DC_HORARIO; ?></p>
-    </div>
-  <?php else: ?>
-    <div style="margin-top:14px;">
-      <h3>Entrega a domicilio</h3>
-      <p><?php echo $addrLine; ?></p>
-      <?php if($notesLine): ?><p class="meta">Indicaciones: <?php echo $notesLine; ?></p><?php endif; ?>
-      <?php if($scheduleStr): ?><p class="meta">Horario preferido: <?php echo $scheduleStr; ?></p><?php endif; ?>
-    </div>
-  <?php endif; ?>
-  <div class="footer">
-    <p>Gracias por tu compra. Conserva esta factura para tus registros.</p>
-    <p>Este documento corresponde a una factura de venta emitida por <?php echo htmlspecialchars($companyName); ?>. Ante cualquier inquietud contáctanos: <?php echo htmlspecialchars($companyEmail); ?>.</p>
-    <p>Dirección: <?php echo htmlspecialchars($companyAddress); ?> • Tel: <?php echo htmlspecialchars($companyPhone); ?>.</p>
-    <p>Código de verificación: <strong><?php echo htmlspecialchars($invoiceCode); ?></strong> • Escanea el QR para ver esta factura.</p>
-  </div>
+<div class="barra"><button type="button" class="fuerte" onclick="window.print()">Imprimir o guardar en PDF</button></div>
+<main class="hoja">
+    <?php if ($p['estado'] === 'Anulada'): ?><div class="anulada" aria-hidden="true">Anulada</div><?php endif; ?>
+    <header class="cabeza">
+        <div class="emisor">
+            <img src="<?= $raiz ?>/assets/icon/logo-factura.png" alt="DistriCarnes Hermanos Navarro">
+            <strong><?= $h($e['nombre']) ?></strong>
+            <p><?= $e['nit'] ? 'NIT ' . $h($e['nit']) : 'NIT sin registrar' ?><?= $e['regimen'] ? '<br>' . $h($e['regimen']) : '' ?></p>
+            <p><?= $h($e['direccion']) ?><br><?= $h($e['telefono']) ?><br><?= $h($e['correo']) ?></p>
+        </div>
+        <div class="doc">
+            <h1><?= $titulo ?></h1>
+            <div class="numero"><?= $h($f['numero']) ?></div>
+            <p><?= dc_fecha_es($f['fecha'], true) ?><br>Pedido #<?= $f['id'] ?></p>
+            <span class="estado <?= $claseEstado ?>"><?= $h($p['estado']) ?></span>
+        </div>
+    </header>
 
-  <script>
-    // Si viene con ?print=1, abrir el diálogo automáticamente
-    const url = new URL(window.location.href);
-    if (url.searchParams.get('print') === '1') { setTimeout(()=>window.print(), 200); }
-  </script>
+    <section class="datos">
+        <div><h2>Cliente</h2>
+            <p><strong><?= $h($c['nombre']) ?></strong></p>
+            <p class="g"><?= $c['final'] ? 'Consumidor final ' : 'C. C. o NIT ' ?><?= $h($c['documento']) ?></p>
+            <?php if ($c['telefono']): ?><p class="g">Tel. <?= $h($c['telefono']) ?></p><?php endif; ?>
+            <?php if ($c['correo']): ?><p class="g"><?= $h($c['correo']) ?></p><?php endif; ?>
+        </div>
+        <div><h2><?= $en['tienda'] ? 'Recoge en la tienda' : 'Entrega a domicilio' ?></h2>
+            <p><?= $h($en['direccion'] ?: 'Sin dirección registrada') ?></p>
+            <?php if ($en['notas']): ?><p class="g"><?= $h($en['notas']) ?></p><?php endif; ?>
+        </div>
+        <div><h2>Pago</h2>
+            <p>De <?= $h(mb_strtolower($p['forma'])) ?></p><p class="g"><?= $h($p['medio']) ?></p>
+            <?php if ($p['referencia']): ?><p class="g">Ref. <?= $h($p['referencia']) ?></p><?php endif; ?>
+        </div>
+    </section>
+
+    <table class="items">
+        <thead><tr><th>Código</th><th>Producto</th><th class="n">Cantidad</th><th class="n">Precio por kg</th><th class="n">IVA</th><th class="n">Valor</th></tr></thead>
+        <tbody>
+        <?php foreach ($f['lineas'] as $l): ?>
+            <tr><td class="cod"><?= $h($l['codigo']) ?></td><td class="nom"><?= $h($l['nombre']) ?></td><td class="n cant"><?= dc_cantidad_texto($l['cantidad']) ?> kg</td><td class="n pre"><?= dc_pesos($l['precio']) ?></td><td class="n iva">0 %</td><td class="n val"><?= dc_pesos($l['valor']) ?></td></tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+
+    <section class="cierre">
+        <div class="letras">
+            <p><strong>Son</strong><?= $h(dc_total_en_letras($f['total'])) ?>.</p>
+            <p class="g"><?= count($f['lineas']) ?> <?= count($f['lineas']) === 1 ? 'producto' : 'productos' ?>, <?= dc_cantidad_texto($f['kilos']) ?> kg en total. Valores en pesos colombianos (COP).</p>
+            <?php if ($f['nota']): ?><p class="g"><?= nl2br($h($f['nota'])) ?></p><?php endif; ?>
+        </div>
+        <div class="sumas">
+            <div><span>Subtotal</span><span><?= dc_pesos($f['subtotal']) ?></span></div>
+            <?php if ($f['descuento'] > 0): ?><div><span>Descuento <?= $h($f['cupon']) ?></span><span>-<?= dc_pesos($f['descuento']) ?></span></div><?php endif; ?>
+            <?php if (!$en['tienda'] || $f['envio'] > 0): ?><div><span>Envío</span><span><?= $f['envio'] > 0 ? dc_pesos($f['envio']) : 'Gratis' ?></span></div><?php endif; ?>
+            <div><span>IVA</span><span><?= dc_pesos($f['iva']) ?></span></div>
+            <div class="total"><span>Total</span><strong><?= dc_pesos($f['total']) ?></strong></div>
+        </div>
+    </section>
+
+    <section class="dian">
+        <div class="qr" id="qr" role="img" aria-label="Código QR de la factura"></div>
+        <?php if ($f['electronica']): ?>
+        <p><strong>Documento validado por la DIAN</strong><br><span class="cufe">CUFE <?= $h($f['cufe']) ?></span><br><?= $f['resolucion'] ? $h(dc_resolucion_texto($f['resolucion'])) . ' ' : '' ?>Escanea el código para consultarla en la DIAN. Generada con Factus.</p>
+        <?php else: ?>
+        <p><strong>Aún no es una factura electrónica validada por la DIAN</strong><br>CUFE pendiente: lo asigna el proveedor de facturación electrónica cuando la DIAN valida el documento.<?= $f['resolucion'] ? ' ' . $h(dc_resolucion_texto($f['resolucion'])) : '' ?><br>Escanea el código para abrir esta factura en línea.</p>
+        <?php endif; ?>
+    </section>
+    <p class="pie">Gracias por tu compra. Si algo no coincide con tu pedido, escríbenos a <?= $h($e['correo']) ?> o al <span style="white-space:nowrap"><?= $h($e['telefono']) ?></span>.</p>
+</main>
+<script src="<?= $raiz ?>/static/js/qrcode.js"></script>
+<script>
+(function () {
+    var q = qrcode(0, 'M'); q.addData(<?= json_encode($qr, JSON_HEX_TAG | JSON_HEX_AMP) ?>); q.make();
+    document.getElementById('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+    // Con ?print=1 se abre la impresión cuando ya cargaron la letra y el logo
+    if (new URLSearchParams(location.search).get('print') === '1') window.addEventListener('load', function () { (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { window.print(); }); });
+})();
+</script>
 </body>
 </html>
