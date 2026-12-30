@@ -7,8 +7,6 @@ document.addEventListener('DOMContentLoaded', function() {
     initCounterAnimations();
     initParallaxEffects();
     initVideoControls();
-    initFloatingElements();
-    initProgressBars();
     initInteractiveElements();
     initSmoothScrolling();
     initWordRevealAnimation();
@@ -31,40 +29,17 @@ function initHeroAnimations() {
         }, index * 200);
     });
 
-    // Floating stats animation
-    animateFloatingStats();
-
     // Ensure hero counters start immediately
     const heroStatNumbers = document.querySelectorAll('.floating-stats .stat-number');
     heroStatNumbers.forEach(el => {
-        if (!el.classList.contains('animated')) {
-            el.classList.add('animated');
-            animateCounter(el);
-        }
+        animateCounter(el);
     });
     
     // Hero video controls
     initHeroVideoControls();
 }
 
-function animateFloatingStats() {
-    const statCards = document.querySelectorAll('.stat-card');
-    
-    statCards.forEach((card, index) => {
-        // Add floating animation
-        card.style.animation = `float ${6 + index}s ease-in-out infinite`;
-        card.style.animationDelay = `${index * 0.5}s`;
-        
-        // Add hover effects
-        card.addEventListener('mouseenter', function() {
-            this.style.transform = 'translateY(-15px) scale(1.05)';
-        });
-        
-        card.addEventListener('mouseleave', function() {
-            this.style.transform = 'translateY(-10px) scale(1)';
-        });
-    });
-}
+
 
 function initHeroVideoControls() {
     const heroVideo = document.querySelector('.hero-video');
@@ -98,6 +73,8 @@ function initScrollAnimations() {
     const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
+                // Cada elemento se anima una sola vez
+                observer.unobserve(entry.target);
                 entry.target.classList.add('aos-animate');
                 
                 // Trigger specific animations based on element type
@@ -159,8 +136,8 @@ function initCounterAnimations() {
     // Configurar observer para animar cuando entren en vista
     const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
-            if (entry.isIntersecting && !entry.target.classList.contains('animated')) {
-                entry.target.classList.add('animated');
+            if (entry.isIntersecting) {
+                observer.unobserve(entry.target);
                 animateCounter(entry.target);
             }
         });
@@ -173,40 +150,20 @@ function initCounterAnimations() {
 }
 
 function animateCounter(element) {
-    // Obtener el valor target del atributo data-target o del contenido del elemento
-    let target = element.getAttribute('data-target');
-    if (!target) {
-        // Extraer solo números eliminando separadores de miles y decimales
-        target = element.textContent.replace(/[\d.,]/g, match => (/[\d]/.test(match) ? match : ''));
-    }
-    
-    // Convertir a número y validar
-    target = parseInt(target);
-    if (isNaN(target) || target < 0) {
-        target = 0;
-    }
-    
-    const duration = 2000;
-    const increment = target / (duration / 16);
-    let current = 0;
-    
-    const timer = setInterval(() => {
-        current += increment;
-        if (current >= target) {
-            current = target;
-            clearInterval(timer);
-        }
-        
-        // Format number with original suffix
-        const originalText = element.textContent;
-        const suffix = originalText.replace(/[\d.,]/g, '');
-        const locale = document.documentElement.lang || navigator.language || 'es-ES';
-        element.textContent = Math.floor(current).toLocaleString(locale) + suffix;
-        
-        // Add pulse effect during counting
-        element.classList.add('counting');
-        setTimeout(() => element.classList.remove('counting'), 100);
-    }, 16);
+    // Cuenta una sola vez, aunque el número vuelva a aparecer en pantalla
+    if (element.classList.contains('animated')) return;
+    element.classList.add('animated');
+    const target = parseInt(element.getAttribute('data-target') || element.textContent.replace(/\D/g, ''), 10) || 0;
+    const escribir = n => { element.textContent = n.toLocaleString('es-CO'); };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return escribir(target);
+    const duracion = 1800;
+    let inicio = null;
+    (function paso(ahora) {
+        if (inicio === null) inicio = ahora;
+        const t = Math.min(1, Math.max(0, (ahora - inicio) / duracion));
+        escribir(Math.round(target * (1 - Math.pow(1 - t, 3)))); // termina despacio
+        if (t < 1) requestAnimationFrame(paso);
+    })(performance.now());
 }
 
 // ===== PARALLAX EFFECTS =====
@@ -388,45 +345,9 @@ function showVideoModal(videoUrl) {
     });
 }
 
-// ===== FLOATING ELEMENTS =====
-function initFloatingElements() {
-    // Add mouse parallax effect to floating cards
-    const floatingCards = document.querySelectorAll('.floating-card, .stat-card');
-    
-    document.addEventListener('mousemove', (e) => {
-        const mouseX = e.clientX / window.innerWidth;
-        const mouseY = e.clientY / window.innerHeight;
-        
-        floatingCards.forEach((card, index) => {
-            const speed = (index % 3 + 1) * 2;
-            const x = (mouseX - 0.5) * speed;
-            const y = (mouseY - 0.5) * speed;
-            
-            card.style.transform += ` translate(${x}px, ${y}px)`;
-        });
-    });
-    
-    // Add random floating animation
-    floatingCards.forEach((card, index) => {
-        const delay = index * 200;
-        const duration = 3000 + (index * 500);
-        
-        setTimeout(() => {
-            card.style.animation += `, floatRandom ${duration}ms ease-in-out infinite`;
-        }, delay);
-    });
-}
 
-// ===== PROGRESS BARS =====
-function initProgressBars() {
-    const progressBars = document.querySelectorAll('.progress-bar');
-    
-    progressBars.forEach(bar => {
-        const progress = Math.floor(Math.random() * 40) + 60; // Random between 60-100
-        bar.setAttribute('data-progress', progress);
-        bar.style.setProperty('--progress-width', progress + '%');
-    });
-}
+
+
 
 // ===== INTERACTIVE ELEMENTS =====
 function initInteractiveElements() {
@@ -439,6 +360,9 @@ function initInteractiveElements() {
         });
     });
     
+    document.querySelector('.hero-cta-buttons .btn-primary-ultra')?.addEventListener('click', () => document.querySelector('.history-section-pro')?.scrollIntoView({ behavior: 'smooth' }));
+    document.querySelector('.btn-experience-ultra')?.addEventListener('click', () => { window.location.href = './productos.php'; });
+
     // Add magnetic effect to cards
     const cards = document.querySelectorAll('.stat-card-ultra, .floating-card');
     
@@ -606,13 +530,6 @@ style.textContent = `
         }
     }
     
-    @keyframes floatRandom {
-        0%, 100% { transform: translateY(0px) rotate(0deg); }
-        25% { transform: translateY(-10px) rotate(1deg); }
-        50% { transform: translateY(-5px) rotate(-1deg); }
-        75% { transform: translateY(-15px) rotate(0.5deg); }
-    }
-    
     .title-word {
         animation-fill-mode: both;
     }
@@ -679,25 +596,18 @@ function initTeamCarousel() {
         });
     });
     
-    // Auto-play functionality (optional - can be disabled)
-    let autoPlayInterval = setInterval(() => {
-        const newIndex = currentIndex === totalCards - 1 ? 0 : currentIndex + 1;
-        updateCarousel(newIndex);
-    }, 5000); // Change slide every 5 seconds
-    
-    // Pause auto-play on hover
+    // Avance automático: un solo reloj, y se detiene con el mouse encima o fuera de la pantalla
+    let reloj = null, encima = false, enPantalla = false;
+    const ajustarReloj = () => {
+        clearInterval(reloj); reloj = null;
+        if (enPantalla && !encima && !document.hidden) reloj = setInterval(() => updateCarousel((currentIndex + 1) % totalCards), 6000);
+    };
     const carouselContainer = document.querySelector('.team-carousel-container');
     if (carouselContainer) {
-        carouselContainer.addEventListener('mouseenter', () => {
-            clearInterval(autoPlayInterval);
-        });
-        
-        carouselContainer.addEventListener('mouseleave', () => {
-            autoPlayInterval = setInterval(() => {
-                const newIndex = currentIndex === totalCards - 1 ? 0 : currentIndex + 1;
-                updateCarousel(newIndex);
-            }, 5000);
-        });
+        carouselContainer.addEventListener('mouseenter', () => { encima = true; ajustarReloj(); });
+        carouselContainer.addEventListener('mouseleave', () => { encima = false; ajustarReloj(); });
+        new IntersectionObserver(e => { enPantalla = e[e.length - 1].isIntersecting; ajustarReloj(); }, { threshold: 0.3 }).observe(carouselContainer);
+        document.addEventListener('visibilitychange', ajustarReloj);
     }
     
     // Keyboard navigation
@@ -716,4 +626,4 @@ function initTeamCarousel() {
 }
 
 // ===== INITIALIZATION COMPLETE =====
-console.log('🚀 Ultra Modern Sobre Nosotros JavaScript Initialized Successfully!');
+console.log('🚀 Ultra Modern Sobre Nosotros JavaScript Initialized Successfully!');

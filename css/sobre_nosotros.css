@@ -183,6 +183,11 @@ img {
   text-align: center;
   min-width: 180px;
 }
+.floating-stats .stat-card {
+  padding: 18px 22px;
+  transition: transform .25s ease;
+}
+.floating-stats .stat-card:hover { transform: translateY(-6px); }
 
 .stat-icon i {
   font-size: 1.8rem;
@@ -239,12 +244,14 @@ img {
   height: 6px;
   background: var(--color-white);
   border-radius: 50%;
-  animation: scrollWheel 1.5s infinite;
+  animation: scrollWheel 1.8s ease-in-out 4; /* se detiene: es solo una pista */
 }
 
 @keyframes scrollWheel {
   0% { top: 6px; opacity: 1; }
-  100% { top: 20px; opacity: 0; }
+  70% { top: 20px; opacity: 0; }
+  71% { top: 6px; opacity: 0; }
+  100% { top: 6px; opacity: 1; }
 }
 
 /* === SECCIÓN NUESTRA HISTORIA === */

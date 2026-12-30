@@ -13,7 +13,7 @@ require_once __DIR__ . '/config/bootstrap.php';
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet" />
     <link rel="shortcut icon" href="<?php echo $basePath; ?>/assets/icon/image-removebg-preview sin fondo (1).ico" type="image/x-icon">
     <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/header_en_general.css?v=20261229" />
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/css/sobre_nosotros.css?v=20261229" />
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/css/sobre_nosotros.css?v=20261230" />
     <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/base.css?v=20261229" />
     <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/chatbot.css?v=20261230c" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
@@ -102,7 +102,7 @@ include __DIR__ . '/includes/header.php';
 
                     <div class="stat-card">
                         <div class="stat-icon">
-                            <i class="fas fa-meat"></i>
+                            <i class="fas fa-drumstick-bite"></i>
                         </div>
                         <div class="stat-content">
                             <span class="stat-number" data-target="100">0</span>
@@ -333,7 +333,7 @@ include __DIR__ . '/includes/header.php';
             <div class="container">
                 <div class="stats-header-ultra">
                     <div class="stats-badge-floating">
-                        <i class="fas fa-meat"></i>
+                        <i class="fas fa-drumstick-bite"></i>
                         <span>¿Buscas Carnes Premium de Calidad?</span>
                     </div>
                 </div>
@@ -354,7 +354,7 @@ include __DIR__ . '/includes/header.php';
 
                     <div class="stat-card-ultra card-blue" data-aos="zoom-in" data-aos-delay="200">
                         <div class="stat-icon-ultra">
-                            <i class="fas fa-meat"></i>
+                            <i class="fas fa-drumstick-bite"></i>
                         </div>
                         <div class="stat-content-ultra">
                             <span class="stat-number-animated" data-target="150">0</span>
@@ -742,7 +742,7 @@ include __DIR__ . '/includes/header.php';
     <script src="./static/js/cart_badge.js?v=20261229"></script>
     <script src="./static/js/history_favorites.js?v=20261229"></script>
     <!-- Ultra Modern Sobre Nosotros JavaScript -->
-    <script src="./js/sobre_nosotros.js?v=20261229"></script>
+    <script src="./js/sobre_nosotros.js?v=20261230"></script>
     <script src="./static/js/index.js?v=20261229"></script>
     <script src="./static/js/chatbot.js?v=20261230c"></script>
     <script>

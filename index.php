@@ -568,8 +568,6 @@ include __DIR__ . '/includes/header.php';
             }
 
             .brand-marquee__viewport {
-                max-width: 1200px;
-                margin: 0 auto;
                 position: relative
             }
 
@@ -602,8 +600,12 @@ include __DIR__ . '/includes/header.php';
                 gap: 28px;
                 align-items: center;
                 width: max-content;
-                animation: brandScroll 28s linear infinite;
-                padding: 10px 0
+                animation: brandScroll 50s linear infinite;
+                padding: 10px 28px 10px 0
+            }
+            /* Con las animaciones del equipo apagadas la cinta sigue, a la misma velocidad */
+            @media (prefers-reduced-motion: reduce) {
+                html .brand-marquee__track { animation-duration: var(--cinta, 50s) !important; animation-iteration-count: infinite !important; }
             }
 
             .brand-marquee:hover .brand-marquee__track {
@@ -706,6 +708,18 @@ include __DIR__ . '/includes/header.php';
                         class="fas fa-award is-red"></i><span>Calidad</span></a>
             </div>
         </div>
+        <script>
+            // Velocidad pareja en cualquier pantalla (40 px por segundo) y sin huecos en las muy anchas
+            (function () {
+                var t = document.querySelector('.brand-marquee__track');
+                function ajustar() {
+                    while (t.scrollWidth / 2 < window.innerWidth && t.children.length < 200) t.insertAdjacentHTML('beforeend', t.innerHTML);
+                    var s = Math.round(t.scrollWidth / 2 / 40) + 's';
+                    if (t.style.animationDuration !== s) { t.style.animationDuration = s; t.style.setProperty('--cinta', s); }
+                }
+                ajustar(); window.addEventListener('load', ajustar); window.addEventListener('resize', ajustar);
+            })();
+        </script>
     </section>
 
 
