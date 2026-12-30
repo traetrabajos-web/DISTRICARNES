@@ -56,9 +56,12 @@ const DC_SQL_OFERTA_VIGENTE = "estado = 'active' AND (fecha_inicio IS NULL OR fe
 // Ofertas que se pueden comprar ahora mismo, una fila por producto.
 function dc_ofertas_vigentes(PDO $db): array {
     $out = [];
-    $st = $db->prepare('SELECT id_producto, nombre, descripcion, precio_venta, stock, imagen_producto FROM producto WHERE id_producto = ? AND stock > 0 AND estado IS NOT FALSE AND (estado_vencido IS NULL OR estado_vencido = FALSE)');
+    $st = $db->prepare('SELECT p.id_producto, p.nombre, p.descripcion, p.precio_venta, p.stock, p.imagen, p.imagen_producto, c.nombre_categoria
+        FROM producto p LEFT JOIN categorias c ON c.id_categoria = p.id_categoria
+        WHERE p.id_producto = ? AND p.stock > 0 AND p.estado IS NOT FALSE AND (p.estado_vencido IS NULL OR p.estado_vencido = FALSE)
+        AND (p.fecha_caducidad IS NULL OR p.fecha_caducidad >= CURRENT_DATE)');
     $porNombre = $db->prepare('SELECT id_producto FROM producto WHERE LOWER(nombre) = LOWER(?) LIMIT 1');
-    foreach ($db->query('SELECT * FROM ofertas WHERE ' . DC_SQL_OFERTA_VIGENTE . ' ORDER BY created_at DESC')->fetchAll(PDO::FETCH_ASSOC) as $o) {
+    foreach ($db->query('SELECT *, FLOOR(EXTRACT(EPOCH FROM (fecha_fin - CURRENT_TIMESTAMP)))::bigint AS segundos FROM ofertas WHERE ' . DC_SQL_OFERTA_VIGENTE . ' ORDER BY created_at DESC')->fetchAll(PDO::FETCH_ASSOC) as $o) {
         $ids = dc_oferta_productos($o['productos_json']);
         if (!$ids && $o['tipo'] === 'bogo') {
             $porNombre->execute([$o['nombre']]);
@@ -69,7 +72,8 @@ function dc_ofertas_vigentes(PDO $db): array {
             $p = $st->fetch(PDO::FETCH_ASSOC);
             if (!$p) continue;
             $c = dc_oferta_precio($o, (float)$p['precio_venta']);
-            if ($c) $out[] = ['clave' => 'promo-' . $o['id'] . '-' . $pid, 'oferta' => $o, 'producto' => $p] + $c;
+            // Un 2x1 entrega dos kilos: si no alcanzan, no se ofrece
+            if ($c && (int)$p['stock'] >= $c['entrega']) $out[] = ['clave' => 'promo-' . $o['id'] . '-' . $pid, 'oferta' => $o, 'producto' => $p] + $c;
         }
     }
     return $out;

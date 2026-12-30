@@ -55,7 +55,39 @@ function promo_image_src(array $row, string $rootDir): string {
     return apply_base_prefix_promos($fallback);
 }
 
+// Misma búsqueda de foto por nombre que usa el catálogo, para productos sin foto guardada
+function promo_foto_por_nombre(string $nombre, string $rootDir): ?string {
+    static $indice = null;
+    $limpio = fn($t) => preg_replace('/[^a-z0-9]+/', '', mb_strtolower($t));
+    if ($indice === null) {
+        $indice = [];
+        foreach (['static/images/products', 'static/images'] as $d) {
+            foreach (glob($rootDir . '/' . $d . '/*.{jpg,jpeg,png,webp,gif}', GLOB_BRACE) ?: [] as $f) {
+                $indice += [$limpio(pathinfo($f, PATHINFO_FILENAME)) => $f];
+            }
+        }
+    }
+    $n = $limpio($nombre);
+    if ($n === '') return null;
+    foreach ($indice as $k => $f) {
+        if ($k === $n || strpos((string)$k, $n) !== false) return normalize_web_path_promos($f, $rootDir);
+    }
+    return null;
+}
+
 try { $ofertas = dc_ofertas_vigentes($conexion); } catch (Throwable $e) { error_log('promociones.php: ' . $e->getMessage()); $ofertas = []; }
+$dinero = fn($n) => '$' . number_format((float)$n, 0, ',', '.');
+foreach ($ofertas as &$of) {
+    // En el 2x1 se paga un kilo y se entregan dos: el valor normal es el de los dos
+    $of['antes'] = (float)$of['producto']['precio_venta'] * $of['entrega'];
+    $of['ahorro'] = $of['antes'] - $of['precio'];
+    $of['porcentaje'] = $of['antes'] > 0 ? (int)round($of['ahorro'] * 100 / $of['antes']) : 0;
+}
+unset($of);
+usort($ofertas, fn($x, $y) => $y['porcentaje'] <=> $x['porcentaje']);
+$cierres = array_filter(array_column(array_column($ofertas, 'oferta'), 'segundos'), fn($v) => $v !== null);
+$envioGratis = 0;
+try { $envioGratis = (float)dc_config($conexion)['envio_gratis_desde']; } catch (Throwable $e) { /* sin dato: no se anuncia */ }
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -148,373 +180,63 @@ try { $ofertas = dc_ofertas_vigentes($conexion); } catch (Throwable $e) { error_
             background: var(--palette-red);
         }
 
+        /* Tarjetas del mismo tamaño que las de Productos. Allí el catálogo tiene al lado un
+           panel de 312 px; aquí no hay panel, así que se descuenta para que el ancho coincida. */
+        .promociones-section { max-width: 1800px; padding: 3rem 16px 4rem !important; }
+        .promo-marco { container-type: inline-size; }
         .promo-grid {
+            --n: 2; --hueco: 32px; --panel: 312px;
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 2rem;
+            gap: var(--hueco);
+            grid-template-columns: repeat(auto-fill, calc((100% - var(--panel) - (var(--n) - 1) * var(--hueco)) / var(--n)));
+            justify-content: center;
         }
-
-        @media (min-width: 1600px) {
-            .promo-grid {
-                grid-template-columns: repeat(4, 1fr);
-                gap: 2.5rem;
-            }
-            .promo-info {
-                padding: 1.25rem;
-            }
-            .promo-title {
-                font-size: 1.15rem;
-            }
-            .promo-desc {
-                font-size: 0.85rem;
-            }
-            .new-price {
-                font-size: 1.4rem;
-            }
-        }
-
-        @media (min-width: 1200px) and (max-width: 1599px) {
-            .promo-grid {
-                grid-template-columns: repeat(3, 1fr);
-            }
-            .promo-title {
-                font-size: 1.3rem;
-            }
-            .new-price {
-                font-size: 1.6rem;
-            }
-        }
-
-        @media (max-width: 767px) {
-            .promo-grid {
-                gap: 1.25rem;
-            }
-        }
-
+        @container (min-width: 1051px) { .promo-grid { --n: 3; } }
+        @container (min-width: 1308px) { .promo-grid { --n: 4; } }
+        @container (min-width: 1565px) { .promo-grid { --n: 5; } }
+        @media (max-width: 991px) { .promo-grid { --hueco: 20px; } }
+        @media (max-width: 768px) { .promo-grid { --panel: 0px; } }
         @media (max-width: 480px) {
-            .promo-grid {
-                grid-template-columns: 1fr;
-                gap: 1.5rem;
-            }
-            .promo-title {
-                font-size: 1.5rem;
-            }
-            .new-price {
-                font-size: 2rem;
-            }
+            .promo-grid { grid-template-columns: 1fr; }
         }
 
-        /* Nueva Tarjeta de Promoción */
-        .promo-card {
-            background: #111111;
-            border-radius: 8px;
-            overflow: hidden;
-            transition: all 0.3s ease;
-            border: 1px solid #333;
-            display: flex;
-            flex-direction: column;
-            position: relative;
-        }
+        .promo-grid .product-card { width: auto; min-width: 0; max-width: none; margin: 0; }
+        .promo-grid .product-image { height: auto; min-height: 0; max-height: none; }
+        .product-card { display: flex; flex-direction: column; height: 100%; position: relative; overflow: hidden; transition: border-color .2s, box-shadow .2s; }
+        .product-image { position: relative; overflow: hidden; width: 100%; aspect-ratio: 4 / 3; }
+        .product-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .product-info { display: flex; flex-direction: column; flex-grow: 1; gap: 6px; }
+        .product-name { font-size: 1.15rem; font-weight: 700; line-height: 1.3; margin: 0; }
+        .of-nombre { color: inherit; text-decoration: none; }
+        .of-nombre:hover { text-decoration: underline; }
 
-        .promo-card:hover {
-            transform: translateY(-10px);
-            box-shadow: 0 15px 30px rgba(184, 7, 7, 0.25);
-            border-color: var(--palette-red);
-        }
+        .of-tag { position: absolute; top: 0; left: 0; z-index: 2; padding: 7px 12px 8px; background: var(--dc-primary); color: #fff; font: 700 28px/1 var(--dc-titulo); border-bottom-right-radius: 12px; }
+        .of-quedan { position: absolute; top: 10px; right: 10px; z-index: 2; padding: 4px 9px; border-radius: 6px; background: var(--dc-surface); color: var(--dc-warning); border: 1px solid currentColor; font-size: 12.5px; font-weight: 700; }
+        .of-tiempo { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 6px 8px; background: rgba(27, 26, 28, .88); color: #fff; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+        .of-tiempo.urge { background: var(--dc-primary); }
+        .of-motivo { font-size: 13px; line-height: 1.35; color: var(--dc-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .of-precio { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; margin-top: auto; }
+        .of-precio .new-price { font-size: 1.6rem; font-weight: 800; line-height: 1.2; }
+        .of-precio .old-price { font-size: 14px; }
+        .of-ahorro { margin: 0; padding: 5px 8px; border-radius: 6px; background: color-mix(in srgb, var(--dc-success) 13%, transparent); color: var(--dc-success); font-size: 13px; font-weight: 700; line-height: 1.35; }
+        .of-compra { display: flex; gap: 8px; margin-top: 4px; }
+        .of-kilos { display: flex; flex: 0 0 auto; border: 1px solid var(--dc-border-strong); border-radius: 8px; overflow: hidden; }
+        .of-kilos button, .promo-grid .of-kilos input.quantity-input { width: 28px; height: 40px; padding: 0 !important; margin: 0; border: 0 !important; border-radius: 0 !important; background: transparent !important; color: var(--dc-text) !important; font: 700 15px/1 inherit; text-align: center; box-shadow: none !important; appearance: textfield; -moz-appearance: textfield; }
+        html[data-theme] .promo-grid .of-kilos input.quantity-input { background: transparent !important; border: 0 !important; }
+        .of-kilos button { cursor: pointer; font-size: 18px; }
+        .of-kilos button:hover:not(:disabled) { background: var(--dc-surface-2) !important; }
+        .of-kilos button:disabled { opacity: .35; cursor: default; }
+        .of-kilos input::-webkit-inner-spin-button, .of-kilos input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+        .of-agregar { flex: 1 1 0; min-width: 0; height: 42px; padding: 0 6px !important; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 14px; cursor: pointer; }
+        .of-detalle { display: flex; align-items: center; justify-content: center; min-height: 42px; border: 1px solid var(--dc-border-strong); border-radius: 8px; color: var(--dc-text) !important; text-decoration: none; font-size: 14px; font-weight: 600; margin-top: 2px; }
+        .of-detalle:hover { background: var(--dc-surface-2); }
 
-        .promo-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 4px;
-            background: var(--palette-red);
-            transform: scaleX(0);
-            transform-origin: left;
-            transition: transform 0.3s ease;
-            z-index: 6;
-        }
-
-        .promo-card:hover::before {
-            transform: scaleX(1);
-        }
-
-        .promo-img {
-            aspect-ratio: 4 / 3;
-            height: auto;
-            overflow: hidden;
-            position: relative;
-        }
-
-        .promo-img::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(to top, rgba(0, 0, 0, 0.5), transparent 60%);
-            opacity: 0;
-            transition: opacity 0.3s ease;
-            pointer-events: none;
-        }
-
-        .promo-card:hover .promo-img::after {
-            opacity: 1;
-        }
-
-        .promo-img img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transition: transform 0.5s ease;
-        }
-
-        .promo-card:hover .promo-img img {
-            transform: scale(1.1);
-        }
-
-        .promo-tag {
-            position: absolute;
-            top: 15px;
-            right: 15px;
-            background: var(--palette-red);
-            color: var(--palette-white);
-            padding: 0.5rem 1rem;
-            border-radius: 30px;
-            font-weight: 800;
-            font-size: 1rem;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-            z-index: 2;
-        }
-
-        .stock-badge {
-            position: absolute;
-            bottom: 15px;
-            left: 15px;
-            background: rgba(0, 0, 0, 0.8);
-            color: #4ade80;
-            padding: 0.25rem 0.75rem;
-            border-radius: 5px;
-            font-size: 0.85rem;
-            font-weight: 600;
-            border: 1px solid #4ade80;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        .stock-badge::before {
-            content: '●';
-            font-size: 0.8rem;
-        }
-
-        .product-rating {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            color: #ffc107;
-            font-size: 0.9rem;
-            margin-bottom: 5px;
-        }
-        
-        .rating-number {
-            color: #888;
-            font-size: 0.8rem;
-            font-weight: 600;
-        }
-
-        .promo-info {
-            padding: 1.5rem;
-            display: flex;
-            flex-direction: column;
-            flex-grow: 1;
-        }
-
-        .promo-title {
-            font-size: 1.4rem;
-            color: var(--palette-white);
-            margin-bottom: 0.5rem;
-            font-weight: 700;
-            line-height: 1.3;
-        }
-
-        .promo-desc {
-            color: #aaaaaa;
-            margin-bottom: 1rem;
-            font-size: 0.95rem;
-            line-height: 1.5;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-        }
-
-        .product-meta {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 1rem;
-            font-size: 0.85rem;
-            color: #888;
-        }
-
-        .product-meta span {
-            background: #1a1a1a;
-            padding: 4px 10px;
-            border-radius: 4px;
-            border: 1px solid #333;
-        }
-
-        .promo-price {
-            display: flex;
-            align-items: baseline;
-            gap: 1rem;
-            margin-bottom: 1.5rem;
-            margin-top: auto;
-        }
-
-        .old-price {
-            color: #666;
-            text-decoration: line-through;
-            font-size: 1rem;
-        }
-
-        .new-price {
-            color: var(--palette-red);
-            font-size: 1.8rem;
-            font-weight: 800;
-        }
-
-        .quantity-selector {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #1a1a1a;
-            border-radius: 8px;
-            border: 1px solid #333;
-            margin-bottom: 1rem;
-            padding: 5px;
-            max-width: 150px;
-        }
-
-        .qty-btn {
-            background: none;
-            border: none;
-            color: #ffffff;
-            font-size: 1.2rem;
-            width: 30px;
-            height: 30px;
-            cursor: pointer;
-            transition: color 0.3s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .qty-btn:hover {
-            color: var(--palette-red);
-        }
-
-        .quantity-selector input {
-            background: none;
-            border: none;
-            color: #ffffff;
-            text-align: center;
-            width: 40px;
-            font-weight: bold;
-            font-size: 1rem;
-            -moz-appearance: textfield;
-        }
-        
-        .quantity-selector input::-webkit-outer-spin-button,
-        .quantity-selector input::-webkit-inner-spin-button {
-            -webkit-appearance: none;
-            margin: 0;
-        }
-
-        .promo-btn {
-            background: var(--palette-red);
-            color: var(--palette-white);
-            border: none;
-            padding: 1rem;
-            width: 100%;
-            border-radius: 8px;
-            font-size: 1rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .promo-btn:hover {
-            background: #950505;
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(184, 7, 7, 0.35);
-        }
-        
-        .promo-btn:active {
-            transform: translateY(0);
-        }
-
-        .view-details {
-            display: block;
-            text-align: center;
-            color: #888;
-            margin-top: 1rem;
-            text-decoration: none;
-            font-size: 0.9rem;
-            transition: color 0.3s;
-        }
-
-        .view-details:hover {
-            color: var(--palette-red);
-        }
-
-        /* Ofertas Especiales */
-        .ofertas-especiales {
-            background: #111111;
-            padding: 4rem 5%;
-            border-top: 3px solid var(--palette-red);
-            border-bottom: 3px solid var(--palette-red);
-        }
-
-        .oferta-container {
-            max-width: 1400px;
-            margin: 0 auto;
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 2rem;
-        }
-
-        .oferta-item {
-            text-align: center;
-            padding: 2rem;
-            background: #000000;
-            border-radius: 10px;
-            border: 1px solid #333;
-            transition: border-color 0.3s;
-        }
-
-        .oferta-item:hover {
-            border-color: var(--palette-red);
-        }
-
-        .oferta-icon {
-            font-size: 3rem;
-            color: var(--palette-red);
-            margin-bottom: 1rem;
-        }
-
-        .oferta-item h3 {
-            color: var(--palette-red);
-            margin-bottom: 0.5rem;
-            font-weight: bold;
-            font-size: 1.3rem;
-        }
+        .of-datos { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 44px; margin: 26px 0 0; padding: 0; }
+        .of-datos li { font-size: 15px; color: var(--dc-text-muted); }
+        .of-datos strong { display: block; font: 700 32px/1.1 var(--dc-titulo); color: var(--dc-price); font-variant-numeric: tabular-nums; }
+        @media (max-width: 600px) { .of-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 14px; } .of-datos li { font-size: 14px; line-height: 1.35; } .of-datos strong { font-size: 28px; } }
+        .hero-content p { margin-bottom: 0; }
+        .of-vacio { grid-column: 1 / -1; text-align: center; font-size: 1.15rem; }
 
         /* CTA Section */
         .cta-section {
@@ -556,6 +278,11 @@ try { $ofertas = dc_ofertas_vigentes($conexion); } catch (Throwable $e) { error_
             transform: scale(1.05);
         }
 
+        .of-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+        .of-cta a { margin: 0; padding: 12px 22px; font-size: 15px; font-weight: 600; line-height: 1.3; border-radius: 8px; text-decoration: none; }
+        .of-cta .cta-btn { background: var(--dc-primary); color: #fff !important; }
+        .of-cta .cta-btn:hover { background: var(--dc-primary-hover); transform: none; }
+
         /* Responsive */
         @media (max-width: 768px) {
             .hero-content h1 {
@@ -587,84 +314,126 @@ include __DIR__ . '/includes/header.php';
             <div class="hero-content">
                 <h1 class="hero-title" style="line-height:1.05;"><span id="typedPromo"></span><span class="typed-caret" aria-hidden="true"></span></h1>
                 <p>La mejor calidad al mejor precio, solo por tiempo limitado</p>
+                <?php if ($ofertas): ?>
+                <ul class="of-datos">
+                    <li><strong><?php echo count($ofertas); ?></strong> <?php echo count($ofertas) === 1 ? 'oferta disponible' : 'ofertas disponibles'; ?></li>
+                    <li><strong><?php echo max(array_column($ofertas, 'porcentaje')); ?>%</strong> es el mayor descuento de hoy</li>
+                    <?php if ($cierres): ?><li><strong data-cierra="<?php echo (int)min($cierres); ?>" data-corto="1">&nbsp;</strong> para que cierre la próxima</li><?php endif; ?>
+                    <?php if ($envioGratis > 0): ?><li><strong><?php echo $dinero($envioGratis); ?></strong> y el envío te sale gratis</li><?php endif; ?>
+                </ul>
+                <?php endif; ?>
             </div>
         </section>
 
         <section class="promociones-section">
             <h2 class="section-title-promo">Promociones de la Semana</h2>
 
-            <div class="promo-grid">
+            <div class="promo-marco"><div class="promo-grid">
                 <?php if (count($ofertas) > 0): ?>
-                    <?php foreach ($ofertas as $of):
-                        $prod = $of['producto'];
-                        $img = promo_image_src(trim((string)$of['oferta']['imagen']) !== '' ? $of['oferta'] : ['imagen' => $prod['imagen_producto']], $ROOT_DIR);
-                        $antes = (float)$prod['precio_venta'];
-                        $dinero = fn($n) => '$' . number_format($n, 0, ',', '.');
+                    <?php foreach ($ofertas as $i => $of):
+                        $prod = $of['producto']; $o = $of['oferta'];
+                        // La foto de la oferta solo sirve si es de un producto; si agrupa varios, cada uno muestra la suya
+                        $unico = count(dc_oferta_productos($o['productos_json'])) <= 1;
+                        $foto = $unico && trim((string)$o['imagen']) !== '' ? $o['imagen'] : (trim((string)$prod['imagen']) !== '' ? $prod['imagen'] : $prod['imagen_producto']);
+                        $img = promo_image_src(['imagen' => $foto], $ROOT_DIR);
+                        if (basename($img) === 'image.png') $img = promo_foto_por_nombre($prod['nombre'], $ROOT_DIR) ?? $img;
+                        $stock = (int)$prod['stock'];
+                        $max = max(1, min(10, intdiv($stock, $of['entrega'])));
+                        $motivo = strcasecmp(trim($o['nombre']), trim($prod['nombre'])) !== 0 ? $o['nombre'] : ($prod['nombre_categoria'] ?: 'Oferta especial');
+                        if ($i === 0 && count($ofertas) > 1 && $of['porcentaje'] > $ofertas[1]['porcentaje']) $motivo = 'El mayor descuento de hoy';
+                        $url = './detalle_producto.php?id=' . (int)$prod['id_producto'];
                     ?>
-                        <div class="promo-card">
-                            <div class="promo-img">
-                                <img src="<?php echo htmlspecialchars($img); ?>" alt="<?php echo htmlspecialchars($prod['nombre']); ?>" loading="lazy">
-                                <span class="promo-tag"><?php echo htmlspecialchars($of['etiqueta']); ?></span>
+                        <article class="product-card oferta" data-ahorro="<?php echo $of['ahorro']; ?>" data-entrega="<?php echo $of['entrega']; ?>">
+                            <div class="product-image">
+                                <a href="<?php echo $url; ?>" tabindex="-1" aria-hidden="true"><img src="<?php echo htmlspecialchars($img); ?>" alt="" loading="lazy"></a>
+                                <span class="of-tag"><?php echo $of['entrega'] > 1 ? '2x1' : '-' . max(1, $of['porcentaje']) . '%'; ?></span>
+                                <?php if ($stock <= 10): ?><span class="of-quedan"><?php echo $stock === 1 ? 'Queda 1 kg' : 'Quedan ' . $stock . ' kg'; ?></span><?php endif; ?>
+                                <span class="of-tiempo"><i class="far fa-clock" aria-hidden="true"></i>
+                                    <?php if ($o['segundos'] !== null): ?><span data-cierra="<?php echo (int)$o['segundos']; ?>">Por tiempo limitado</span>
+                                    <?php else: ?><span>Hasta agotar existencias</span><?php endif; ?>
+                                </span>
                             </div>
-                            <div class="promo-content">
-                                <h3 class="promo-title"><?php echo htmlspecialchars($prod['nombre']); ?></h3>
-                                <p class="promo-desc"><?php echo $of['entrega'] > 1 ? 'Lleva dos y paga uno.' : 'Precio por kilo con el descuento aplicado.'; ?></p>
-                                <div class="promo-price">
-                                    <?php if ($of['precio'] < $antes): ?>
-                                        <span class="old-price"><?php echo $dinero($antes); ?></span>
-                                    <?php endif; ?>
+                            <div class="product-info">
+                                <span class="of-motivo" title="<?php echo htmlspecialchars($motivo); ?>"><?php echo htmlspecialchars($motivo); ?></span>
+                                <h3 class="product-name"><a class="of-nombre" href="<?php echo $url; ?>"><?php echo htmlspecialchars($prod['nombre']); ?></a></h3>
+                                <div class="of-precio">
                                     <span class="new-price"><?php echo $dinero($of['precio']); ?></span>
+                                    <s class="old-price"><span class="sr-only">Antes </span><?php echo $dinero($of['antes']); ?></s>
                                 </div>
-                                <div class="quantity-selector">
-                                    <button type="button" class="qty-btn minus" onclick="updateQty(this, -1)" aria-label="Menos">-</button>
-                                    <input type="number" class="quantity-input" value="1" min="1" max="10" readonly aria-label="Cantidad">
-                                    <button type="button" class="qty-btn plus" onclick="updateQty(this, 1)" aria-label="Más">+</button>
+                                <p class="of-ahorro" aria-live="polite"><?php echo $of['entrega'] > 1 ? 'Pagas 1 kg y llevas 2 kg' : 'Ahorras ' . $dinero($of['ahorro']) . ' por kilo'; ?></p>
+                                <div class="of-compra">
+                                    <div class="of-kilos">
+                                        <button type="button" data-paso="-1" aria-label="Menos kilos" disabled>−</button>
+                                        <input type="number" class="quantity-input" value="1" min="1" max="<?php echo $max; ?>" readonly aria-label="Kilos">
+                                        <button type="button" data-paso="1" aria-label="Más kilos" <?php echo $max <= 1 ? 'disabled' : ''; ?>>+</button>
+                                    </div>
+                                    <button type="button" class="of-agregar add-to-cart-btn"
+                                            data-id="<?php echo htmlspecialchars($of['clave']); ?>"
+                                            data-title="<?php echo htmlspecialchars($prod['nombre'] . ' (' . $of['etiqueta'] . ')'); ?>"
+                                            data-price="<?php echo $of['precio']; ?>"
+                                            data-image="<?php echo htmlspecialchars($img); ?>">
+                                        <i class="fas fa-cart-plus" aria-hidden="true"></i> Agregar
+                                    </button>
                                 </div>
-                                <button type="button" class="promo-btn add-to-cart-btn"
-                                        data-id="<?php echo htmlspecialchars($of['clave']); ?>"
-                                        data-title="<?php echo htmlspecialchars($prod['nombre'] . ' (' . $of['etiqueta'] . ')'); ?>"
-                                        data-price="<?php echo $of['precio']; ?>"
-                                        data-image="<?php echo htmlspecialchars($img); ?>">
-                                    <i class="fas fa-shopping-cart"></i> Agregar al carrito
-                                </button>
-                                <a href="./detalle_producto.php?id=<?php echo (int)$prod['id_producto']; ?>" class="view-details">Ver el producto</a>
+                                <a href="<?php echo $url; ?>" class="of-detalle">Ver detalles</a>
                             </div>
-                        </div>
+                        </article>
                     <?php endforeach; ?>
                 <?php else: ?>
-                    <div class="col-span-full text-center">
-                        <p class="text-xl">Hoy no hay ofertas publicadas. Mira los cortes disponibles en <a href="./productos.php">Productos</a>.</p>
-                    </div>
+                    <p class="of-vacio">Hoy no hay ofertas publicadas. Mira los cortes disponibles en <a href="./productos.php">Productos</a>.</p>
                 <?php endif; ?>
-            </div>
+            </div></div>
         </section>
 
-        <!-- Script para manejar la cantidad localmente antes de añadir al carrito -->
         <script>
-            function updateQty(btn, change) {
-                const container = btn.closest('.quantity-selector');
-                const input = container.querySelector('.quantity-input');
-                let val = parseInt(input.value);
-                val += change;
-                if (val < 1) val = 1;
-                if (val > 10) val = 10;
-                input.value = val;
-                
-                // Actualizar el data-qty del botón de añadir al carrito correspondiente
-                const card = btn.closest('.promo-card');
-                const addBtn = card.querySelector('.add-to-cart-btn');
-                if(addBtn) {
-                    addBtn.dataset.qty = val;
+            (function () {
+                const pesos = n => '$' + Math.round(n).toLocaleString('es-CO');
+                // Kilos: actualiza lo que se agrega y lo que se ahorra
+                document.querySelectorAll('.oferta').forEach(function (t) {
+                    const campo = t.querySelector('.quantity-input'), agregar = t.querySelector('.add-to-cart-btn');
+                    const [menos, mas] = t.querySelectorAll('.of-kilos button');
+                    const ahorro = Number(t.dataset.ahorro), entrega = Number(t.dataset.entrega);
+                    t.querySelector('.of-kilos').addEventListener('click', function (e) {
+                        const b = e.target.closest('button'); if (!b) return;
+                        const n = Math.min(Number(campo.max), Math.max(1, Number(campo.value) + Number(b.dataset.paso)));
+                        campo.value = n; agregar.dataset.qty = n;
+                        menos.disabled = n <= 1; mas.disabled = n >= Number(campo.max);
+                        t.querySelector('.of-ahorro').textContent = entrega > 1
+                            ? 'Pagas ' + n + ' kg y llevas ' + n * entrega + ' kg'
+                            : 'Ahorras ' + pesos(ahorro * n) + (n > 1 ? ' en ' + n + ' kg' : ' por kilo');
+                    });
+                });
+                // Cuenta regresiva con la hora de cierre que tiene la oferta en el panel
+                const relojes = [...document.querySelectorAll('[data-cierra]')], inicio = Date.now();
+                const dos = n => String(n).padStart(2, '0');
+                function tic() {
+                    const pasados = Math.floor((Date.now() - inicio) / 1000);
+                    relojes.forEach(function (r) {
+                        const s = Number(r.dataset.cierra) - pasados, corto = r.dataset.corto, dias = Math.floor(s / 86400);
+                        const hora = dos(Math.floor(s / 3600)) + ':' + dos(Math.floor(s / 60) % 60) + ':' + dos(s % 60);
+                        const t = r.closest('.oferta');
+                        if (s <= 0) {
+                            r.textContent = corto ? '00:00:00' : 'Oferta terminada';
+                            if (t) t.querySelectorAll('button').forEach(b => { b.disabled = true; });
+                            return;
+                        }
+                        const falta = s >= 172800 ? dias + ' días' : hora;
+                        r.textContent = corto ? falta : 'Termina en ' + falta;
+                        if (t) r.parentElement.classList.toggle('urge', s < 172800);
+                    });
                 }
-            }
+                tic(); if (relojes.length) setInterval(tic, 1000);
+            })();
         </script>
-
 
         <section class="cta-section">
             <div class="cta-content">
-                <h2>¡No te pierdas estas ofertas!</h2>
-                <p>Suscríbete a nuestro newsletter y recibe promociones exclusivas directamente en tu correo</p>
-                <button class="cta-btn">Suscribirme</button>
+                <h2>¿Buscas otro corte?</h2>
+                <p>Mira todo el catálogo o escríbenos y te decimos qué hay fresco hoy.</p>
+                <div class="of-cta">
+                    <a class="cta-btn" href="./productos.php">Ver todos los productos</a>
+                    <a class="of-detalle" href="https://wa.me/573015210177" target="_blank" rel="noopener"><i class="fab fa-whatsapp" aria-hidden="true"></i>&nbsp; Escribir por WhatsApp</a>
+                </div>
             </div>
         </section>
     </div>
