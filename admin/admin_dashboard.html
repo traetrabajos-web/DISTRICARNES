@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="../static/js/loading_overlay.js"></script>
-    <script src="js/admin_session.js"></script>
-    <script src="js/admin_onboarding.js"></script>
-    <script src="../static/js/auth_modal.js"></script>
+    <script src="../static/js/loading_overlay.js?v=20261229"></script>
+    <script src="js/admin_session.js?v=20261229"></script>
+    <script src="js/admin_onboarding.js?v=20261229"></script>
+    <script src="../static/js/auth_modal.js?v=20261229"></script>
     <title>Dashboard Administrativo - DistriCarnes</title>
-    <link rel="stylesheet" href="../static/css/theme.css">
-    <link rel="stylesheet" href="./css/admin_theme.css">
-    <script src="../static/js/theme.js"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261229">
+    <link rel="stylesheet" href="./css/admin_theme.css?v=20261229">
+    <script src="../static/js/theme.js?v=20261229"></script>
     <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -621,6 +621,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261229">
 </head>
 
 <body>
@@ -815,11 +816,7 @@
                         <i class="fas fa-dollar-sign"></i>
                     </div>
                 </div>
-                <div class="stat-value" id="salesToday">$2,450,000</div>
-                <div class="stat-change positive">
-                    <i class="fas fa-arrow-up"></i>
-                    <span>+12% vs ayer</span>
-                </div>
+                <div class="stat-value" id="salesToday">—</div>
             </div>
 
             <div class="stat-card">
@@ -829,11 +826,7 @@
                         <i class="fas fa-truck"></i>
                     </div>
                 </div>
-                <div class="stat-value" id="ordersInRoute">24</div>
-                <div class="stat-change negative">
-                    <i class="fas fa-clock"></i>
-                    <span>3 retrasos</span>
-                </div>
+                <div class="stat-value" id="ordersInRoute">—</div>
             </div>
 
             <div class="stat-card">
@@ -843,7 +836,7 @@
                         <i class="fas fa-exclamation-triangle"></i>
                     </div>
                 </div>
-                <div class="stat-value" id="lowStockItems">8</div>
+                <div class="stat-value" id="lowStockItems">—</div>
                 <div class="stat-change negative">
                     <i class="fas fa-arrow-down"></i>
                     <span>Requiere atención</span>
@@ -857,11 +850,7 @@
                         <i class="fas fa-users"></i>
                     </div>
                 </div>
-                <div class="stat-value" id="activeCustomers">156</div>
-                <div class="stat-change positive">
-                    <i class="fas fa-arrow-up"></i>
-                    <span>+23 esta semana</span>
-                </div>
+                <div class="stat-value" id="activeCustomers">—</div>
             </div>
         </section>
 
@@ -911,7 +900,7 @@
         })();
     </script>
 
-    <script src="../static/js/admin_logout.js"></script>
+    <script src="../static/js/admin_logout.js?v=20261229"></script>
     <script>
         // Variables globales
         let currentUser = null;
@@ -1169,7 +1158,7 @@
                         responsive: true,
                         maintainAspectRatio: false,
                         plugins: {
-                            legend: { display: true, labels: { color: '#fff' } },
+                            legend: { display: true, labels: { color: getComputedStyle(document.documentElement).getPropertyValue('--dc-text').trim() } },
                             tooltip: {
                                 mode: 'index',
                                 intersect: false,
@@ -1185,12 +1174,12 @@
                         },
                         scales: {
                             x: { 
-                                ticks: { color: '#aaa', maxRotation: 0, autoSkip: true, maxTicksLimit: 10 }, 
-                                grid: { color: 'rgba(255,255,255,0.05)' } 
+                                ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--dc-text-muted').trim(), maxRotation: 0, autoSkip: true, maxTicksLimit: 10 }, 
+                                grid: { color: getComputedStyle(document.documentElement).getPropertyValue('--dc-border').trim() } 
                             },
                             y: {
-                                ticks: { color: '#aaa', callback: function(value) { return '$' + value / 1000 + 'k'; } },
-                                grid: { color: 'rgba(255,255,255,0.05)' },
+                                ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--dc-text-muted').trim(), callback: function(value) { return '$' + value / 1000 + 'k'; } },
+                                grid: { color: getComputedStyle(document.documentElement).getPropertyValue('--dc-border').trim() },
                                 beginAtZero: true,
                                 suggestedMax: maxVal > 0 ? Math.ceil(maxVal * 1.1) : 100000
                             }
@@ -1347,7 +1336,7 @@
 
     </script>
 </body>
-<script src="../static/js/session_guard.js" defer></script>
-<script src="../static/js/network_guard.js" defer></script>
+<script src="../static/js/session_guard.js?v=20261229" defer></script>
+<script src="../static/js/network_guard.js?v=20261229" defer></script>
 
 </html>

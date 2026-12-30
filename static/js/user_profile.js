@@ -316,15 +316,13 @@
     var key = 'userSettings_' + String(u.id || u.id_usuario || u.email || 'anon');
     var emailNotifs = el('stEmailNotifs');
     var rememberFavs = el('stRememberFavs');
-    var showIVA = el('stShowIVA');
     var alertBox = el('settingsAlert');
-    if (!emailNotifs || !rememberFavs || !showIVA) return;
+    if (!emailNotifs || !rememberFavs) return;
     try {
       var raw = localStorage.getItem(key);
       var cfg = raw ? JSON.parse(raw) : {};
       emailNotifs.checked = !!cfg.emailNotifs;
       rememberFavs.checked = !!cfg.rememberFavs;
-      showIVA.checked = !!cfg.showIVA;
     } catch (e) { }
     (function loadServerSettings(){
       ensureServerSession().then(function(){
@@ -337,7 +335,6 @@
           if (d && d.success && d.settings) {
             emailNotifs.checked = !!d.settings.emailNotifs;
             rememberFavs.checked = !!d.settings.rememberFavs;
-            showIVA.checked = !!d.settings.showIVA;
             try { localStorage.setItem(key, JSON.stringify(d.settings)); } catch (e) {}
           }
         }).catch(function(){});
@@ -348,8 +345,7 @@
       saveBtn.addEventListener('click', function () {
         var cfg = {
           emailNotifs: !!emailNotifs.checked,
-          rememberFavs: !!rememberFavs.checked,
-          showIVA: !!showIVA.checked
+          rememberFavs: !!rememberFavs.checked
         };
         ensureServerSession().then(function(){
           fetch('/backend/php/user/user_settings_manage.php', {
@@ -358,8 +354,7 @@
             body: new URLSearchParams({
               action: 'save_settings',
               emailNotifs: cfg.emailNotifs ? 'true' : 'false',
-              rememberFavs: cfg.rememberFavs ? 'true' : 'false',
-              showIVA: cfg.showIVA ? 'true' : 'false'
+              rememberFavs: cfg.rememberFavs ? 'true' : 'false'
             })
           }).then(function(r){ return r.json(); })
           .then(function(d){
@@ -402,8 +397,7 @@
                   body: new URLSearchParams({
                     action: 'save_settings',
                     emailNotifs: cfg.emailNotifs ? 'true' : 'false',
-                    rememberFavs: cfg.rememberFavs ? 'true' : 'false',
-                    showIVA: cfg.showIVA ? 'true' : 'false'
+                    rememberFavs: cfg.rememberFavs ? 'true' : 'false'
                   })
                 }).then(function(r2){ return r2.json(); })
                 .then(function(d2){

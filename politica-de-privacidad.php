@@ -8,11 +8,12 @@
     <link rel="shortcut icon" href="./assets/icon/image-removebg-preview sin fondo (1).ico" type="image/x-icon">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" />
-   <link rel="stylesheet" href="./css/politica-de-privacidad.css">
-   <link rel="stylesheet" href="./static/css/responsive.css" />
-   <link rel="stylesheet" href="./static/css/theme.css" />
-   <script src="./static/js/theme.js"></script>
+   <link rel="stylesheet" href="./css/politica-de-privacidad.css?v=20261229">
+   <link rel="stylesheet" href="./static/css/responsive.css?v=20261229" />
+   <link rel="stylesheet" href="./static/css/theme.css?v=20261229" />
+   <script src="./static/js/theme.js?v=20261229"></script>
    
+    <link rel="stylesheet" href="./static/css/ajustes.css?v=20261229">
 </head>
 
 <body>
@@ -82,9 +83,9 @@
             <p>Si tiene preguntas o inquietudes sobre esta Política de Privacidad, no dude en contactarnos:</p>
             <div class="contact-info">
                 <p><strong>DistriCarnes Hermanos Navarro</strong></p>
-                <p>Teléfono: [Número de contacto]</p>
+                <p>Teléfono: 301 5210177</p>
                 <p>Email: districarneshermanosnavarro@gmail.com</p>
-                <p>Horario de atención: Lunes a Viernes 8:00 AM - 6:00 PM | Sábados 8:00 AM - 2:00 PM</p>
+                <p>Horario de atención: <?php require_once __DIR__ . '/config/negocio.php'; echo DC_HORARIO; ?></p>
             </div>
         </section>
 

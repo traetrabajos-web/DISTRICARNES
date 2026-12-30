@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>DISTRICARNES - Login</title>
-    <link rel="stylesheet" href="../login/css/login.css">
+    <link rel="stylesheet" href="../login/css/login.css?v=20261229">
     <link rel="shortcut icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico" type="image/x-icon">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" />
@@ -15,10 +15,11 @@
     <script async defer crossorigin="anonymous" src="https://connect.facebook.net/es_LA/sdk.js"></script>
     <!-- Google GSI -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <link rel="stylesheet" href="../static/css/responsive.css" />
-    <link rel="stylesheet" href="../static/css/theme.css" />
-    <link rel="stylesheet" href="../login/css/auth_theme.css" />
-    <script src="../static/js/theme.js"></script>
+    <link rel="stylesheet" href="../static/css/responsive.css?v=20261229" />
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261229" />
+    <link rel="stylesheet" href="../login/css/auth_theme.css?v=20261229" />
+    <script src="../static/js/theme.js?v=20261229"></script>
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261229">
 </head>
 
 <body>
@@ -124,9 +125,9 @@
 
 
 </body>
-<script src="../login/js/login.js"></script>
-<script src="../static/js/auth_modal.js?v=1"></script>
-<script src="../static/js/loader.js" defer></script>
-<script src="../static/js/network_guard.js" defer></script>
+<script src="../login/js/login.js?v=20261229"></script>
+<script src="../static/js/auth_modal.js?v=20261229"></script>
+<script src="../static/js/loader.js?v=20261229" defer></script>
+<script src="../static/js/network_guard.js?v=20261229" defer></script>
 
 </html>

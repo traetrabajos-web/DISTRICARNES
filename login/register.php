@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>DISTRICARNES - Register</title>
-    <link rel="stylesheet" href="../login/css/register.css">
+    <link rel="stylesheet" href="../login/css/register.css?v=20261229">
     <link rel="shortcut icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico" type="image/x-icon">
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -13,13 +13,14 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js "></script>
     <!-- Bootstrap Icons -->
     <link rel="stylesheet " href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css ">
-    <link rel="stylesheet" href="../static/css/responsive.css" />
-    <link rel="stylesheet" href="../static/css/base.css" />
-    <link rel="stylesheet" href="../static/css/theme.css" />
-    <link rel="stylesheet" href="../login/css/auth_theme.css" />
-    <script src="../static/js/theme.js"></script>
-    <script src="../static/js/header_actions.js"></script>
-    <script src="../static/js/auth_modal.js?v=1"></script>
+    <link rel="stylesheet" href="../static/css/responsive.css?v=20261229" />
+    <link rel="stylesheet" href="../static/css/base.css?v=20261229" />
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261229" />
+    <link rel="stylesheet" href="../login/css/auth_theme.css?v=20261229" />
+    <script src="../static/js/theme.js?v=20261229"></script>
+    <script src="../static/js/header_actions.js?v=20261229"></script>
+    <script src="../static/js/auth_modal.js?v=20261229"></script>
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261229">
 </head>
 
 <body style="background-color: black; color: white; text-shadow: 0 0 2px rgba(255,255,255,0.5);">
@@ -252,7 +253,7 @@
 
 
 </body>
-<script src="../static/js/loader.js" defer></script>
-<script src="../static/js/network_guard.js" defer></script>
+<script src="../static/js/loader.js?v=20261229" defer></script>
+<script src="../static/js/network_guard.js?v=20261229" defer></script>
 
 </html>

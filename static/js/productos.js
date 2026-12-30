@@ -91,7 +91,6 @@ function renderProducts() {
 
     // Renderizar productos
     filteredProducts.forEach(product => {
-        const rating = (Math.random() * (5.0 - 4.0) + 4.0).toFixed(1);
         const card = document.createElement('div');
         card.className = 'product-card';
         card.innerHTML = `
@@ -102,11 +101,6 @@ function renderProducts() {
             <button class="favorite-btn" aria-label="Añadir a favoritos" data-id="${product.id}" data-name="${product.name}" data-price="${product.price}" data-image="${product.image}"><i class="far fa-heart"></i></button>
           </div>
           <div class="product-info">
-            <div class="product-rating">
-                <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
-                ${rating >= 4.8 ? '<i class="fas fa-star"></i>' : '<i class="fas fa-star-half-alt"></i>'}
-                <span class="rating-number">(${rating})</span>
-            </div>
             <a href="detalle_producto.php?id=${product.id}" style="text-decoration:none;">
                 <h3 class="product-name">${product.name}</h3>
             </a>
@@ -308,3 +302,19 @@ document.addEventListener('click', function(e){
   renderProducts();
   renderCategorySections();
 })();
+
+/* Filtros plegables en el celular */
+document.addEventListener('DOMContentLoaded', function () {
+  const lateral = document.querySelector('aside.sidebar');
+  const fijo = lateral && lateral.querySelector('.sidebar-fixed-top');
+  if (!fijo || !lateral.querySelector('.sidebar-scroll')) return;
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'dc-filtros-btn'; btn.setAttribute('aria-expanded', 'false');
+  btn.textContent = 'Filtrar por categoría';
+  btn.addEventListener('click', function () {
+    const abierto = lateral.classList.toggle('dc-abierto');
+    btn.setAttribute('aria-expanded', String(abierto));
+    btn.textContent = abierto ? 'Ocultar filtros' : 'Filtrar por categoría';
+  });
+  lateral.classList.add('dc-plegable'); fijo.appendChild(btn);
+});

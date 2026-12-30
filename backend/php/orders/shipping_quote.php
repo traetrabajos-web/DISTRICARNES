@@ -1,40 +1,24 @@
 <?php
-require_once __DIR__ . '/../../../config/env.php'; // variables en local
+// Cotización del carrito: devuelve los mismos valores que se cobrarán.
 header('Content-Type: application/json; charset=utf-8');
+define('BYPASS_SECURITY', true);
+require_once __DIR__ . '/../core/conexion.php';
+require_once __DIR__ . '/../core/pedido.php';
 
-$raw = file_get_contents('php://input');
-$input = json_decode($raw, true);
-if (!is_array($input)) { echo json_encode(['ok'=>false,'error'=>'JSON inválido']); exit; }
-
-$items = $input['items'] ?? [];
-$delivery = $input['delivery'] ?? 'domicilio';
-
-// Config por variables de entorno (COP)
-$FREE_THRESHOLD = intval(getenv('FREE_SHIPPING_THRESHOLD') ?: 10000);
-$BASE = intval(getenv('SHIPPING_BASE') ?: 7000);
-$PER_ITEM = intval(getenv('SHIPPING_PER_ITEM') ?: 1000);
-
-if ($delivery === 'punto') {
-  echo json_encode(['ok'=>true,'cost'=>0,'free'=>true,'reason'=>'pickup_point']);
-  exit;
+$input = json_decode(file_get_contents('php://input'), true);
+if (!is_array($input)) { echo json_encode(['ok' => false, 'error' => 'JSON inválido']); exit; }
+$cupon = isset($input['coupon']) ? (string)$input['coupon'] : null;
+if (empty($input['items'])) {
+    echo json_encode(['ok' => true, 'cost' => 0, 'free' => false, 'subtotal' => 0, 'discount' => 0, 'total' => 0, 'free_from' => dc_envio_gratis_desde(), 'coupon' => dc_cupon($cupon)]);
+    exit;
 }
-
-$subtotal = 0;
-$qtyTotal = 0;
-$anyFree = false;
-foreach ($items as $it) {
-  $price = floatval($it['price'] ?? 0);
-  $qty   = intval($it['qty'] ?? ($it['quantity'] ?? 1));
-  $subtotal += $price * $qty;
-  $qtyTotal += $qty;
-  if (!empty($it['free_shipping'])) { $anyFree = true; }
+try {
+    $c = dc_calcular_pedido($conexion, $input['items'], (string)($input['delivery'] ?? 'domicilio'), $cupon);
+    echo json_encode(['ok' => true, 'cost' => $c['envio'], 'free' => $c['envio'] <= 0, 'subtotal' => $c['subtotal'],
+        'discount' => $c['descuento'], 'total' => $c['total'], 'free_from' => $c['envio_gratis_desde'], 'coupon' => $c['cupon']]);
+} catch (DcPedidoError $e) {
+    echo json_encode($e->respuesta() + ['free_from' => dc_envio_gratis_desde()]);
+} catch (Throwable $e) {
+    error_log('shipping_quote.php: ' . $e->getMessage());
+    echo json_encode(['ok' => false, 'error' => 'No se pudo calcular el pedido. Inténtalo de nuevo.']);
 }
-
-if ($anyFree || $subtotal >= $FREE_THRESHOLD) {
-  echo json_encode(['ok'=>true,'cost'=>0,'free'=>true,'reason'=>$anyFree?'item_free':'threshold']);
-  exit;
-}
-
-$cost = $BASE + max(0, $qtyTotal - 1) * $PER_ITEM;
-echo json_encode(['ok'=>true,'cost'=>$cost,'free'=>false,'reason'=>'standard']);
-?> 

@@ -4,6 +4,9 @@ define('BYPASS_SECURITY', true);
 require_once __DIR__ . '/../core/conexion.php';     // PDO
 require_once __DIR__ . '/../core/mail_sender.php';
 require_once __DIR__ . '/../core/csrf.php';
+require_once __DIR__ . '/../core/sesion.php';
+require_once __DIR__ . '/../core/pedido.php';
+require_once __DIR__ . '/../core/factus_config.php';
 require_once __DIR__ . '/../core/rate_limit.php';
 
 $raw = file_get_contents('php://input');
@@ -50,7 +53,11 @@ try {
   }
 
   if(!$order){ echo json_encode(['ok'=>false,'error'=>'Order not found']); exit; }
-  if(!$toEmail){ $toEmail = $order['user_email']; }
+  require_once __DIR__ . '/../core/sesion.php';
+  if (!dc_puede_ver_pedido($conexion, $orderId, $order['user_email'])) { http_response_code(403); echo json_encode(['ok'=>false,'error'=>'Acceso no autorizado.']); exit; }
+  $sesion = dc_usuario_actual($conexion);
+  // Un cliente solo puede enviarse la factura a su propio correo
+  if (!$toEmail || ($sesion['rol'] ?? '') !== 'admin') { $toEmail = $order['user_email']; }
   if(!$toEmail){ echo json_encode(['ok'=>false,'error'=>'Recipient email is required']); exit; }
 
   // Items
@@ -95,23 +102,18 @@ try {
   $itemsHtml = '';
   $subtotal = 0.0;
   foreach($items as $it){
-    $line = floatval($it['price']) * intval($it['qty']);
+    $line = floatval($it['price']) * floatval($it['qty']);
     $subtotal += $line;
     $itemsHtml .= '<tr>'
       . '<td style="padding:8px;border-bottom:1px solid #eee;">' . htmlspecialchars($it['title'] ?: 'Producto') . '</td>'
-      . '<td style="padding:8px;border-bottom:1px solid #eee;text-align:center;">' . intval($it['qty']) . '</td>'
+      . '<td style="padding:8px;border-bottom:1px solid #eee;text-align:center;">' . dc_cantidad_texto($it['qty']) . '</td>'
       . '<td style="padding:8px;border-bottom:1px solid #eee;text-align:right;">$' . number_format($line, 0, ',', '.') . '</td>'
       . '</tr>';
   }
-  $IVA_RATE = 0.19;
-  $base = $subtotal / (1 + $IVA_RATE);
-  $tax = max(0, $subtotal - $base);
   
-  // Lógica de envío: Gratis si subtotal >= 10,000
-  $FREE_SHIPPING_THRESHOLD = 10000;
-  $shipping = ($subtotal >= $FREE_SHIPPING_THRESHOLD || ($order['delivery_method'] ?? '') === 'punto') ? 0 : 7000;
-  
-  $total = $subtotal + $shipping;
+  // El total del pedido manda; el envío es la diferencia
+  $total = floatval($order['total']) > 0 ? floatval($order['total']) : $subtotal;
+  $shipping = max(0, $total - $subtotal);
 
   $createdAt = !empty($order['created_at']) ? strtotime($order['created_at']) : time();
   $invoiceCode = 'FAC-' . date('Ymd', $createdAt) . '-' . strtoupper(base_convert($orderId, 10, 36));
@@ -133,7 +135,7 @@ try {
     . '</style></head><body>'
     . '<div class="c">'
       . '<div class="h">'
-        . '<div><h1>' . htmlspecialchars($companyName) . '</h1><small>NIT: 900000000-0</small></div>'
+        . '<div><h1>' . htmlspecialchars($companyName) . '</h1>' . ((defined('FACTUS_COMPANY_NIT') && FACTUS_COMPANY_NIT !== '') ? '<small>NIT: ' . htmlspecialchars(FACTUS_COMPANY_NIT) . '</small>' : '') . '</div>'
         . '<img src="' . $logoUrl . '" height="40" alt="Logo"/>'
       . '</div>'
       . '<div style="display:flex;justify-content:space-between;font-size:13px;">'
@@ -142,12 +144,11 @@ try {
       . '</div>'
       . '<table><thead><tr><th>Producto</th><th style="text-align:center">Cant.</th><th style="text-align:right">Subtotal</th></tr></thead><tbody>' . $itemsHtml . '</tbody></table>'
       . '<div class="t">'
-        . '<div class="r"><span>Base:</span><span>$' . number_format($base, 0, ',', '.') . '</span></div>'
-        . '<div class="r"><span>IVA:</span><span>$' . number_format($tax, 0, ',', '.') . '</span></div>'
+        . '<div class="r"><span>Subtotal:</span><span>$' . number_format($subtotal, 0, ',', '.') . '</span></div>'
         . '<div class="r"><span>Envío:</span><span style="color:' . ($shipping > 0 ? '#333' : '#00c853') . '">' . ($shipping > 0 ? ('$' . number_format($shipping, 0, ',', '.')) : 'GRATIS') . '</span></div>'
         . '<div class="r f"><span>TOTAL:</span><span>$' . number_format($total, 0, ',', '.') . '</span></div>'
       . '</div>'
-      . '<div style="margin-top:15px;text-align:right;"><a href="' . $baseUrl . '/backend/php/orders/order_invoice.php?order_id=' . $orderId . '&print=1" style="display:inline-block;padding:8px 15px;background:#f00;color:#fff;text-decoration:none;border-radius:4px;font-size:13px;font-weight:bold;">Descargar PDF</a></div>';
+      . '<div style="margin-top:15px;text-align:right;"><a href="' . $baseUrl . '/backend/php/orders/order_invoice.php?order_id=' . $orderId . '&t=' . dc_factura_token($orderId) . '&print=1" style="display:inline-block;padding:8px 15px;background:#f00;color:#fff;text-decoration:none;border-radius:4px;font-size:13px;font-weight:bold;">Descargar PDF</a></div>';
 
   if (!empty($address)) {
     $html .= '<div class="addr"><b>Entrega:</b> ' . htmlspecialchars($address['street'] ?? '') . ', ' . htmlspecialchars($address['city'] ?? '') . (!empty($address['notes']) ? (' (<em>' . htmlspecialchars($address['notes']) . '</em>)') : '') . '</div>';

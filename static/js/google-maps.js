@@ -7,7 +7,7 @@
         name: 'DistriCarnes - Hermanos Navarro',
         address: 'Olaya Herrera #34-71A-60, Cartagena de Indias, Colombia',
         phone: '+57 301 5210177',
-        hours: 'Lunes a Sábado 8:00–20:00 · Domingo 9:00–17:00'
+        hours: (window.DC_HORARIO || 'Lunes a sábado 8:00 a. m. – 8:00 p. m. · Domingos 9:00 a. m. – 5:00 p. m.')
     };
 
     var MAP_CONTAINER_ID = 'districarnes-map';

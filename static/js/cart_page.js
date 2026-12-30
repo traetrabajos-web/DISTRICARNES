@@ -1,6 +1,6 @@
 /* Página del carrito: CRUD con persistencia por usuario */
 (function () {
-  // Umbral para envío gratis (COP)
+  // Umbral para envío gratis (COP). Lo define el servidor; esto es solo el valor inicial.
   var FREE_SHIP_THRESHOLD = 200000;
 
   function getUserKey() {
@@ -55,7 +55,7 @@
   function render() {
     const rowsEl = document.getElementById('cartRows');
     const emptyEl = document.getElementById('emptyCart');
-    const countEl = document.getElementById('cartCount');
+    const countEl = document.getElementById('cartPageCount');
     const items = getCart();
     if (rowsEl) rowsEl.innerHTML = '';
     if (countEl) countEl.textContent = String(items.length);
@@ -126,7 +126,7 @@
   function updateQty(index, qty) {
     const items = getCart();
     if (!items[index]) return;
-    const newQty = Math.max(0.5, Number(qty || 0.5));
+    const newQty = Math.min(99, Math.max(0.5, Math.round(Number(qty || 0.5) * 2) / 2));
     items[index].qty = newQty;
     saveCart(items);
     render();
@@ -178,42 +178,42 @@
     render();
   }
 
+  var recalcSeq = 0;
   async function recalcTotals() {
     const items = getCart();
-    const subtotal = items.reduce((sum, i) => sum + (Number(i.price || 0) * Number(i.qty || 1)), 0);
-    // IVA incluido (asumiendo precios con IVA): 19% por defecto
-    const IVA_RATE = 0.19;
-    const base = subtotal / (1 + IVA_RATE);
-    const tax = Math.max(0, subtotal - base);
-    // Cotizar envío real con backend (estimación: domicilio)
-    let shipping = 0;
-    try {
-      const res = await fetch('../backend/php/orders/shipping_quote.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items, delivery: 'domicilio' })
-      });
-      const out = await res.json();
-      if (out && out.ok) { shipping = Number(out.cost || 0); }
-    } catch (e) { shipping = 0; }
-    // Promos
+    const seq = ++recalcSeq;
+    let subtotal = items.reduce((sum, i) => sum + (Number(i.price || 0) * Number(i.qty || 1)), 0);
+    // El servidor calcula precios, oferta, cupón y envío: es lo mismo que se cobrará
     const promo = getPromo();
-    let discount = 0;
-    if (promo && promo.type === 'percent') discount = Math.round(subtotal * (promo.value || 0));
-    if (promo && promo.type === 'fixed') discount = Math.round(promo.value || 0);
-    // Envío gratis por umbral o por cupón
-    const freeByThreshold = subtotal >= FREE_SHIP_THRESHOLD;
-    if (freeByThreshold || (promo && promo.freeShipping)) shipping = 0;
-    const total = Math.max(0, subtotal - discount) + shipping;
+    let shipping = 0, discount = 0, total = subtotal, problema = '';
+    if (items.length) {
+      try {
+        const res = await fetch('/backend/php/orders/shipping_quote.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items, delivery: 'domicilio', coupon: promo ? promo.code : null })
+        });
+        const out = await res.json();
+        if (out && out.free_from) FREE_SHIP_THRESHOLD = Number(out.free_from);
+        if (out && out.ok) {
+          subtotal = Number(out.subtotal); shipping = Number(out.cost || 0);
+          discount = Number(out.discount || 0); total = Number(out.total);
+        } else if (out) { problema = out.error || ''; }
+      } catch (e) { problema = 'No pudimos calcular el envío. Revisa tu conexión.'; }
+    }
+    if (seq !== recalcSeq) return; // llegó una cotización más reciente
+    const aviso = document.getElementById('cartProblem');
+    if (aviso) { aviso.textContent = problema; aviso.style.display = problema ? 'block' : 'none'; }
+    const irPagar = document.getElementById('btnCheckout');
+    if (irPagar) irPagar.disabled = !items.length || !!problema;
+    const freeByThreshold = items.length > 0 && subtotal >= FREE_SHIP_THRESHOLD;
 
     document.getElementById('subtotal').textContent = formatCurrency(subtotal);
-    const taxEl = document.getElementById('tax');
-    if (taxEl) taxEl.textContent = formatCurrency(tax);
     const shippingEl = document.getElementById('shipping');
-    if (shippingEl) shippingEl.textContent = shipping > 0 ? formatCurrency(shipping) : 'Gratis';
+    if (shippingEl) shippingEl.textContent = !items.length ? '—' : (shipping > 0 ? formatCurrency(shipping) : 'Gratis');
     const freeShipMsg = document.getElementById('freeShippingMsg');
     if (freeShipMsg) {
-      if (freeByThreshold || (promo && promo.freeShipping)) {
+      if (freeByThreshold || (items.length && promo && promo.freeShipping)) {
         freeShipMsg.style.display = 'block';
         freeShipMsg.textContent = freeByThreshold ? '¡Envío gratis aplicado!' : '¡Envío gratis por cupón!';
       } else {
@@ -259,8 +259,8 @@
   function guessPromo(code) {
     const c = (code || '').trim().toUpperCase();
     if (!c) return null;
-    if (['DC10', 'DISTRICARNES10', 'PROMO10'].includes(c)) return { type: 'percent', value: 0.10 };
-    if (['ENVIOGRATIS', 'FREESHIP'].includes(c)) return { type: 'fixed', value: 0, freeShipping: true };
+    if (['DC10', 'DISTRICARNES10', 'PROMO10'].includes(c)) return { code: c, type: 'percent', value: 0.10 };
+    if (['ENVIOGRATIS', 'FREESHIP'].includes(c)) return { code: c, type: 'fixed', value: 0, freeShipping: true };
     return null;
   }
 
@@ -343,7 +343,7 @@
           icon: 'warning',
           showCancelButton: true,
           confirmButtonColor: '#e50914',
-          cancelButtonColor: '#333',
+          
           confirmButtonText: 'Sí, vaciar'
         }).then((r) => { if (r.isConfirmed) clearCart(); });
       } else { clearCart(); }

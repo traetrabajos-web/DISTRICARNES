@@ -37,6 +37,8 @@ try {
 
     // Autorización: solo se puede consultar el historial del propio usuario (anti-IDOR)
     if (session_status() === PHP_SESSION_NONE) @session_start();
+    require_once __DIR__ . '/../core/sesion.php';
+    dc_usuario_actual($conexion); // restaura la sesión si el servidor se reinició
     $sesEmail = $_SESSION['user_email'] ?? '';
     $sesName  = $_SESSION['user_name'] ?? '';
     $sesId    = (int)($_SESSION['user_id'] ?? 0);

@@ -59,9 +59,9 @@ function factus_emit_invoice(array $order, array $items): array {
   foreach ($items as $it){
     $lines[] = [
       'description' => $it['title'] ?? ($it['name'] ?? 'Producto'),
-      'quantity'    => intval($it['qty'] ?? ($it['quantity'] ?? 1)),
+      'quantity'    => floatval($it['qty'] ?? ($it['quantity'] ?? 1)),
       'unit_price'  => floatval($it['price'] ?? 0),
-      'total'       => floatval($it['price'] ?? 0) * intval($it['qty'] ?? ($it['quantity'] ?? 1)),
+      'total'       => floatval($it['price'] ?? 0) * floatval($it['qty'] ?? ($it['quantity'] ?? 1)),
     ];
   }
 

@@ -143,7 +143,7 @@ function getPricesResponse() {
 }
 
 function getScheduleLocationResponse() {
-    return '🕒 <strong>Horarios de atención:</strong><br>• Lunes a Sábado: 7:00 AM - 7:00 PM<br>• Domingos: 8:00 AM - 2:00 PM<br><br>📍 <strong>Ubicación:</strong><br>Estamos ubicados en el corazón de la ciudad, fácil acceso y estacionamiento disponible.<br><br>🚗 ¡Ven a visitarnos y conoce nuestras instalaciones!';
+    return '🕒 <strong>Horarios de atención:</strong><br>' + (window.DC_HORARIO || 'Lunes a sábado 8:00 a. m. – 8:00 p. m. · Domingos 9:00 a. m. – 5:00 p. m.') + '<br><br>📍 <strong>Ubicación:</strong><br>Olaya Herrera #34-71A-60, Cartagena de Indias.<br><br>¡Ven a visitarnos!';
 }
 
 function getAboutResponse() {
@@ -151,7 +151,7 @@ function getAboutResponse() {
 }
 
 function getContactResponse() {
-    return '📞 <strong>Contáctanos:</strong><br>• Teléfono: [Número de teléfono]<br>• WhatsApp: [Número de WhatsApp]<br>• Email: info@districarnes.com<br><br>🏪 <strong>Visítanos:</strong><br>• Dirección: [Dirección completa]<br>• Horarios: Lun-Sáb 7AM-7PM, Dom 8AM-2PM<br><br>¡Estamos aquí para atenderte!';
+    return '📞 <strong>Contáctanos:</strong><br>• Teléfono: 301 5210177<br>• WhatsApp: 301 5210177<br>• Email: districarneshermanosnavarro@gmail.com<br><br>🏪 <strong>Visítanos:</strong><br>• Dirección: Olaya Herrera #34-71A-60, Cartagena de Indias<br>• Horario: ' + (window.DC_HORARIO || 'Lunes a sábado 8:00 a. m. – 8:00 p. m. · Domingos 9:00 a. m. – 5:00 p. m.') + '<br><br>¡Estamos aquí para atenderte!';
 }
 
 function getQualityResponse() {

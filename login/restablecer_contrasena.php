@@ -6,13 +6,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Recuperar contraseña | Districarnes</title>
   <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico" />
-  <link rel="stylesheet" href="./css/login.css" />
-  <link rel="stylesheet" href="../static/css/theme.css" />
-  <link rel="stylesheet" href="./css/auth_theme.css" />
-  <script src="../static/js/theme.js"></script>
-  <link rel="stylesheet" href="../static/css/responsive.css" />
-  <link rel="stylesheet" href="../static/css/base.css" />
-  <script src="../static/js/header_actions.js"></script>
+  <link rel="stylesheet" href="./css/login.css?v=20261229" />
+  <link rel="stylesheet" href="../static/css/theme.css?v=20261229" />
+  <link rel="stylesheet" href="./css/auth_theme.css?v=20261229" />
+  <script src="../static/js/theme.js?v=20261229"></script>
+  <link rel="stylesheet" href="../static/css/responsive.css?v=20261229" />
+  <link rel="stylesheet" href="../static/css/base.css?v=20261229" />
+  <script src="../static/js/header_actions.js?v=20261229"></script>
   <script src="../static/js/auth_modal.js?v=<?= filemtime(__DIR__ . '/../static/js/auth_modal.js') ?>"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <style>
@@ -174,6 +174,7 @@
       border: 1px solid #ef4444;
     }
   </style>
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261229">
 </head>
 
 <body>
@@ -244,8 +245,8 @@
       }
     });
   </script>
-  <script src="../static/js/loader.js" defer></script>
-  <script src="../static/js/network_guard.js" defer></script>
+  <script src="../static/js/loader.js?v=20261229" defer></script>
+  <script src="../static/js/network_guard.js?v=20261229" defer></script>
 </body>
 
 </html>

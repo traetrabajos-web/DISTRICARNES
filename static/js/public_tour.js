@@ -129,7 +129,7 @@
 
       s = step({
         title: 'Ubicación y horarios',
-        description: 'Encuéntranos en Olaya Herrera #34-71A-60, Cartagena. Lunes a Sábado 8:00–20:00, Domingos 9:00–17:00.',
+        description: 'Encuéntranos en Olaya Herrera #34-71A-60, Cartagena. ' + (window.DC_HORARIO || 'Lunes a sábado 8:00 a. m. – 8:00 p. m. · Domingos 9:00 a. m. – 5:00 p. m.'),
         side: 'top',
         align: 'center'
       }, ['#districarnes-map', '.map-wrapper', '.ubicanos-card']);
@@ -304,7 +304,7 @@
     btn.title = 'Ver guía de la página';
     btn.setAttribute('aria-label', 'Ver guía de la página');
     btn.textContent = '?';
-    btn.style.cssText = 'position:fixed;right:20px;bottom:20px;width:46px;height:46px;border-radius:50%;border:2px solid #ff0000;background:#fff;color:#000;font-size:22px;font-weight:700;cursor:pointer;z-index:2147483000;box-shadow:0 4px 14px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;transition:transform .15s ease;';
+    btn.style.cssText = 'position:fixed;right:26px;bottom:92px;width:40px;height:40px;border-radius:50%;border:1px solid var(--dc-border-strong);background:var(--dc-surface);color:var(--dc-text);font-size:22px;font-weight:700;cursor:pointer;z-index:2147483000;box-shadow:0 4px 14px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;transition:transform .15s ease;';
     btn.addEventListener('mouseenter', function () { btn.style.transform = 'scale(1.08)'; });
     btn.addEventListener('mouseleave', function () { btn.style.transform = 'scale(1)'; });
     btn.addEventListener('click', function () { window.startPublicTour(); });

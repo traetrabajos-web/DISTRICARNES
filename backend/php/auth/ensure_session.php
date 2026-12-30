@@ -1,37 +1,19 @@
 <?php
-session_start();
+// Restaura la sesión PHP con la cookie firmada que se entrega al iniciar sesión.
+// El id y el correo solo sirven para confirmar que coinciden con esa sesión.
 header('Content-Type: application/json; charset=utf-8');
-
+define('BYPASS_SECURITY', true);
 require_once __DIR__ . '/../core/conexion.php';
+require_once __DIR__ . '/../core/sesion.php';
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-  echo json_encode(['success' => false, 'message' => 'Método no permitido.']);
-  exit;
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    echo json_encode(['success' => false, 'message' => 'Método no permitido.']);
+    exit;
 }
-
-$id = isset($_POST['id']) ? intval($_POST['id']) : 0;
-$email = isset($_POST['email']) ? trim($_POST['email']) : '';
-
-if ($id <= 0 || $email === '') {
-  echo json_encode(['success' => false, 'message' => 'Parámetros incompletos.']);
-  exit;
+$u = dc_usuario_actual($conexion);
+$email = trim((string)($_POST['email'] ?? ''));
+if ($u && ($email === '' || strcasecmp($u['email'], $email) === 0)) {
+    echo json_encode(['success' => true, 'message' => 'Sesión activa.', 'rol' => $u['rol']]);
+} else {
+    echo json_encode(['success' => false, 'message' => 'Inicia sesión de nuevo.', 'code' => 'login_required']);
 }
-
-try {
-  $stmt = $conexion->prepare('SELECT id_usuario, nombres_completos, correo_electronico, rol FROM usuario WHERE id_usuario = ? AND correo_electronico = ? LIMIT 1');
-  $stmt->execute([$id, $email]);
-  $u = $stmt->fetch(PDO::FETCH_ASSOC);
-  if ($u) {
-    $_SESSION['user_id'] = $u['id_usuario'];
-    $_SESSION['user_email'] = $u['correo_electronico'];
-    $_SESSION['user_name']  = $u['nombres_completos'];
-    $_SESSION['rol']        = $u['rol'];
-    $_SESSION['logged_in']  = true;
-    echo json_encode(['success' => true, 'message' => 'Sesión restaurada.']);
-  } else {
-    echo json_encode(['success' => false, 'message' => 'Usuario no coincide.']);
-  }
-} catch (Throwable $e) {
-  echo json_encode(['success' => false, 'message' => 'Error al restaurar sesión.']);
-}
-?>

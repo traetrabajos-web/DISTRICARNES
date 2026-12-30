@@ -25,6 +25,13 @@ if (!function_exists('dc_is_admin_session')) {
     }
 }
 
+// Si el servidor se reinició, restaurar la sesión con la cookie firmada
+if (!dc_is_admin_session() && !empty($_COOKIE['dc_recordar'])) {
+    require_once __DIR__ . '/conexion.php';
+    require_once __DIR__ . '/sesion.php';
+    dc_usuario_actual($conexion);
+}
+
 if (!dc_is_admin_session()) {
     if (!headers_sent()) {
         header('Content-Type: application/json; charset=utf-8');

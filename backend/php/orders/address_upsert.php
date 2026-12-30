@@ -9,7 +9,9 @@ if (!is_array($input)) { echo json_encode(['ok'=>false,'error'=>'JSON inválido'
 
 dc_csrf_require();
 
-$email = trim($input['user_email'] ?? '');
+require_once __DIR__ . '/../core/sesion.php';
+$sesion = dc_usuario_actual($conexion);
+$email = $sesion['email'] ?? ''; // solo se guardan direcciones propias
 $id    = isset($input['id']) ? intval($input['id']) : null;
 $street= trim($input['street'] ?? '');
 $city  = trim($input['city'] ?? '');

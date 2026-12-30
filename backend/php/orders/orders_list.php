@@ -40,6 +40,7 @@ while($row = $stmt->fetch(PDO::FETCH_ASSOC)){
     'paypal_id' => $row['paypal_id'],
     'customer_email' => $row['user_email'],
     'customer_name' => $row['user_name'],
+    'customer_phone' => null,
     'status' => $row['status'],
     'total' => floatval($row['total']),
     'delivery_method' => $row['delivery_method'],
@@ -72,6 +73,14 @@ foreach ($orders as &$o) {
   $o['items_count'] = count($o['items']);
 }
 unset($o);
+
+// Celular que el cliente registró en su cuenta
+try {
+  $tel = [];
+  foreach ($conexion->query("SELECT LOWER(correo_electronico) AS correo, celular FROM usuario WHERE COALESCE(celular,'') <> ''") as $u) { $tel[$u['correo']] = $u['celular']; }
+  foreach ($orders as &$o) { $o['customer_phone'] = $tel[strtolower((string)$o['customer_email'])] ?? null; }
+  unset($o);
+} catch (Throwable $e) { error_log('orders_list.php: ' . $e->getMessage()); }
 
 echo json_encode(['ok'=>true, 'orders'=>$orders]);
 exit;

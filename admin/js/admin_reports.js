@@ -1,3 +1,4 @@
+function dcColor(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
 document.addEventListener('DOMContentLoaded', () => {
     // Initial Load
     updateReports();
@@ -139,8 +140,8 @@ function updateSales(data) {
             maintainAspectRatio: false,
             plugins: { legend: { display: false } },
             scales: {
-                x: { ticks: { color: 'rgba(255,255,255,0.6)' }, grid: { color: 'rgba(255,255,255,0.1)' } },
-                y: { ticks: { color: 'rgba(255,255,255,0.6)' }, grid: { color: 'rgba(255,255,255,0.1)' } }
+                x: { ticks: { color: dcColor('--dc-text-muted') }, grid: { color: dcColor('--dc-border') } },
+                y: { ticks: { color: dcColor('--dc-text-muted') }, grid: { color: dcColor('--dc-border') } }
             }
         }
     });
@@ -164,8 +165,8 @@ function updateSales(data) {
             responsive: true,
             maintainAspectRatio: false,
             scales: {
-                x: { ticks: { color: '#fff' }, grid: { display: false } },
-                y: { ticks: { color: '#fff' }, grid: { color: 'rgba(255,255,255,0.1)' } }
+                x: { ticks: { color: dcColor('--dc-text-muted') }, grid: { display: false } },
+                y: { ticks: { color: dcColor('--dc-text-muted') }, grid: { color: dcColor('--dc-border') } }
             }
         }
     });
@@ -195,7 +196,7 @@ function updateProducts(data) {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-                legend: { position: 'right', labels: { color: '#fff', boxWidth: 10 } }
+                legend: { position: 'right', labels: { color: dcColor('--dc-text-muted'), boxWidth: 10 } }
             }
         }
     });
@@ -226,8 +227,8 @@ function updateCustomers(data) {
             maintainAspectRatio: false,
             plugins: { legend: { display: false } },
             scales: {
-                x: { ticks: { color: '#fff' }, grid: { display: false } },
-                y: { ticks: { color: '#fff' }, grid: { color: 'rgba(255,255,255,0.1)' } }
+                x: { ticks: { color: dcColor('--dc-text-muted') }, grid: { display: false } },
+                y: { ticks: { color: dcColor('--dc-text-muted') }, grid: { color: dcColor('--dc-border') } }
             }
         }
     });
@@ -272,9 +273,9 @@ function updateInventory(data, salesTotal) {
             scales: {
                 r: {
                     ticks: { display: false },
-                    grid: { color: 'rgba(255,255,255,0.1)' },
-                    angleLines: { color: 'rgba(255,255,255,0.1)' },
-                    pointLabels: { color: '#fff' }
+                    grid: { color: dcColor('--dc-border') },
+                    angleLines: { color: dcColor('--dc-border') },
+                    pointLabels: { color: dcColor('--dc-text-muted') }
                 }
             },
             plugins: { legend: { display: false } }
@@ -574,8 +575,8 @@ function toggleChartType() {
                 responsive: true,
                 maintainAspectRatio: false,
                 scales: {
-                    x: { ticks: { color: '#fff' }, grid: { display: false } },
-                    y: { ticks: { color: '#fff' }, grid: { color: 'rgba(255,255,255,0.1)' } }
+                    x: { ticks: { color: dcColor('--dc-text-muted') }, grid: { display: false } },
+                    y: { ticks: { color: dcColor('--dc-text-muted') }, grid: { color: dcColor('--dc-border') } }
                 }
             }
         });

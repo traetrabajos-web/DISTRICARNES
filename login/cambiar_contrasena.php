@@ -7,9 +7,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cambiar contraseña | Districarnes</title>
   <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico" />
-  <link rel="stylesheet" href="./css/login.css" />
-  <link rel="stylesheet" href="../static/css/theme.css" />
-  <script src="../static/js/theme.js"></script>
+  <link rel="stylesheet" href="./css/login.css?v=20261229" />
+  <link rel="stylesheet" href="../static/css/theme.css?v=20261229" />
+  <script src="../static/js/theme.js?v=20261229"></script>
   <style>
     /* Tema negro/rojo alineado con restablecer_contrasena.php */
     :root {
@@ -157,6 +157,7 @@
       text-decoration: underline;
     }
   </style>
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261229">
 </head>
 
 <body>

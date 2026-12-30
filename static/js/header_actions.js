@@ -41,13 +41,7 @@
           });
           return originalFire(mergedOptions);
         }
-        const forced = Object.assign({}, opts, {
-          background: '#000000',
-          color: '#ffffff',
-          confirmButtonColor: '#e50914',
-          cancelButtonColor: '#1f1f1f'
-        });
-        return originalFire(forced, ...rest);
+        return originalFire(opts, ...rest);
       };
       // Atajo global explícito
       window.toast = function (opts) { return toastFactory(opts || {}).fire(opts || {}); };

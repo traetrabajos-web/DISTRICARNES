@@ -7,6 +7,8 @@ require_once __DIR__ . '/../core/cache_respuesta.php';
 require_once __DIR__ . '/../core/orders_schema.php';
 
 require_once __DIR__ . '/../core/csrf.php';
+require_once __DIR__ . '/../core/sesion.php';
+require_once __DIR__ . '/../core/pedido.php';
 require_once __DIR__ . '/../core/rate_limit.php';
 require_once __DIR__ . '/../core/whatsapp_sender.php';
 
@@ -15,6 +17,12 @@ $input = json_decode($raw, true);
 if (!is_array($input)) { echo json_encode(['ok'=>false,'error'=>'Invalid JSON']); exit; }
 
 dc_csrf_require();
+
+$sesion = dc_usuario_actual($conexion);
+if (!$sesion) {
+  echo json_encode(['ok' => false, 'error' => 'Tu sesión terminó. Inicia sesión de nuevo para completar el pedido.', 'code' => 'login_required']);
+  exit;
+}
 
 $rl = dc_rate_limit_consume('order:' . dc_client_ip(), 10, 600);
 if (!$rl['allowed']) {
@@ -30,72 +38,23 @@ if (!is_array($items) || count($items) === 0) {
   echo json_encode(['ok'=>false, 'error'=>'No hay productos en tu carrito', 'code'=>'empty_cart']);
   exit;
 }
-foreach ($items as $it) {
-  $q = intval($it['qty'] ?? ($it['quantity'] ?? 1));
-  if ($q < 1 || $q > 99) {
-    echo json_encode(['ok'=>false, 'error'=>'Cantidad inválida en tu carrito', 'code'=>'invalid_qty']);
-    exit;
-  }
-}
-
-// Validar que ningún producto del carrito esté vencido
-if (is_array($items)) {
-  foreach ($items as $it) {
-    $pid = isset($it['id']) ? intval($it['id']) : 0;
-    if ($pid > 0 && producto_caducidad_es_vencido($conexion, $pid)) {
-      echo json_encode(['ok'=>false, 'error'=>'Uno de los productos de tu carrito está vencido y no puede venderse. Retíralo para continuar.', 'code'=>'product_expired', 'product_id'=>$pid]);
-      exit;
-    }
-  }
-}
-
 $paypalId = $input['paypal_id'] ?? null;
-$status   = $input['status'] ?? 'PENDING';
-$total    = isset($input['total']) ? floatval($input['total']) : 0.0;
+$status   = 'PENDING'; // el pago lo confirma el webhook de PayPal, no el navegador
 $delivery = $input['delivery'] ?? 'domicilio';
 $address  = $input['address'] ?? [];
 $schedule = $input['schedule'] ?? [];
-$items    = $input['items'] ?? [];
-  $user     = $input['user'] ?? [];
+  $user     = ['id' => $sesion['id'], 'email' => $sesion['email'], 'name' => $sesion['nombre']];
   $payMethod= 'paypal';
 
-  // Recalcular total usando precios reales de la BD (anti-manipulación)
-  $verifiedPrices = [];
-  if (is_array($items)) {
-    $precioStmt = $conexion->prepare("SELECT precio_venta, stock FROM producto WHERE id_producto = ? LIMIT 1");
-    foreach ($items as $it) {
-      $pid = isset($it['id']) ? intval($it['id']) : 0;
-      if ($pid > 0) {
-        $precioStmt->execute([$pid]);
-        $prod = $precioStmt->fetch(PDO::FETCH_ASSOC);
-        $precioStmt->closeCursor();
-        if (!$prod) {
-          echo json_encode(['ok'=>false, 'error'=>'Uno de los productos de tu carrito ya no está disponible. Actualiza el carrito.', 'code'=>'product_not_found', 'product_id'=>$pid]);
-          exit;
-        }
-        $q = intval($it['qty'] ?? ($it['quantity'] ?? 1));
-        if (intval($prod['stock']) < $q) {
-          echo json_encode(['ok'=>false, 'error'=>'No hay suficiente stock de uno de tus productos. Actualiza el carrito.', 'code'=>'insufficient_stock', 'product_id'=>$pid]);
-          exit;
-        }
-        $verifiedPrices[$pid] = floatval($prod['precio_venta']);
-      }
-    }
-  }
 
-  $calculatedSubtotal = 0;
-  if (is_array($items)) {
-    foreach ($items as $it) {
-      $pid = isset($it['id']) ? intval($it['id']) : 0;
-      $p = ($pid > 0 && isset($verifiedPrices[$pid])) ? $verifiedPrices[$pid] : 0;
-      $q = intval($it['qty'] ?? ($it['quantity'] ?? 1));
-      $calculatedSubtotal += ($p * $q);
-    }
-  }
-  
-  $FREE_SHIPPING_THRESHOLD = 10000;
-  $shippingCost = ($calculatedSubtotal >= $FREE_SHIPPING_THRESHOLD || $delivery === 'punto') ? 0 : 7000;
-  $total = $calculatedSubtotal + $shippingCost;
+// Precios, ofertas, inventario, cupón y envío se calculan aquí, no en el navegador
+try {
+  $calc = dc_calcular_pedido($conexion, $items, (string)$delivery, isset($input['coupon']) ? (string)$input['coupon'] : null);
+} catch (DcPedidoError $e) {
+  echo json_encode($e->respuesta());
+  exit;
+}
+$total = $calc['total'];
 
   try {
   $userId    = isset($user['id']) ? intval($user['id']) : 0;
@@ -142,26 +101,7 @@ $items    = $input['items'] ?? [];
     $orderId = intval($stmt->fetchColumn());
     $stmt->closeCursor();
 
-    if (is_array($items)) {
-      $ins = $conexion->prepare('INSERT INTO order_items_pg (order_id, title, price, qty, image) VALUES (?,?,?,?,?)');
-      $stockStmt = $conexion->prepare("UPDATE producto SET stock = stock - ? WHERE id_producto = ? AND stock >= ?");
-      foreach ($items as $it) {
-        $title = $it['title'] ?? ($it['name'] ?? 'Producto');
-        $productId = isset($it['id']) ? intval($it['id']) : 0;
-        $price = ($productId > 0 && isset($verifiedPrices[$productId])) ? $verifiedPrices[$productId] : 0;
-        $qty   = intval($it['qty'] ?? ($it['quantity'] ?? 1));
-        $img   = $it['image'] ?? ($it['img'] ?? null);
-        $ins->execute([$orderId, $title, $price, $qty, $img]);
-
-        // Disminuir el stock del producto (fail-closed: si no hay stock, se revierte todo)
-        if ($productId > 0) {
-          $stockStmt->execute([$qty, $productId, $qty]);
-          if ($stockStmt->rowCount() < 1) {
-            throw new RuntimeException('Sin stock suficiente para el producto ' . $productId);
-          }
-        }
-      }
-    }
+    dc_guardar_lineas($conexion, $orderId, $calc);
     $conexion->commit();
   } catch (Throwable $e) {
     if ($conexion->inTransaction()) {

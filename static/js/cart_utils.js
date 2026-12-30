@@ -57,27 +57,24 @@
 
   async function showQuantityModal({ title, price, image, id }) {
     const { value: qty } = await Swal.fire({
-      title: '<span style="color: #fff;">¿Cuántos kilos desea agregar?</span>',
+      title: '¿Cuántos kilos quieres agregar?',
       html: `
-        <div style="text-align: center; color: #ccc; margin-bottom: 15px;">
+        <div style="text-align: center; margin-bottom: 15px;">
           <img src="${image}" style="width: 100px; height: 100px; object-fit: cover; border-radius: 8px; margin-bottom: 10px;">
-          <h4 style="color: #fff; margin: 0;">${title}</h4>
-          <p style="color: #ff0000; font-weight: bold; font-size: 1.2rem; margin-top: 5px;">${new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(price)} / Kg</p>
+          <h4 style="margin: 0;">${title}</h4>
+          <p style="color: var(--dc-price); font-weight: bold; font-size: 1.2rem; margin-top: 5px;">${new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(price)} / Kg</p>
         </div>
         <div class="kg-selector" style="display: flex; align-items: center; justify-content: center; gap: 15px; margin-top: 20px;">
-          <button type="button" onclick="this.nextElementSibling.stepDown(); this.nextElementSibling.dispatchEvent(new Event('input'))" style="background: #333; color: #fff; border: 1px solid #444; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 20px;">-</button>
-          <input type="number" id="swal-input-qty" class="swal2-input" value="1" min="0.5" step="0.5" style="margin: 0; width: 100px; text-align: center; background: #222; color: #fff; border: 1px solid #444;">
-          <button type="button" onclick="this.previousElementSibling.stepUp(); this.previousElementSibling.dispatchEvent(new Event('input'))" style="background: #ff0000; color: #fff; border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 20px;">+</button>
+          <button type="button" onclick="this.nextElementSibling.stepDown(); this.nextElementSibling.dispatchEvent(new Event('input'))" style="background: var(--dc-surface-2); color: var(--dc-text); border: 1px solid var(--dc-border); width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 20px;">-</button>
+          <input type="number" id="swal-input-qty" class="swal2-input" value="1" min="0.5" step="0.5" style="margin: 0; width: 100px; text-align: center; ">
+          <button type="button" onclick="this.previousElementSibling.stepUp(); this.previousElementSibling.dispatchEvent(new Event('input'))" style="background: var(--dc-primary); color: #fff; border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 20px;">+</button>
         </div>
-        <p style="color: #888; font-size: 0.9rem; margin-top: 10px;">Incrementos de 0.5 Kg</p>
+        <p style="color: var(--dc-text-muted); font-size: 0.9rem; margin-top: 10px;">Incrementos de 0.5 Kg</p>
       `,
-      background: '#1a1a1a',
       showCancelButton: true,
       confirmButtonText: 'Agregar al Carrito',
       cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#ff0000',
-      cancelButtonColor: '#444',
-      focusConfirm: false,
+            focusConfirm: false,
       preConfirm: () => {
         const val = parseFloat(document.getElementById('swal-input-qty').value);
         if (isNaN(val) || val <= 0) {

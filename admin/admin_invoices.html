@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="../static/js/loading_overlay.js"></script>
-    <script src="js/admin_session.js"></script>
-    <script src="js/admin_onboarding.js"></script>
-    <script src="../static/js/auth_modal.js"></script>
+    <script src="../static/js/loading_overlay.js?v=20261229"></script>
+    <script src="js/admin_session.js?v=20261229"></script>
+    <script src="js/admin_onboarding.js?v=20261229"></script>
+    <script src="../static/js/auth_modal.js?v=20261229"></script>
     <title>Gestión de Facturas - DistriCarnes Admin</title>
-    <link rel="stylesheet" href="../static/css/theme.css">
-    <link rel="stylesheet" href="./css/admin_theme.css">
-    <script src="../static/js/theme.js"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261229">
+    <link rel="stylesheet" href="./css/admin_theme.css?v=20261229">
+    <script src="../static/js/theme.js?v=20261229"></script>
     <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -357,7 +357,7 @@
             background: rgba(197, 48, 48, 0.2);
             padding: 20px;
             display: grid;
-            grid-template-columns: 100px 1fr 1fr 120px 120px 150px 150px;
+            grid-template-columns: 44px minmax(120px,1fr) minmax(150px,1.5fr) 86px 90px 112px 92px 124px;
             gap: 20px;
             align-items: center;
             font-weight: 600;
@@ -368,7 +368,7 @@
         .table-row {
             padding: 20px;
             display: grid;
-            grid-template-columns: 100px 1fr 1fr 120px 120px 150px 150px;
+            grid-template-columns: 44px minmax(120px,1fr) minmax(150px,1.5fr) 86px 90px 112px 92px 124px;
             gap: 20px;
             align-items: center;
             border-bottom: 1px solid rgba(255,255,255,0.1);
@@ -783,6 +783,24 @@
             }
         })();
     </script>
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261229">
+<style>
+        #mainContent .invoices-table .table-header, #mainContent .invoices-table .table-row { gap: 12px; }
+        #mainContent .invoices-table .invoice-status { padding: 6px 8px; font-size: .74rem; letter-spacing: 0; }
+        #mainContent .invoices-table .actions { display: flex; gap: 6px; flex-wrap: nowrap; }
+        #mainContent .invoices-table .actions .btn { padding: 6px 10px; }
+        html[data-theme] .invoice-total-row, html[data-theme] .invoice-total-row * { color: var(--dc-text) !important; }
+        @media (min-width: 769px) {
+            #mainContent .invoices-table { overflow-x: auto; }
+            #mainContent .invoices-table .table-header, #mainContent .invoices-table .table-row { min-width: 960px; }
+        }
+        @media (max-width: 768px) {
+            #mainContent .invoices-table { display: block; min-width: 0 !important; width: 100%; }
+            #mainContent .invoices-table .table-header { display: none; }
+            #mainContent .invoices-table .invoice-status { justify-self: start; }
+            #mainContent .invoices-table .table-row > * { min-width: 0; overflow-wrap: anywhere; }
+        }
+    </style>
 </head>
 <body>
     <!-- Sidebar -->
@@ -1162,6 +1180,11 @@
             updateStats();
         }
 
+        function estadoEnEspanol(s){
+            const k = String(s || '').toUpperCase();
+            return ({ PENDING:'Pendiente', PROCESSING:'En proceso', PAID:'Pagado', COMPLETED:'Completado', CANCELLED:'Cancelado', CANCELED:'Cancelado' })[k] || (/[A-Z]/.test(k) ? s : 'Sin estado');
+        }
+
         function renderPage(page) {
             currentPage = page;
             const start = (page - 1) * pageSize;
@@ -1195,7 +1218,7 @@
                             </div>
                             <div class="invoice-date">${new Date(inv.created_at).toLocaleDateString('es-CO')}</div>
                             <div class="invoice-total">$${Number(inv.total || 0).toLocaleString('es-CO')}</div>
-                            <div class="invoice-status status-${statusClass}">${inv.status || '-'}</div>
+                            <div class="invoice-status status-${statusClass}">${estadoEnEspanol(inv.status)}</div>
                             <div>${factusBadge}</div>
                             <div class="actions">
                                 <button class="btn btn-sm btn-view" onclick="viewInvoice(${inv.id})" title="Ver detalles">
@@ -1272,7 +1295,7 @@
 
             document.getElementById('invoiceCode').textContent = invoice.invoice_code || '-';
             document.getElementById('invoiceDate').textContent = new Date(invoice.created_at).toLocaleString('es-CO');
-            document.getElementById('invoiceStatus').textContent = invoice.status || '-';
+            document.getElementById('invoiceStatus').textContent = estadoEnEspanol(invoice.status);
             document.getElementById('invoiceDelivery').textContent = invoice.delivery_method === 'punto' ? 'Retiro en punto' : 'Entrega a domicilio';
             document.getElementById('customerName').textContent = invoice.customer_name || '-';
             document.getElementById('customerEmail').textContent = invoice.customer_email || '-';
@@ -1448,6 +1471,6 @@
         }, 30000);
     </script>
 </body>
-<script src="../static/js/session_guard.js" defer></script>
-<script src="../static/js/network_guard.js" defer></script>
+<script src="../static/js/session_guard.js?v=20261229" defer></script>
+<script src="../static/js/network_guard.js?v=20261229" defer></script>
 </html>

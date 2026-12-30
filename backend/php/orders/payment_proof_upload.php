@@ -53,9 +53,11 @@ if (strlen($bin) > $maxSize) {
 try {
   ensure_orders_schema($conexion);
 
-  $stmt = $conexion->prepare("SELECT id FROM orders_pg WHERE id = ?");
+  $stmt = $conexion->prepare("SELECT id, user_email FROM orders_pg WHERE id = ?");
   $stmt->execute([$orderId]);
-  if (!$stmt->fetch()) {
+  $pedido = $stmt->fetch(PDO::FETCH_ASSOC);
+  require_once __DIR__ . '/../core/sesion.php';
+  if (!$pedido || !dc_puede_ver_pedido($conexion, $orderId, $pedido['user_email'])) {
     echo json_encode(['ok'=>false,'error'=>'La orden no existe']);
     exit;
   }

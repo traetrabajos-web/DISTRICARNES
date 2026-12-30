@@ -206,7 +206,7 @@
     btn.title = 'Ver guía del panel';
     btn.setAttribute('aria-label', 'Ver guía del panel');
     btn.textContent = '?';
-    btn.style.cssText = 'position:fixed;right:20px;bottom:20px;width:46px;height:46px;border-radius:50%;border:2px solid #ff0000;background:#000;color:#fff;font-size:22px;font-weight:700;cursor:pointer;z-index:2147483000;box-shadow:0 4px 14px rgba(255,0,0,.35);display:flex;align-items:center;justify-content:center;transition:transform .15s ease;';
+    btn.style.cssText = 'position:fixed;right:20px;bottom:20px;width:40px;height:40px;border-radius:50%;border:1px solid var(--dc-border-strong);background:var(--dc-surface);color:var(--dc-text);font-size:22px;font-weight:700;cursor:pointer;z-index:2147483000;box-shadow:0 2px 8px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;transition:transform .15s ease;';
     btn.addEventListener('mouseenter', function () { btn.style.transform = 'scale(1.08)'; });
     btn.addEventListener('mouseleave', function () { btn.style.transform = 'scale(1)'; });
     btn.addEventListener('click', function () { window.startAdminTour(); });

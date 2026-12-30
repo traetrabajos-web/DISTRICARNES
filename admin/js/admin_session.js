@@ -36,6 +36,13 @@
       xhr.open('POST', '../backend/php/auth/ensure_session.php', false);
       xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
       xhr.send('id=' + encodeURIComponent(u.id) + '&email=' + encodeURIComponent(u.email));
+      var r = JSON.parse(xhr.responseText || '{}');
+      if (r && r.code === 'login_required') {
+        // La sesión del servidor ya no existe: pedir el acceso otra vez en lugar de mostrar un panel vacío
+        localStorage.removeItem('userData');
+        sessionStorage.removeItem('currentSession');
+        window.location.replace('/login/login.php');
+      }
     } catch (e) {
       // Silencioso: si falla, los endpoints responderán 403 y se manejarán en cada página.
     }

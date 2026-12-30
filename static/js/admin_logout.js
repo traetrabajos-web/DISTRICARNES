@@ -8,13 +8,10 @@ function logout() {
         cancelButtonColor: '#6c757d',
         confirmButtonText: 'Sí, cerrar sesión',
         cancelButtonText: 'Cancelar',
-        background: '#1a1a1a',
-        color: '#ffffff',
-        customClass: {
-            popup: 'swal-dark-theme'
-        }
     }).then((result) => {
         if (result.isConfirmed) {
+            // Cerrar también la sesión del servidor
+            try { navigator.sendBeacon('/backend/php/auth/logout.php'); } catch (e) { }
             // Limpiar datos de sesión
             localStorage.removeItem('userData');
             sessionStorage.clear();

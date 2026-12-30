@@ -323,6 +323,8 @@
      * Ejecuta el proceso de logout
      */
     performLogout: function () {
+        // Cerrar también la sesión del servidor
+        try { navigator.sendBeacon('/backend/php/auth/logout.php'); } catch (e) { }
         // Limpiar datos de sesión de la aplicación
         localStorage.removeItem('userData');
         sessionStorage.removeItem('currentSession');

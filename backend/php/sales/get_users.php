@@ -60,20 +60,6 @@ try {
     }
   }
 
-  // Asegurar que el admin fijo exista (solo si la tabla es escribible).
-  try {
-    $checkAdmin = $conexion->prepare("SELECT id_usuario FROM usuario WHERE LOWER(correo_electronico) = LOWER('districarneshermanosnavarro@gmail.com')");
-    $checkAdmin->execute();
-    $adminExists = $checkAdmin->fetch();
-    $checkAdmin->closeCursor();
-
-    if (!$adminExists) {
-      $passHash = password_hash('DistriCarnes2024!', PASSWORD_BCRYPT);
-      $insertAdmin = $conexion->prepare("INSERT INTO usuario (nombres_completos, cedula, direccion, celular, correo_electronico, contrasena, rol, email_verified) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-      $insertAdmin->execute(['Admin Principal', '1234567890', 'Cartagena', '3015210177', 'districarneshermanosnavarro@gmail.com', $passHash, 'admin', true]);
-    }
-  } catch (Throwable $_) { /* sin permisos DDL/escritura: no bloquear la lectura */ }
-
   // Seleccionar solo columnas existentes para soportar esquemas heredados.
   $wanted = [
     'id_usuario', 'nombres_completos', 'cedula', 'direccion', 'celular',

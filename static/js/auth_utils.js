@@ -88,7 +88,7 @@
     // Fallback: consultar al backend si hay foto guardada para este email
     if (displayEmail) {
       try {
-        fetch('./backend/php/auth/get_user_by_email.php?email=' + encodeURIComponent(displayEmail))
+        fetch('/backend/php/auth/get_user_by_email.php?email=' + encodeURIComponent(displayEmail))
           .then(r => r.ok ? r.json() : Promise.reject())
           .then(d => {
             if (d && d.success && d.user && d.user.foto) {
@@ -173,6 +173,8 @@
 
   // Function to handle logout
   function logout() {
+    // Cerrar también la sesión del servidor
+    try { navigator.sendBeacon('/backend/php/auth/logout.php'); } catch (e) { }
     // Clear session data
     localStorage.removeItem('userData');
     sessionStorage.removeItem('currentSession');

@@ -206,6 +206,8 @@ try {
         $_SESSION['user_name'] = $user['nombres_completos'];
         $_SESSION['rol'] = $user['rol'];
         $_SESSION['logged_in'] = true;
+        require_once __DIR__ . '/../core/sesion.php';
+        dc_sesion_recordar($conexion, (int)$user['id_usuario']);
 
         // Prevenir fijación de sesión
         session_regenerate_id(true);

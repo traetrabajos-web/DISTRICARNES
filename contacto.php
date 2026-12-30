@@ -24,6 +24,7 @@
     <script src="<?php echo asset_url('static/js/theme.js'); ?>"></script>
     <script src="<?php echo asset_url('static/js/auth_utils.js'); ?>"></script>
 
+    <link rel="stylesheet" href="./static/css/ajustes.css?v=20261229">
 </head>
 
 <body class="">
@@ -44,7 +45,7 @@ include __DIR__ . '/includes/header.php';
             <h1 class="text-white font-extrabold text-lg mb-4 contact-title" style="color: red; ">
                 CONTÁCTENOS</h1>
 
-            <p>En <strong>Carnicería La Noble Carne</strong>, nos apasiona ofrecer cortes de carne frescos, selectos y de máxima calidad. Desde hace más de 15 años, servimos a familias y chefs con productos que cumplen con los más altos estándares de sabor,
+            <p>En <strong>DistriCarnes Hermanos Navarro</strong>, nos apasiona ofrecer cortes de carne frescos, selectos y de máxima calidad. Desde hace más de 15 años, servimos a familias y chefs con productos que cumplen con los más altos estándares de sabor,
                 origen y ética animal.</p>
 
             <p>¿Tienes dudas sobre nuestros productos, horarios, delivery o necesitas un pedido especial? ¡Estamos aquí para ayudarte!</p>
@@ -54,9 +55,9 @@ include __DIR__ . '/includes/header.php';
             <a href="#" class="learn-more">APRENDE MÁS</a>
 
             <div class="footer-info">
-                <p><strong>Horario:</strong> Lunes a Sábado 8:00 AM - 8:00 PM | Domingos 9:00 AM - 5:00 PM</p>
-                <p><strong>Ubicación:</strong> Av. Principal #123, Barrio del Sabor, Ciudad Gastronómica</p>
-                <p><strong>Teléfono:</strong> +55 555 123 4567</p>
+                <p><strong>Horario:</strong> <?php require_once __DIR__ . '/config/negocio.php'; echo DC_HORARIO; ?></p>
+                <p><strong>Ubicación:</strong> Olaya Herrera #34-71A-60, Cartagena de Indias</p>
+                <p><strong>Teléfono:</strong> 301 5210177</p>
                 <p><em>Imágenes de Freepik</em></p>
             </div>
         </div>
@@ -93,65 +94,7 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <!--footer-->
-    <footer class="footer">
-        <div class="footer-container">
-
-            <!-- Columna 1: Información de Contacto -->
-            <div class="footer-column">
-                <h4>INFORMACIÓN DE CONTACTO</h4>
-                <p><i class="fas fa-map-marker-alt"></i> Dirección: OLAYA HERRERA</p>
-                <p><i class="fas fa-phone"></i> Teléfono: 301 5210177</p>
-                <p><i class="fas fa-envelope"></i> Email: districarneshermanosnavarro@gmail.com</p>
-                <div class="social-icons">
-                    <a href="#"><i class="fab fa-facebook-f"></i></a>
-                    <a href="#"><i class="fab fa-twitter"></i></a>
-                    <a href="#"><i class="fab fa-instagram"></i></a>
-                    <a href="#"><i class="fab fa-linkedin-in"></i></a>
-                    <a href="#"><i class="fab fa-youtube"></i></a>
-                </div>
-            </div>
-
-            <!-- Columna 2: Información -->
-            <div class="footer-column">
-                <h4>INFORMACIÓN</h4>
-                <ul>
-                    <li><i class="fas fa-info-circle"></i> Información Delivery</li>
-                    <li><i class="fas fa-shield-alt"></i> Políticas de Privacidad</li>
-                    <li><i class="fas fa-file-contract"></i> Términos y condiciones</li>
-                    <li><i class="fas fa-headset"></i> Contáctanos</li>
-                </ul>
-            </div>
-
-            <!-- Columna 3: Mi Cuenta -->
-            <div class="footer-column">
-                <h4>MI CUENTA</h4>
-                <ul>
-                    <li><i class="fas fa-user"></i> Mi cuenta</li>
-                    <li><i class="fas fa-history"></i> Historial de ordenes</li>
-                    <li><i class="fas fa-heart"></i> Lista de deseos</li>
-                    <li><i class="fas fa-newspaper"></i> Boletín</li>
-                    <li><i class="fas fa-undo"></i> Reembolsos</li>
-                </ul>
-            </div>
-
-            <!-- Columna 4: Boletín Informativo -->
-            <div class="footer-column">
-                <h4>BOLETÍN INFORMATIVO</h4>
-                <p>Suscríbete a nuestros boletines ahora y mantente al día con nuevas colecciones y ofertas exclusivas.
-                </p>
-                <form class="newsletter-form">
-                    <input type="email" placeholder="Ingresa el correo aquí..." required />
-                    <button type="submit">SUSCRÍBETE</button>
-                </form>
-            </div>
-
-        </div>
-
-        <!-- Pie inferior -->
-        <center>
-            <h4>&copy; 2026 DISTRICARNES HERMANOS NAVARRO. Todos los derechos reservados.</h4>
-        </center>
-    </footer>
+    <?php include __DIR__ . '/includes/footer.php'; ?>
 
     <!-- CHAT BOT -->
     <div class="chatbot-toggle" onclick="toggleChatbot()" title="Abrir chat DISTRICARNES" aria-label="Abrir chat DISTRICARNES">
@@ -221,13 +164,13 @@ include __DIR__ . '/includes/header.php';
 
 
     <!-- Script de autenticación global -->
-    <script src="./static/js/header_actions.js"></script>
+    <script src="./static/js/header_actions.js?v=20261229"></script>
     <script src="./static/js/auth_modal.js?v=<?= filemtime(__DIR__ . '/static/js/auth_modal.js') ?>"></script>
-    <script src="./js/auth.js"></script>
-    <script src="./static/js/cart_badge.js"></script>
-    <script src="./static/js/history_favorites.js"></script>
-    <script src="./static/js/index.js"></script>
-    <script src="./static/js/chatbot.js"></script>
+    <script src="./js/auth.js?v=20261229"></script>
+    <script src="./static/js/cart_badge.js?v=20261229"></script>
+    <script src="./static/js/history_favorites.js?v=20261229"></script>
+    <script src="./static/js/index.js?v=20261229"></script>
+    <script src="./static/js/chatbot.js?v=20261229"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             var toggle = document.querySelector('.chatbot-toggle');
@@ -249,9 +192,9 @@ include __DIR__ . '/includes/header.php';
             });
         });
     </script>
-    <script src="./static/js/loader.js" defer></script>
-    <script src="./static/js/session_guard.js" defer></script>
-    <script src="./static/js/network_guard.js" defer></script>
+    <script src="./static/js/loader.js?v=20261229" defer></script>
+    <script src="./static/js/session_guard.js?v=20261229" defer></script>
+    <script src="./static/js/network_guard.js?v=20261229" defer></script>
     <script>
         const contactForm = document.getElementById('contactForm');
         contactForm.addEventListener('submit', function(event) {

@@ -79,12 +79,20 @@ if (!function_exists('ensure_orders_schema')) {
                     order_id INT NOT NULL REFERENCES orders_pg(id) ON DELETE CASCADE,
                     title VARCHAR(255),
                     price NUMERIC(12,2) NOT NULL DEFAULT 0,
-                    qty INT NOT NULL DEFAULT 1,
+                    qty NUMERIC(10,2) NOT NULL DEFAULT 1,
                     image TEXT NULL
                 )
             ");
         } catch (Throwable $e) {
             error_log('orders_schema.php CREATE order_items_pg: ' . $e->getMessage());
+        }
+
+        // Las cantidades son kilos y admiten medios: convertir columnas antiguas INT
+        try {
+            $tipo = $db->query("SELECT data_type FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'order_items_pg' AND column_name = 'qty'")->fetchColumn();
+            if ($tipo === 'integer') $db->exec('ALTER TABLE order_items_pg ALTER COLUMN qty TYPE NUMERIC(10,2)');
+        } catch (Throwable $e) {
+            error_log('orders_schema.php qty: ' . $e->getMessage());
         }
 
         // Índices para acelerar consultas frecuentes

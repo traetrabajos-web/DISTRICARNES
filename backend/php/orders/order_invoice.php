@@ -2,6 +2,8 @@
 // Página HTML de factura imprimible (formato profesional, español, QR)
 require_once __DIR__ . '/../core/conexion.php';          // PDO (PostgreSQL)
 require_once __DIR__ . '/../core/paypal_config.php';
+require_once __DIR__ . '/../core/sesion.php';
+require_once __DIR__ . '/../core/pedido.php';
 require_once __DIR__ . '/../core/factus_config.php';     // Datos de empresa
 
 $orderId = isset($_GET['order_id']) ? intval($_GET['order_id']) : 0;
@@ -9,14 +11,14 @@ if ($orderId <= 0) { http_response_code(400); echo 'order_id requerido'; exit; }
 
 function money_es($n) {
   // Formato español: separador miles '.', decimales ','
-  return '$' . number_format((float)$n, 0, ',', '.');
+  return ((float)$n < 0 ? '-' : '') . '$' . number_format(abs((float)$n), 0, ',', '.');
 }
 
 // Cargar orden e ítems desde orders_pg/order_items_pg (PostgreSQL) o, si no existen, intentar 'orders'/'order_items'
 $order = null;
 $items = [];
 try {
-  $stmt = $conexion->prepare('SELECT id, paypal_id, user_email, user_name, status, total, delivery_method, address_json, schedule_json, created_at, factus_invoice_id, factus_number, factus_status, factus_pdf_url FROM orders_pg WHERE id = ?');
+  $stmt = $conexion->prepare('SELECT id, paypal_id, user_email, user_name, status, total, delivery_method, pay_method, address_json, schedule_json, created_at, factus_invoice_id, factus_number, factus_status, factus_pdf_url FROM orders_pg WHERE id = ?');
   $stmt->execute([$orderId]);
   $order = $stmt->fetch(PDO::FETCH_ASSOC);
   if ($order) {
@@ -33,7 +35,7 @@ try {
       $conexion->exec("ALTER TABLE orders_pg ADD COLUMN IF NOT EXISTS factus_status VARCHAR(32) NULL");
       $conexion->exec("ALTER TABLE orders_pg ADD COLUMN IF NOT EXISTS factus_pdf_url TEXT NULL");
       // Reintentar consulta
-      $stmt = $conexion->prepare('SELECT id, paypal_id, user_email, user_name, status, total, delivery_method, address_json, schedule_json, created_at, factus_invoice_id, factus_number, factus_status, factus_pdf_url FROM orders_pg WHERE id = ?');
+      $stmt = $conexion->prepare('SELECT id, paypal_id, user_email, user_name, status, total, delivery_method, pay_method, address_json, schedule_json, created_at, factus_invoice_id, factus_number, factus_status, factus_pdf_url FROM orders_pg WHERE id = ?');
       $stmt->execute([$orderId]);
       $order = $stmt->fetch(PDO::FETCH_ASSOC);
       if ($order) {
@@ -91,16 +93,21 @@ $address  = !empty($order['address_json']) ? (json_decode($order['address_json']
 $schedule = !empty($order['schedule_json']) ? (json_decode($order['schedule_json'], true) ?: []) : [];
 
 // Datos empresa (desde factus_config si existen, con fallbacks)
+if ($order && !dc_puede_ver_pedido($conexion, $orderId, $order['user_email'] ?? null)) {
+  http_response_code(403);
+  echo '<!DOCTYPE html><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Factura protegida</title><body style="font-family:Arial,sans-serif;max-width:460px;margin:15vh auto;padding:0 20px;text-align:center;color:#222"><h1 style="font-size:22px">Inicia sesión para ver esta factura</h1><p>Solo la persona que hizo el pedido puede abrirla.</p><p><a href="/login/login.php" style="display:inline-block;background:#c0121f;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none">Iniciar sesión</a></p></body>';
+  exit;
+}
 $companyName    = defined('FACTUS_COMPANY_NAME') ? FACTUS_COMPANY_NAME : 'DistriCarnes Hermanos Navarro';
 $companyEmail   = defined('FACTUS_COMPANY_EMAIL') ? FACTUS_COMPANY_EMAIL : 'districarneshermanosnavarro@gmail.com';
 $companyPhone   = defined('FACTUS_COMPANY_PHONE') ? FACTUS_COMPANY_PHONE : '+57 301 5210177';
 $companyAddress = defined('FACTUS_COMPANY_ADDRESS') ? FACTUS_COMPANY_ADDRESS : 'OLAYA HERRERA, Cartagena de Indias';
-$companyNit     = defined('FACTUS_COMPANY_NIT') ? ('NIT ' . FACTUS_COMPANY_NIT) : 'NIT 900000000-0';
+$companyNit     = (defined('FACTUS_COMPANY_NIT') && FACTUS_COMPANY_NIT !== '') ? ('NIT ' . FACTUS_COMPANY_NIT) : '';
 
 // Moneda y cálculos
 $currency = 'COP';
 $subtotal = 0.0;
-foreach ($items as $it) { $subtotal += (float)($it['price'] ?? 0) * (int)($it['qty'] ?? 1); }
+foreach ($items as $it) { $subtotal += (float)($it['price'] ?? 0) * (float)($it['qty'] ?? 1); }
 $taxRate = 0.0; // Ajustar si manejas IVA
 $tax = $subtotal * $taxRate;
 $total = (float)($order['total'] ?? 0);
@@ -115,7 +122,7 @@ $invoiceCode = 'FAC-' . date('Ymd', $createdAt) . '-' . strtoupper(base_convert(
 $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
 $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
 $base = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/backend/php/orders/order_invoice.php'), '/');
-$invoiceUrl = $scheme . '://' . $host . $base . '/order_invoice.php?order_id=' . urlencode((string)$orderId);
+$invoiceUrl = $scheme . '://' . $host . $base . '/order_invoice.php?order_id=' . urlencode((string)$orderId) . '&t=' . dc_factura_token($orderId);
 $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' . urlencode($invoiceUrl);
 
 ?><!DOCTYPE html>
@@ -202,7 +209,7 @@ $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' . urle
       <div><?php echo htmlspecialchars($order['user_email'] ?: ''); ?></div>
       <div><?php echo htmlspecialchars(($address['street'] ?? '') . ', ' . ($address['city'] ?? '') . ', ' . ($address['dept'] ?? '')); ?></div>
       <div>Fecha: <?php echo htmlspecialchars(date('Y-m-d H:i', $createdAt)); ?></div>
-      <div class="meta">Pago: <?php echo htmlspecialchars($order['paypal_id'] ? 'PayPal' : ($order['pay_method'] ?? '')); ?><?php if(!empty($order['paypal_id'])){ echo ' • Transacción ' . htmlspecialchars($order['paypal_id']); } ?></div>
+      <div class="meta">Pago: <?php echo htmlspecialchars($order['paypal_id'] ? 'PayPal' : (['efectivo' => 'Efectivo al recibir', 'nequi' => 'Nequi', 'payu' => 'PayU'][strtolower((string)($order['pay_method'] ?? ''))] ?? (($order['pay_method'] ?? '') ?: 'Sin registrar'))); ?><?php if(!empty($order['paypal_id'])){ echo ' • Transacción ' . htmlspecialchars($order['paypal_id']); } ?></div>
       <?php if (!empty($order['user_email'])): ?>
       <div class="meta">Factura enviada a: <strong><?php echo htmlspecialchars($order['user_email']); ?></strong></div>
       <?php endif; ?>
@@ -242,11 +249,11 @@ $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' . urle
       </tr>
     </thead>
     <tbody>
-      <?php foreach($items as $it): $line = (float)($it['price'] ?? 0) * (int)($it['qty'] ?? 1); ?>
+      <?php foreach($items as $it): $line = (float)($it['price'] ?? 0) * (float)($it['qty'] ?? 1); ?>
       <tr>
         <td><?php echo htmlspecialchars(($it['title'] ?? '') ?: 'Producto'); ?></td>
         <td style="text-align:right;"><?php echo money_es($it['price'] ?? 0); ?></td>
-        <td style="text-align:center;"><?php echo intval($it['qty'] ?? 1); ?></td>
+        <td style="text-align:center;"><?php echo dc_cantidad_texto($it['qty'] ?? 1); ?></td>
         <td style="text-align:right;"><?php echo money_es($line); ?></td>
       </tr>
       <?php endforeach; ?>
@@ -255,7 +262,6 @@ $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' . urle
   </div>
   <table class="totals">
     <tr><td style="text-align:right;">Subtotal: <?php echo money_es($subtotal); ?></td></tr>
-    <tr><td style="text-align:right;">Impuestos (incl.): <?php echo money_es($tax); ?></td></tr>
     <tr><td style="text-align:right;">Envío: <?php echo $shipping > 0 ? money_es($shipping) : 'Gratis'; ?></td></tr>
     <tr><td style="text-align:right;"><strong>Total: <?php echo money_es($total); ?></strong></td></tr>
   </table>
@@ -272,9 +278,9 @@ $qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' . urle
   ?>
   <?php if ($delivery === 'punto'): ?>
     <div style="margin-top:14px;">
-      <h3>Retiro en punto de entrega</h3>
-      <p>Agencia Mercado Libre – EFACTY PASEO DE BOLÍVAR – CRA 17 51-43 – Paseo De Bolívar</p>
-      <p class="meta">Horario: Lu a Sá 8:30–12:30 • Lu a Vi 14:30–19:30 • Sá 14:30–17:00 • Do 10:00–13:00</p>
+      <h3>Retiro en la tienda</h3>
+      <p><?php require_once __DIR__ . '/../../../config/negocio.php'; echo DC_DIRECCION; ?></p>
+      <p class="meta">Horario: <?php echo DC_HORARIO; ?></p>
     </div>
   <?php else: ?>
     <div style="margin-top:14px;">

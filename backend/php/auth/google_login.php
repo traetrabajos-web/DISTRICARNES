@@ -81,6 +81,8 @@ try {
         $_SESSION['user_id'] = $user['id_usuario'];
         $_SESSION['user_rol'] = $user['rol'];
         $_SESSION['logged_in'] = true;
+        require_once __DIR__ . '/../core/sesion.php';
+        dc_sesion_recordar($conexion, (int)$_SESSION['user_id']);
         // Prevenir fijación de sesión
         if (function_exists('session_regenerate_id')) { session_regenerate_id(true); }
         $base = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
@@ -111,6 +113,8 @@ try {
             $_SESSION['user_id'] = $new_user_id;
             $_SESSION['user_rol'] = $rol;
             $_SESSION['logged_in'] = true;
+            require_once __DIR__ . '/../core/sesion.php';
+            dc_sesion_recordar($conexion, (int)$_SESSION['user_id']);
             if (function_exists('session_regenerate_id')) { session_regenerate_id(true); }
             $base = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
             $redirect_url = $base . '/index.php'; // nuevos usuarios van al catálogo

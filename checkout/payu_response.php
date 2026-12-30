@@ -56,9 +56,9 @@ $esRechazado = in_array($status, ['CANCELLED', 'ERROR'], true);
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Resultado del pago | DISTRICARNES</title>
-    <link rel="stylesheet" href="../static/css/base.css" />
-    <link rel="stylesheet" href="../static/css/theme.css" />
-    <script src="../static/js/theme.js"></script>
+    <link rel="stylesheet" href="../static/css/base.css?v=20261229" />
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261229" />
+    <script src="../static/js/theme.js?v=20261229"></script>
     <link rel="icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <style>
@@ -133,6 +133,7 @@ $esRechazado = in_array($status, ['CANCELLED', 'ERROR'], true);
         .btn-ghost:hover { border-color: #6b7280; }
         .logo img { height: 42px; margin-bottom: 24px; }
     </style>
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261229">
 </head>
 <body>
     <div class="card">
@@ -170,7 +171,7 @@ $esRechazado = in_array($status, ['CANCELLED', 'ERROR'], true);
     </div>
 
     <?php if ($esAprobado && $orderId > 0): ?>
-    <script src="../static/js/csrf_client.js"></script>
+    <script src="../static/js/csrf_client.js?v=20261229"></script>
     <script>
         (function () {
             // Limpiar carrito local (best-effort)

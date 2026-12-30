@@ -5,760 +5,37 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Checkout – Dirección y Pago | DISTRICARNES</title>
-    <link rel="stylesheet" href="../static/css/nav_pills.css" />
+    <link rel="stylesheet" href="../static/css/nav_pills.css?v=20261229" />
     <link rel="icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico" />
-    <link rel="stylesheet" href="../static/css/header_en_general.css" />
-    <link rel="stylesheet" href="../static/css/base.css" />
-    <link rel="stylesheet" href="../static/css/theme.css" />
-    <link rel="stylesheet" href="../static/css/cart.css" />
-    <link rel="stylesheet" href="../static/css/Estilo_direccion_compra.css">
+    <link rel="stylesheet" href="../static/css/header_en_general.css?v=20261229" />
+    <link rel="stylesheet" href="../static/css/base.css?v=20261229" />
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261229" />
+    <link rel="stylesheet" href="../static/css/cart.css?v=20261229" />
+    <link rel="stylesheet" href="../static/css/Estilo_direccion_compra.css?v=20261229">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.1/css/all.min.css"
         integrity="sha512-MV7K8+y+gLIBoVD59lQIYicR65iaqukzvf/nwasF0nqhPay5w/9lJmVM2hMDcnK1OnMGCdVK+iQrJ7lzPJQd1w=="
         crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <link rel="stylesheet" href="../static/css/responsive.css" />
-    <script src="../static/js/auth_utils.js"></script>
+    <link rel="stylesheet" href="../static/css/responsive.css?v=20261229" />
+    <script src="../static/js/auth_utils.js?v=20261229"></script>
 
     <!-- SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <script src="../static/js/csrf_client.js"></script>
-    <script src="../static/js/theme.js"></script>
+    <script src="../static/js/csrf_client.js?v=20261229"></script>
+    <script src="../static/js/theme.js?v=20261229"></script>
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261229">
 </head>
 
-<body class=" bg-black text-white ">
-    <!-- Header -->
-    <header class="header ">
-        <style>
-            .mobile-header {
-                display: none;
-                align-items: center;
-                justify-content: space-between;
-                padding: .4rem .5rem;
-                position: sticky;
-                top: 0;
-                z-index: 2000;
-                min-height: 50px
-            }
-
-            .mh-left,
-            .mh-right {
-                display: flex;
-                align-items: center;
-                gap: 10px
-            }
-
-            .mh-left {
-                padding-left: .25rem
-            }
-
-            .mh-right {
-                padding-right: .25rem
-            }
-
-            .mh-icon {
-                width: 36px;
-                height: 36px;
-                border-radius: 50%;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                color: #fff;
-                background: #111;
-                border: 1px solid #222
-            }
-
-            .mh-icon i {
-                font-size: 1.2rem
-            }
-
-            .mh-cart {
-                position: relative
-            }
-
-            .mh-badge {
-                position: absolute;
-                top: -4px;
-                right: -4px;
-                background: #ff0000;
-                color: #fff;
-                border-radius: 999px;
-                font-size: .65rem;
-                padding: 2px 6px;
-                line-height: 1
-            }
-
-            @media (max-width:992px) {
-                .mobile-header {
-                    display: flex
-                }
-
-                .ml-search {
-                    display: none
-                }
-
-                #quickLinks {
-                    display: none
-                }
-
-                #userLoggedButtons {
-                    display: none !important
-                }
-
-                .nav-menu {
-                    display: none
-                }
-
-                .header .logo {
-                    display: none !important
-                }
-
-                .header .mobile-toggle {
-                    display: none !important
-                }
-
-                .header .header-content {
-                    padding: 0;
-                    margin: 0
-                }
-            }
-
-            .header-content,
-            .nav-menu,
-            .ml-search {
-                border-bottom: none !important;
-                box-shadow: none !important
-            }
-
-            .user-avatar.has-photo,
-            .user-avatar-large.has-photo {
-                background-color: transparent !important
-            }
-
-            @media (min-width:993px) {
-
-                .mobile-drawer,
-                .mobile-drawer-overlay {
-                    display: none !important
-                }
-            }
-        </style>
-        <div class="mobile-header" id="mobileHeader">
-            <style>
-                .mh-center {
-                    position: absolute;
-                    left: 50%;
-                    transform: translateX(-50%);
-                    display: flex;
-                    align-items: center
-                }
-
-                .mh-center img {
-                    height: 26px;
-                    max-width: 120px
-                }
-            </style>
-            <div class="mh-left">
-                <button class="mh-icon" aria-label="Menú" id="mobileMenuBtn">
-                    <i class="fas fa-bars"></i>
-                </button>
-            </div>
-            <div class="mh-center">
-                <a href="../index.php" aria-label="Inicio">
-                    <img src="../assets/icon/LOGO-DISTRICARNES.png" alt="DistriCarnes">
-                </a>
-            </div>
-            <div class="mh-right">
-                <a href="../carrito-de-compras/index.php" class="mh-icon mh-cart" aria-label="Carrito">
-                    <i class="bi bi-cart"></i>
-                    <span class="mh-badge" id="mhCartCount">0</span>
-                </a>
-                <a href="../login/login.php" class="mh-icon" id="mhUserLink" aria-label="Perfil o Iniciar sesión">
-                    <i class="far fa-user-circle" id="mhUserIcon"></i>
-                </a>
-            </div>
-            <div class="mobile-drawer-overlay" id="drawerOverlay"></div>
-            <aside class="mobile-drawer" id="mobileDrawer" style="z-index:10000">
-                <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #111;color:#fff">
-                    <span>Menú</span>
-                    <button type="button" aria-label="Cerrar" id="drawerCloseBtn" style="background:#111;color:#fff;border:1px solid #222;border-radius:8px;width:32px;height:32px;display:flex;align-items:center;justify-content:center">×</button>
-                </div>
-                <style>
-                    .mobile-drawer {
-                        background: #000;
-                        border: 1px solid #111;
-                        border-radius: 12px;
-                        box-shadow: 0 10px 32px rgba(0, 0, 0, .6)
-                    }
-
-                    .drawer-quicklinks a {
-                        margin: 6px 0;
-                        font-weight: 800;
-                        letter-spacing: .2px
-                    }
-
-                    .drawer-nav {
-                        padding: 10px 12px
-                    }
-
-                    .drawer-nav a {
-                        display: block;
-                        background: #0d0d0d;
-                        border: 1px solid #1a1a1a;
-                        color: #fff;
-                        text-decoration: none;
-                        padding: 12px 14px;
-                        border-radius: 12px;
-                        font-weight: 700;
-                        text-align: center
-                    }
-
-                    .drawer-nav a+a {
-                        margin-top: 8px
-                    }
-
-                    .drawer-nav a.active {
-                        background: #1a1a1a;
-                        border-color: #333;
-                        position: relative
-                    }
-
-                    .drawer-nav a.active::after {
-                        content: "";
-                        display: block;
-                        height: 2px;
-                        background: #ff0000;
-                        width: 80%;
-                        margin: 8px auto 0;
-                        border-radius: 2px
-                    }
-                </style>
-                <!-- Navegación 
-                <nav class="drawer-nav" style="display:flex;flex-direction:column;align-items:stretch;padding:10px 12px;gap:8px">
-                    <a href="../index.php">Inicio</a>
-                    <a href="../productos.php">Productos</a>
-                    <a href="../promociones.php">Ofertas</a>
-                    <a href="../contacto.php" class="active">Contacto</a>
-                    <a href="../sobre_nosotros.php">Quienes Somos</a>
-                </nav>-->
-                <div id="drawerAuthButtons" class="drawer-quicklinks" style="padding:8px 12px;gap:10px;display:flex;flex-direction:column;align-items:stretch">
-                    <a href="./login/login.php" style="background:#ff0000;color:#fff;border:1px solid #ff0000;border-radius:999px;padding:10px 14px;text-decoration:none;font-weight:700;display:block;width:100%;text-align:center"><i class="bi bi-box-arrow-in-right"></i> INICIAR SESIÓN</a>
-                    <a href="./login/register.php" style="background:#ff0000;color:#fff;border:1px solid #ff0000;border-radius:999px;padding:10px 14px;text-decoration:none;font-weight:700;display:block;width:100%;text-align:center"><i class="bi bi-person-plus-fill"></i> REGISTRARSE</a>
-                </div>
-                <div id="drawerUserLogged" style="display:none;padding:8px 12px;gap:10px;flex-direction:column;align-items:stretch">
-                    <a href="../perfil.php" style="background:#111;color:#fff;border:1px solid #222;border-radius:10px;padding:10px 14px;text-decoration:none;font-weight:700;display:block;width:100%;text-align:center"><i class="fas fa-user"></i> Mi Perfil</a>
-                     <a href="#" class="drawer-logout-btn" style="background:#111;color:#ff6b6b;border:1px solid #222;border-radius:10px;padding:10px 14px;text-decoration:none;font-weight:700;display:block;width:100%;text-align:center"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</a>
-                </div>
-            </aside>
-        </div>
-        <div class="header-content ">
-            <div class="logo ">
-                <a href="../index.php">
-                    <img src="../assets/icon/LOGO-DISTRICARNES.png" alt="DISTRICARNES Logo" style="cursor: pointer;">
-                </a>
-            </div>
-
-            <!-- Buscador central estilo ML y pill promocional -->
-            <div class="ml-search">
-                <form action="./productos.php" method="get">
-                    <input type="search" name="q" id="site-search" placeholder="Buscar productos, marcas y más…" />
-                    <button type="submit" aria-label="Buscar"><i class="fas fa-search"></i></button>
-                </form>
-            </div>
-
-
-            <!-- Enlaces rápidos + botón de carrito (siempre visibles) -->
-            <div id="quickLinks" class="ml-actions">
-                <a id="cartButton" class="ml-icon-btn ml-icon-bounce" href="../carrito-de-compras/index.php"
-                    aria-label="Carrito">
-                    <i class="bi bi-cart"></i>
-                    <span class="ml-label">Carrito</span>
-                    <span class="ml-badge" id="cartCount">0</span>
-                </a>
-                <!-- Botones de acceso y registro -->
-                <div id="authButtons" class="flex gap-3" style="display: none;">
-                    <a href="./login/login.php" class="block">
-                        <button
-                            style="background-color: rgb(255, 0, 0); border-radius: 50px; color: white; border: 2px solid red;"
-                            class="bg-red-700 hover:bg-red-800 transition text-white text-sm font-semibold px-4 py-2 rounded">
-                            <i class="bi bi-box-arrow-in-right" style="font-size: 1.5rem;"></i> INICIAR SESIÓN
-                        </button>
-                    </a>
-                    <a href="./login/register.php" class="block">
-                        <button
-                            style="background-color: rgb(255, 0, 0); border-radius: 50px; color: white; border: 2px solid red;"
-                            class="bg-red-700 hover:bg-red-800 transition text-white text-sm font-semibold px-4 py-2 rounded">
-                            <i class="bi bi-person-plus-fill" style="font-size: 1.5rem;"></i>
-                            REGISTRARSE
-                        </button>
-                    </a>
-                </div>
-            </div>
-
-
-            <!-- Botones para usuario logueado (inicialmente ocultos) -->
-            <div id="userLoggedButtons" style="display: none; box-shadow: 0 0 20px rgba(0,0,0,0.8);">
-                <div class="user-profile-container">
-                    <button class="menu-button" id="userMenuBtn" aria-expanded="false"
-                        aria-haspopup="true">
-                        <span class="user-avatar" id="userAvatar"></span>
-                        <span class="user-name" id="userName"></span>
-                        <i class="fas fa-chevron-down dropdown-arrow"></i>
-                    </button>
-
-                    <!-- User Dropdown Menu -->
-                    <div class="user-dropdown" id="userDropdown">
-                        <div class="user-info-dropdown">
-                            <div class="user-avatar-large" id="userAvatarLarge"></div>
-                            <div class="user-details">
-                                <h4 id="userFullName"></h4>
-                                <p id="userEmail"></p>
-                                <span class="user-role" id="userRole"></span>
-                            </div>
-                        </div>
-
-
-                        <div class="menu-divider"></div>
-
-                        <div class="menu-items">
-                            <a href="./perfil.php?tab=overview" class="menu-item">
-                                <i class="fas fa-user"></i>
-                                <span>Mi Perfil</span>
-                            </a>
-
-
-                            <a href="./historial.php" class="menu-item">
-                                <i class="fas fa-clock"></i> Historial de compra
-                            </a>
-                            <a href="./favoritos.php" class="menu-item">
-                                <i class="fas fa-heart"></i> Mis favoritos
-                            </a>
-                            <a href="./perfil.php?tab=edit" class="menu-item">
-                                <i class="fas fa-edit"></i>
-                                <span>Editar Perfil</span>
-                            </a>
-                            <a href="./perfil.php?tab=password" class="menu-item">
-                                <i class="fas fa-key"></i>
-                                <span>Cambiar Contraseña</span>
-                            </a>
-
-                            <a href="./perfil.php?tab=settings" class="menu-item">
-                                <i class="fas fa-cog"></i>
-                                <span>Configuración</span>
-                            </a>
-
-
-                            <div class="menu-divider"></div>
-
-                             <a href="#" class="menu-item logout">
-                                 <i class="fas fa-sign-out-alt" style="color: red;"></i>
-                                 <span style="color: red;">Cerrar Sesión</span>
-                             </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <nav class="nav-menu" id="navMenu">
-                <style>
-                    /* Contenedor centrado en la página */
-
-                    .nav-menu {
-                        display: flex;
-                        flex-wrap: wrap;
-                        align-items: center;
-                        justify-content: center;
-                        gap: 6rem;
-                        /* Increased spacing */
-                        width: 100%;
-                        max-width: 960px;
-                        /* ancho máximo del nav centrado */
-                        margin: 0 auto;
-                        /* centra horizontalmente dentro del header */
-                        box-sizing: border-box;
-                        padding: 0.25rem 0.5rem;
-                        text-align: center;
-                    }
-
-                    /* Asegura que los enlaces y botones queden centrados visualmente */
-
-                    .nav-menu>a,
-                    .nav-menu>div {
-                        display: inline-flex;
-                        align-items: center;
-                        justify-content: center;
-                    }
-
-                    .nav-menu a {
-                        text-decoration: none;
-                        color: inherit;
-                        padding: 0.35rem 0.75rem;
-                        font-family: 'Montserrat', sans-serif;
-                        /* Applied Montserrat font */
-                    }
-
-                    /* Mantener los botones de auth alineados y centrados */
-
-                    #authButtons {
-                        display: inline-flex;
-                        align-items: center;
-                        gap: 0.5rem;
-                        justify-content: center;
-                    }
-
-                    /* En móvil, permitir que los elementos se apilen centrados */
-
-                    @media (max-width: 768px) {
-                        .nav-menu {
-                            justify-content: center;
-                            padding: 0.5rem;
-                        }
-
-                        /* Hacer los botones más compactos en móvil */
-                        #authButtons {
-                            width: 100%;
-                            justify-content: center;
-                            gap: 0.5rem;
-                        }
-                    }
-                </style>
-
-                <!-- Botones de navegación 
-                <a href="../index.php" class="active">Inicio</a>
-                <a href="../productos.php">Productos</a>
-                <a href="../promociones.php">Ofertas</a>
-                <a href="../contacto.php">Contacto</a>
-                <a href="../sobre_nosotros.php">Quienes Somos</a>
-                -->
-
-
-
-                <!-- Estilos y funcionalidad mejorados PARA EL MENU DEL USUARIO LOGUEADO -->
-                <style>
-                    /* Contenedor principal con fondo negro y separación de bordes */
-
-                    #userLoggedButtons {
-                        background-color: #000000;
-                        padding: 1rem;
-                        border-radius: 10px;
-                        margin: 0.5rem;
-                    }
-
-                    .user-profile-container {
-                        position: relative;
-                        display: inline-block;
-                    }
-
-                    .menu-button {
-                        display: flex;
-                        align-items: center;
-                        gap: 0.75rem;
-                        background: linear-gradient(135deg, #000000 0%, #000000 100%);
-                        border: 2px solid #000000;
-                        border-radius: 50px;
-                        padding: 0.75rem 1.5rem;
-                        color: #ffffff;
-                        font-weight: 600;
-                        cursor: pointer;
-                        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-                        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-                    }
-
-                    .menu-button:hover {
-                        border-color: #ff0000;
-                        background: linear-gradient(135deg, #000000 0%, #000000 100%);
-                        box-shadow: 0 6px 25px rgba(255, 0, 0, 0.25);
-                        transform: translateY(-2px);
-                    }
-
-                    .menu-button:active {
-                        transform: translateY(0);
-                    }
-
-                    .user-avatar {
-                        width: 40px;
-                        height: 40px;
-                        border-radius: 50%;
-                        background: linear-gradient(135deg, #ff0000 0%, #cc0000 100%);
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        font-weight: bold;
-                        font-size: 1.1rem;
-                        color: white;
-                        box-shadow: 0 2px 8px rgba(255, 0, 0, 0.3);
-                    }
-
-                    .user-name {
-                        font-size: 0.95rem;
-                        color: #f0f0f0;
-                        max-width: 120px;
-                        overflow: hidden;
-                        text-overflow: ellipsis;
-                        white-space: nowrap;
-                        text-transform: none !important;
-                    }
-
-                    .dropdown-arrow {
-                        margin-left: 0.5rem;
-                        transition: transform 0.3s ease;
-                        color: #ff0000;
-                    }
-
-                    .menu-button[aria-expanded="true"] .dropdown-arrow {
-                        transform: rotate(180deg);
-                    }
-
-                    .user-dropdown {
-                        position: absolute;
-                        top: calc(100% + 12px);
-                        right: 0;
-                        background: linear-gradient(135deg, #1a1a1a 0%, #0d0d0d 100%);
-                        border: 2px solid #333;
-                        border-radius: 16px;
-                        min-width: 280px;
-                        max-width: 320px;
-                        opacity: 0;
-                        visibility: hidden;
-                        transform: translateY(-10px);
-                        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-                        z-index: 1000;
-                        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-                        backdrop-filter: blur(10px);
-                    }
-
-                    .user-dropdown.active {
-                        opacity: 1;
-                        visibility: visible;
-                        transform: translateY(0);
-                    }
-
-                    .user-info-dropdown {
-                        display: flex;
-                        align-items: center;
-                        gap: 1rem;
-                        padding: 1.5rem;
-                        border-bottom: 1px solid #333;
-                    }
-
-                    .user-avatar-large {
-                        width: 60px;
-                        height: 60px;
-                        border-radius: 50%;
-                        background: linear-gradient(135deg, #ff0000 0%, #cc0000 100%);
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        font-weight: bold;
-                        font-size: 1.5rem;
-                        color: white;
-                        box-shadow: 0 4px 12px rgba(255, 0, 0, 0.3);
-                    }
-
-                    .user-details h4 {
-                        color: #ffffff;
-                        margin: 0 0 0.25rem 0;
-                        font-size: 1.1rem;
-                        font-weight: 600;
-                        text-transform: none !important;
-                    }
-
-                    .user-details p {
-                        color: #cccccc;
-                        margin: 0 0 0.5rem 0;
-                        font-size: 0.85rem;
-                    }
-
-                    .user-role {
-                        background: linear-gradient(135deg, #ff0000 0%, #cc0000 100%);
-                        color: white;
-                        padding: 0.25rem 0.75rem;
-                        border-radius: 20px;
-                        font-size: 0.75rem;
-                        font-weight: 600;
-                        display: inline-block;
-                    }
-
-                    .menu-items {
-                        padding: 0.5rem 0;
-                    }
-
-                    .menu-item {
-                        display: flex;
-                        align-items: center;
-                        gap: 0.75rem;
-                        padding: 0.875rem 1.5rem;
-                        color: #e0e0e0;
-                        text-decoration: none;
-                        transition: all 0.2s ease;
-                        border-radius: 8px;
-                        margin: 0 0.5rem;
-                    }
-
-                    .menu-item:hover {
-                        background: rgba(255, 0, 0, 0.1);
-                        color: #ffffff;
-                        transform: translateX(4px);
-                    }
-
-                    .menu-item.logout {
-                        color: #ff6b6b;
-                    }
-
-                    .menu-item.logout:hover {
-                        background: rgba(255, 0, 0, 0.15);
-                        color: #ff4444;
-                    }
-
-                    .menu-item i {
-                        width: 20px;
-                        text-align: center;
-                        color: #ff0000;
-                    }
-
-                    .menu-divider {
-                        height: 1px;
-                        background: linear-gradient(90deg, transparent 0%, #333 50%, transparent 100%);
-                        margin: 0.5rem 1.5rem;
-                    }
-
-                    @media (max-width: 768px) {
-                        .user-dropdown {
-                            right: -10px;
-                            min-width: 260px;
-                        }
-
-                        .menu-button {
-                            padding: 0.625rem 1.25rem;
-                        }
-
-                        .user-name {
-                            max-width: 80px;
-                        }
-                    }
-                </style>
-
-                <script>
-                    // Función mejorada para toggle del dropdown
-                    function toggleUserDropdown() {
-                        const dropdown = document.getElementById('userDropdown');
-                        const button = document.querySelector('.menu-button');
-                        const isOpen = dropdown.classList.contains('active');
-
-                        // Cerrar todos los dropdowns primero
-                        document.querySelectorAll('.user-dropdown').forEach(d => d.classList.remove('active'));
-                        document.querySelectorAll('.menu-button').forEach(b => b.setAttribute('aria-expanded', 'false'));
-
-                        if (!isOpen) {
-                            dropdown.classList.add('active');
-                            button.setAttribute('aria-expanded', 'true');
-                        }
-                    }
-
-                    document.addEventListener('click', function(event) {
-                        const container = document.querySelector('.user-profile-container');
-                        if (!container.contains(event.target)) {
-                            const dd = document.getElementById('userDropdown');
-                            if (dd) dd.classList.remove('active');
-                            const btn = document.querySelector('.menu-button');
-                            if (btn) btn.setAttribute('aria-expanded', 'false');
-                        }
-                    });
-
-                    document.addEventListener('keydown', function(event) {
-                        if (event.key === 'Escape') {
-                            const dd = document.getElementById('userDropdown');
-                            if (dd) dd.classList.remove('active');
-                            const btn = document.querySelector('.menu-button');
-                            if (btn) btn.setAttribute('aria-expanded', 'false');
-                        }
-                    });
-
-                    function updateUserProfile(userData) {
-                        if (!userData) return;
-
-                        function toTitleCase(str) {
-                            if (!str) return '';
-                            return str.toLowerCase().split(' ').map(function(word) {
-                                return (word.charAt(0).toUpperCase() + word.slice(1));
-                            }).join(' ');
-                        }
-
-                        const nameRaw = userData.name || userData.nombres_completos || userData.nombre || 'Usuario';
-                        const name = toTitleCase(nameRaw);
-                        const emailVal = userData.email || userData.correo_electronico || '';
-                        const roleVal = userData.role || userData.rol || 'Usuario';
-                        const photo = userData.usuario_foto || userData.foto || userData.picture || '';
-                        const initials = (name.charAt(0) || 'U').toUpperCase();
-                        const avatar = document.getElementById('userAvatar');
-                        const userName = document.getElementById('userName');
-                        const avatarLarge = document.getElementById('userAvatarLarge');
-                        const fullName = document.getElementById('userFullName');
-                        const email = document.getElementById('userEmail');
-                        const role = document.getElementById('userRole');
-
-                        const applyPhoto = (el, url) => {
-                            if (!el || !url) return;
-                            el.style.backgroundImage = `url("${url}")`;
-                            el.style.backgroundSize = 'cover';
-                            el.style.backgroundPosition = 'center';
-                            el.style.backgroundRepeat = 'no-repeat';
-                            el.textContent = '';
-                            el.classList.add('has-photo');
-                        };
-
-                        if (photo) {
-                            applyPhoto(avatar, photo);
-                            applyPhoto(avatarLarge, photo);
-                        } else {
-                            if (avatar) avatar.textContent = initials;
-                            if (avatarLarge) avatarLarge.textContent = initials;
-                        }
-                        if (userName) userName.textContent = name;
-                        if (fullName) fullName.textContent = userData.fullName || name;
-                        if (email) email.textContent = emailVal;
-                        if (role) role.textContent = roleVal;
-                    }
-                </script>
-            </nav>
-            <button class="mobile-toggle" id="mobileToggle" aria-label="Toggle menu">
-                <i class="fas fa-bars "></i>
-            </button>
-        </div>
-    </header>
-    <!-- Espaciador que compensa el header fijo (altura ajustada por JS) -->
-    <div class="header-spacer" aria-hidden="true"></div>
-    <script>
-        (function () {
-            function syncHeaderSpacer() {
-                var spacer = document.querySelector('.header-spacer');
-                if (!spacer) return;
-                var h = 0;
-                var els = document.querySelectorAll('.header, .mobile-header');
-                for (var i = 0; i < els.length; i++) {
-                    var eh = els[i].offsetHeight || 0;
-                    if (eh > 0) h += eh;
-                }
-                spacer.style.minHeight = '0px';
-                spacer.style.height = h + 'px';
-            }
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', syncHeaderSpacer);
-            } else {
-                syncHeaderSpacer();
-            }
-            window.addEventListener('load', syncHeaderSpacer);
-            window.addEventListener('resize', syncHeaderSpacer);
-            document.addEventListener('theme:changed', syncHeaderSpacer);
-            if (window.MutationObserver) {
-                var obs = new MutationObserver(function () { syncHeaderSpacer(); });
-                var headerEls = document.querySelectorAll('.header, .mobile-header');
-                for (var i = 0; i < headerEls.length; i++) {
-                    obs.observe(headerEls[i], { childList: true, subtree: true, attributes: true });
-                }
-            }
-        })();
-    </script>
-
+<body>
+    <?php
+    if (!isset($basePath)) {
+        require_once __DIR__ . '/../config/bootstrap.php';
+    }
+    include __DIR__ . '/../includes/header.php';
+    include __DIR__ . '/../includes/header-scripts.php';
+    require_once __DIR__ . '/../backend/php/core/payu_config.php';
+    $payuActivo = payu_is_configured();
+    ?>
 
     <main class="container" id="main-content">
         <div class="checkout-progress" id="checkoutProgress">
@@ -773,22 +50,21 @@
         </div>
         <!-- Paso 1: Forma de entrega -->
         <section class="card step active" id="stepDelivery">
-            <header style="color: #000000;">Elige la forma de entrega</header>
+            <header>Elige la forma de entrega</header>
             <div class="content">
                 <div class="option">
                     <label class="radio">
                         <input type="radio" name="delivery" value="domicilio" checked />
                         <div>
-                            <div class="title" style="color: #000000;">Enviar a domicilio</div>
+                            <div class="title">Enviar a domicilio</div>
                             <div class="desc" id="deliveryAddressPreview">Selecciona una direccion de entrega
                             </div>
                             <div class="desc">Residencial</div>
-                            <a href="#" class="muted-link" id="btnEditAddress"
-                                style="color: #000; transition: color 0.2s ease;">Modificar
+                            <a href="#" class="muted-link" id="btnEditAddress">Modificar
                                 domicilio o elegir otro</a>
                         </div>
                     </label>
-                    <div class="price-tag">Gratis</div>
+                    <div class="price-tag" data-envio>—</div>
                 </div>
                 <!-- segunda opcion para elegir el punto de entrega del pedido 
                  
@@ -796,13 +72,12 @@
                         <label class="radio">
                             <input type="radio" name="delivery" value="punto" />
                             <div>
-                                <div class="title" style="color: #000000;">Retiro en un punto de entrega</div>
-                                <div class="desc">Agencia Mercado Libre – EFACTY PASEO DE BOLÍVAR – CRA 17 51-43 – Paseo De
-                                    Bolívar</div>
+                                <div class="title">Retiro en un punto de entrega</div>
+                                <div class="desc"><?php require_once __DIR__ . '/../config/negocio.php'; echo DC_DIRECCION . ' · ' . DC_HORARIO; ?></div>
                                 <div class="desc">Lu a Sá: 8:30 a 12:30 hs. Lu a Vi: 14:30 a 19:30 hs. Sá: 14:30 a 17 hs.
                                     Do: 10 a 13 hs.
                                 </div>
-                                <a href="#" class="muted-link" style="color: #000; transition: color 0.2s ease;">Ver punto
+                                <a href="#" class="muted-link">Ver punto
                                     en el mapa o elegir otro</a>
                             </div>
                         </label>
@@ -811,64 +86,28 @@
                 -->
             </div>
             <div class="actions">
-                <button class="btn btn-primary" id="toStep2" 
-                    style="background-color: #ff0000; color: #ffffff; transition: background-color 0.3s ease, transform 0.2s ease;">Continuar</button>
+                <button class="btn btn-primary" id="toStep2">Continuar</button>
             </div>
         </section>
 
         <!-- Paso 2: Elegir dirección -->
         <section class="card step" id="stepAddress">
-            <header style="color: #000000;">Elige dónde recibir tu compra</header>
+            <header>Elige dónde recibir tu compra</header>
             <div class="content">
-                <div style="color: #000000;" class="address-list" id="addressList">
+                <div class="address-list" id="addressList">
                     <!-- Direcciones cargadas dinámicamente -->
                 </div>
                 <div class="actions" style="justify-content:flex-start;">
-                    <button class="btn" id="backToStep1" style="background:#333; color:#fff;">Atrás</button>
+                    <button class="btn" id="backToStep1">Atrás</button>
                     <button class="btn" id="btnAddAddress">Agregar nuevo domicilio</button>
-                    <button class="btn btn-primary" id="toStep3"
-                        style="background-color: #ff0000; color: #ffffff; transition: background-color 0.3s ease, transform 0.2s ease;">Continuar</button>
+                    <button class="btn btn-primary" id="toStep3">Continuar</button>
                 </div>
 
                 <!-- Formulario nuevo domicilio -->
-                <style>
-                    #newAddressForm .content input {
-                        width: 100%;
-                        padding: 12px 15px;
-                        margin-bottom: 15px;
-                        border: 1px solid #444;
-                        border-radius: 8px;
-                        background: #1a1a1a;
-                        color: #fff;
-                        font-family: 'Montserrat', sans-serif;
-                        box-sizing: border-box;
-                        transition: border-color 0.3s;
-                    }
-
-                    #newAddressForm .content input:focus {
-                        border-color: #ff0000;
-                        outline: none;
-                        box-shadow: 0 0 5px rgba(255, 0, 0, 0.5);
-                    }
-
-                    #newAddressForm .inline {
-                        display: flex;
-                        gap: 15px;
-                    }
-
-                    @media (max-width: 600px) {
-                        #newAddressForm .inline {
-                            flex-direction: column;
-                            gap: 0;
-                        }
-                    }
-                </style>
-                <div id="newAddressForm" class="card hidden"
-                    style="margin-top:15px; border: 1px solid #333; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">
-                    <header
-                        style="background: #222; padding: 15px 20px; font-weight: bold; border-bottom: 1px solid #444; color: #fff;">
+                <div id="newAddressForm" class="card hidden" style="margin-top:15px">
+                    <header>
                         Agregar Nuevo Domicilio</header>
-                    <div class="content" style="padding: 20px; background: #0a0a0a;">
+                    <div class="content">
                         <div class="inline">
                             <input type="text" id="addrStreet" placeholder="Calle y número (Ej: Cra 45 # 12-34)" />
                             <input type="text" id="addrCity" placeholder="Ciudad (Ej: Cartagena)" />
@@ -881,12 +120,9 @@
                             placeholder="Indicaciones adicionales (Ej: Casa de dos pisos, frente a parque...)"
                             style="margin-bottom:0;" />
                     </div>
-                    <div class="actions"
-                        style="background: #111; padding: 15px 20px; border-top: 1px solid #444; justify-content: flex-end;">
-                        <button class="btn" id="cancelNewAddress"
-                            style="background: #333; color: white;">Cancelar</button>
-                        <button class="btn btn-primary" id="saveNewAddress"
-                            style="background-color: #ff0000; border: none; font-weight: bold; transition: background 0.3s;">Guardar
+                    <div class="actions" style="justify-content:flex-end">
+                        <button class="btn" id="cancelNewAddress">Cancelar</button>
+                        <button class="btn btn-primary" id="saveNewAddress">Guardar
                             y continuar</button>
                     </div>
                 </div>
@@ -895,53 +131,52 @@
 
         <!-- Paso 3: Revisar dirección con mapa -->
         <section class="card step" id="stepMap">
-            <header style="color: #000000;">Revisa la dirección</header>
+            <header>Revisa la dirección</header>
             <div class="content">
                 <div class="map-box">
                     <iframe id="mapFrame" width="100%" height="100%" style="border:0;" loading="lazy" allowfullscreen
                         src="https://maps.google.com/maps?q=Cartagena%20De%20Indias&t=&z=13&ie=UTF8&iwloc=&output=embed"></iframe>
                 </div>
-                <div class="desc" style="color: #000000;">Asegúrate de que el pin esté en el lugar correcto</div>
+                <div class="desc">Asegúrate de que el pin esté en el lugar correcto</div>
                 <div style="margin-top:8px;">
                     <button class="btn" id="useMyLocation">Usar mi ubicación</button>
                 </div>
             </div>
             <div class="actions">
-                <button class="btn" id="backToStep2" style="background:#333; color:#fff;">Atrás</button>
+                <button class="btn" id="backToStep2">Atrás</button>
                 <button class="btn" id="skipMap">Omitir</button>
-                <button class="btn btn-primary" id="toStep4"
-                    style="background-color: #ff0000; color: #ffffff; transition: background-color 0.3s ease, transform 0.2s ease;">Guardar
+                <button class="btn btn-primary" id="toStep4">Guardar
                     dirección</button>
             </div>
         </section>
 
         <!-- Paso 4: Calendario de entrega -->
         <section class="card step" id="stepSchedule">
-            <header style="color: #000000;">Revisa cuándo llega tu compra</header>
-            <div style="color: #000000;" class="content" id="deliveryScheduleContent">
-                <div style="color: #000000;" class="schedule-item">
+            <header>Revisa cuándo llega tu compra</header>
+            <div class="content" id="deliveryScheduleContent">
+                <div class="schedule-item">
                     <label class="radio">
                         <input type="radio" name="schedule" value="standard" checked />
                         <div>
-                            <strong>Envío Único</strong> <span
-                                style="color:#00c853; font-weight:700; margin-left:6px;">EXPRESS</span>
+                            <strong>Entrega a domicilio</strong> <span
+                                style="color:var(--dc-success); font-weight:700; margin-left:6px;">EXPRESS</span>
                             <div class="desc" id="deliveryDateLabel">Calculando fecha...</div>
                         </div>
                     </label>
-                    <div class="price-tag">Gratis</div>
+                    <div class="price-tag" data-envio>—</div>
                 </div>
             </div>
             <div class="actions">
-                <button class="btn" id="backToStep3" style="background:#333; color:#fff;">Atrás</button>
-                <button class="btn btn-primary" id="toStep5"
-                    style="background-color: #ff0000; color: #ffffff; transition: background-color 0.3s ease, transform 0.2s ease;">Continuar</button>
+                <button class="btn" id="backToStep3">Atrás</button>
+                <button class="btn btn-primary" id="toStep5">Continuar</button>
             </div>
         </section>
 
         <!-- Paso 5: Pago -->
         <section class="card step" id="stepPayment">
-            <header style="color: #000000;">Elige cómo pagar</header>
-            <div style="color: #000000;" class="content">
+            <header>Elige cómo pagar</header>
+            <div class="content">
+                <?php if ($payuActivo): ?>
                 <div style="font-weight:700; margin:8px 0 6px 0;">Pago instantáneo</div>
 
                 <div class="payment-method">
@@ -949,7 +184,7 @@
                     <i class="fas fa-credit-card" style="font-size:22px; margin-right:8px; color:#e85300;"></i>
                     <div>
                         <div class="title">PayU</div>
-                        <small class="muted" style="display:block;color:#666">Paga con tarjeta, PSE, Nequi o efectivo</small>
+                        <small class="muted" style="display:block">Paga con tarjeta, PSE, Nequi o efectivo</small>
                     </div>
                 </div>
                 <div id="payuButtons" class="hidden" style="margin-top:12px;">
@@ -957,14 +192,15 @@
                         style="width:100%; background:#e85300; border-color:#e85300; color:#fff; font-weight:700; padding:13px 16px; border-radius:10px; font-size:15px;">
                         <i class="fas fa-credit-card"></i> Pagar con PayU
                     </button>
-                    <small style="display:block;color:#666;margin-top:6px;">Serás redirigido a la pasarela segura de PayU para completar el pago.</small>
+                    <small style="display:block;margin-top:6px;">Serás redirigido a la pasarela segura de PayU para completar el pago.</small>
                 </div>
+                <?php endif; ?>
                 <!--<div class="payment-method">
                     <input type="radio" name="pay" value="gpay" id="payGPay" />
                     <i class="fab fa-google" style="font-size:22px; margin-right:8px; color:#4285F4;"></i>
                     <div>
                         <div class="title">Google Pay</div>
-                        <small class="muted" style="display:block;color:#666">Paga con G&nbsp;Pay</small>
+                        <small class="muted" style="display:block">Paga con G&nbsp;Pay</small>
                     </div>
                 </div>-->
 
@@ -978,15 +214,15 @@
                         </div>
                         <div id="nequiPanel" class="hidden" style="margin-top:8px;">
                             <label for="nequiPhone"
-                                style="display:block; font-size:.9rem; color:#444; margin-bottom:6px;">Teléfono asociado
+                                style="display:block; font-size:.9rem;  margin-bottom:6px;">Teléfono asociado
                                 a Nequi</label>
                             <div style="display:flex; gap:8px; align-items:center;">
                                 <input id="nequiPhone" type="tel" inputmode="numeric" placeholder="3XXXXXXXXX"
-                                    style="flex:1; border:1px solid #eaeaea; border-radius:10px; padding:10px 12px;">
+                                    style="flex:1; border:1px solid var(--dc-border); border-radius:10px; padding:10px 12px;">
                                 <button id="nequiSend" type="button" class="btn btn-primary"
                                     style="background:#6C2BD9; border-color:#6C2BD9;">Enviar pago</button>
                             </div>
-                            <small style="display:block; color:#666; margin-top:6px;">Este método puede tardar hasta 24h
+                            <small style="display:block;  margin-top:6px;">Este método puede tardar hasta 24h
                                 en confirmarse.</small>
                         </div>
                     </div>
@@ -995,48 +231,47 @@
                     <input type="radio" name="pay" value="efectivo" id="payEfectivo" />
                     <i class="fas fa-money-bill-wave" style="font-size:22px; margin-right:8px; color:#008000;"></i>
                     <div style="flex:1">
-                        <div class="title">Efectivo en punto de entrega</div>
-                        <small class="muted" style="display:block;color:#666">Paga al recoger tu pedido</small>
+                        <div class="title">Efectivo al recibir</div>
+                        <small class="muted" style="display:block">Pagas cuando te entreguemos el pedido</small>
                         <div id="efectivoPanel" class="hidden" style="margin-top:8px;">
-                            <small style="display:block; color:#666; margin-top:6px;">Recuerda llevar el comprobante de tu
-                                pedido al punto de entrega.</small>
+                            <small style="display:block;  margin-top:6px;">Ten el valor exacto si es posible.</small>
                         </div>
                     </div>
                 </div>
-                <div id="proofPanel" class="hidden" style="margin-top:14px; padding:12px; border:1px dashed #ccc; border-radius:10px;">
-                    <div style="font-weight:700; margin-bottom:6px; color:#333;">Comprobante de pago</div>
+                <div id="proofPanel" class="hidden" style="margin-top:14px; padding:12px; border:1px dashed var(--dc-border-strong); border-radius:10px;">
+                    <div style="font-weight:700; margin-bottom:6px; ">Comprobante de pago</div>
                     <input type="file" id="paymentProofInput" accept="image/jpeg,image/png,image/webp,application/pdf" style="display:block; width:100%;" />
-                    <small style="display:block; color:#666; margin-top:6px;">Sube la captura de la transferencia o del pago realizado (JPG, PNG, WEBP o PDF, máx. 4MB).</small>
+                    <small style="display:block;  margin-top:6px;">Sube la captura de la transferencia o del pago realizado (JPG, PNG, WEBP o PDF, máx. 4MB).</small>
                     <div id="proofPreview" style="display:none; margin-top:8px;"></div>
                 </div>
             </div>
             <div class="actions">
-                <button class="btn" id="backToStep4" style="background:#333; color:#fff;">Atrás</button>
-                <button class="btn btn-primary" id="finishCheckout"
-                    style="background-color: #ff0000; color: #ffffff; transition: background-color 0.3s ease, transform 0.2s ease;">Continuar</button>
+                <button class="btn" id="backToStep4">Atrás</button>
+                <button class="btn btn-primary" id="finishCheckout">Continuar</button>
             </div>
         </section>
 
         <!-- Resumen -->
         <aside class="summary">
-            <h3 style="color: #000000ef;">Resumen de compra</h3>
+            <h3>Resumen de compra</h3>
             <div class="summary-row">
-                <span style="color:#000;">Productos (<span id="itemsCount" style="color:#000;">0</span>)</span>
-                <span style="color:#000;" id="summarySubtotal">$0</span>
+                <span>Productos (<span id="itemsCount">0</span>)</span>
+                <span id="summarySubtotal">$0</span>
             </div>
             <div class="summary-row">
-                <span style="color:#000;">IVA (incluido)</span>
-                <span style="color:#000;" id="summaryTax">$0</span>
+                <span>Envío</span>
+                <span id="summaryShipping">Gratis</span>
             </div>
-            <div class="summary-row">
-                <span style="color:#000;">Envío</span>
-                <span style="color:#000;" id="summaryShipping">Gratis</span>
+            <div id="freeShippingMsgSummary" style="font-size:0.75rem; color:var(--dc-success); text-align:right; margin-top:-10px; margin-bottom:10px; display:none;">¡Envío gratis aplicado!</div>
+            <div class="summary-row" id="summaryDiscountRow" style="display:none">
+                <span>Descuento</span>
+                <span id="summaryDiscount">$0</span>
             </div>
-            <div id="freeShippingMsgSummary" style="font-size:0.75rem; color:#00c853; text-align:right; margin-top:-10px; margin-bottom:10px; display:none;">¡Envío gratis aplicado!</div>
-            <div class="summary-row">
-                <span style="color:#000;">Total</span>
-                <span style="color:#000;" id="summaryTotal">$0</span>
+            <div class="summary-row summary-total">
+                <span>Total</span>
+                <span id="summaryTotal">$0</span>
             </div>
+            <p id="summaryProblem" class="cart-problem" role="alert" style="display:none"></p>
         </aside>
     </main>
 
@@ -1146,13 +381,7 @@
         // Estado de checkout (en memoria)
         const CheckoutState = {
             delivery: 'domicilio',
-            address: {
-                street: 'Avenida Calle cartagena SN 23',
-                city: 'Cartagena De Indias',
-                dept: 'Bolívar',
-                zip: '',
-                notes: ''
-            },
+            address: { street: '', city: '', dept: '', zip: '', notes: '' },
             schedule: {
                 fecha: 'calculando...'
             },
@@ -1254,11 +483,11 @@
                 }
             } catch (e) {}
             if (!addresses.length) {
-                addresses = [Object.assign({
-                    id: null,
-                    is_default: true
-                }, CheckoutState.address)];
+                list.innerHTML = '<p class="desc">Todavía no tienes direcciones guardadas. Agrega dónde quieres recibir tu pedido.</p>';
+                document.getElementById('newAddressForm').classList.remove('hidden');
+                return;
             }
+            const esc = (t) => { const d = document.createElement('div'); d.textContent = t || ''; return d.innerHTML; };
             addresses.forEach((addr, idx) => {
                 const id = 'addrOpt' + idx;
                 const el = document.createElement('label');
@@ -1266,9 +495,9 @@
                 el.innerHTML = `
             <input type="radio" name="address" id="${id}" ${addr.is_default || idx === 0 ? 'checked' : ''}/>
             <div>
-                <strong>${addr.street}</strong>
-                <div>${addr.city}, ${addr.dept}${addr.zip ? (', ' + addr.zip) : ''}</div>
-                <div class="desc">${addr.notes || ''}</div>
+                <strong>${esc(addr.street)}</strong>
+                <div>${esc(addr.city)}, ${esc(addr.dept)}${addr.zip ? (', ' + esc(addr.zip)) : ''}</div>
+                <div class="desc">${esc(addr.notes)}</div>
             </div>`;
                 el.addEventListener('change', () => {
                     CheckoutState.address = {
@@ -1294,8 +523,14 @@
                         lat: addr.lat || null,
                         lng: addr.lng || null
                     };
+                    document.getElementById('deliveryAddressPreview').textContent = `${addr.street} - ${addr.city}, ${addr.dept}`;
+                    refreshMap();
                 }
             });
+        }
+        function hayDireccion() {
+            const a = CheckoutState.address;
+            return !!(a.street && a.city && a.dept);
         }
 
         // Totales
@@ -1306,42 +541,36 @@
                 const qty = Number(i.qty || i.quantity || 1);
                 return sum + (price * qty);
             }, 0);
-            // IVA incluido (asumimos precios con IVA): 19%
-            const IVA_RATE = 0.19;
-            const base = subtotal / (1 + IVA_RATE);
-            const tax = Math.max(0, subtotal - base);
-            // Cotizar envío en backend según reglas
-            let shipping = 0;
-            try {
-                const res = await fetch('../backend/php/orders/shipping_quote.php', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        items,
-                        delivery: CheckoutState.delivery
-                    })
-                });
-                const q = await res.json();
-                if (q && q.ok) shipping = Number(q.cost || 0);
-            } catch (e) {}
-            const total = subtotal + shipping;
-            document.getElementById('itemsCount').textContent = String(items.length);
-            document.getElementById('summarySubtotal').textContent = formatCurrency(subtotal);
-            const taxEl = document.getElementById('summaryTax');
-            if (taxEl) taxEl.textContent = formatCurrency(tax);
-            const shipEl = document.getElementById('summaryShipping');
-            if (shipEl) shipEl.textContent = shipping > 0 ? formatCurrency(shipping) : 'Gratis';
-            const freeMsg = document.getElementById('freeShippingMsgSummary');
-            if (freeMsg) {
-                if (subtotal >= 10) {
-                    freeMsg.style.display = 'block';
-                } else {
-                    freeMsg.style.display = 'none';
-                }
+            const promo = (function () { try { return JSON.parse(sessionStorage.getItem('cartPromo') || 'null'); } catch (e) { return null; } })();
+            CheckoutState.coupon = promo ? (promo.code || null) : null;
+            let sub = subtotal, shipping = 0, discount = 0, total = subtotal, problema = '';
+            if (items.length) {
+                try {
+                    const res = await fetch('/backend/php/orders/shipping_quote.php', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ items, delivery: CheckoutState.delivery, coupon: CheckoutState.coupon })
+                    });
+                    const q = await res.json();
+                    if (q && q.ok) {
+                        sub = Number(q.subtotal); shipping = Number(q.cost || 0);
+                        discount = Number(q.discount || 0); total = Number(q.total);
+                    } else { problema = (q && q.error) || ''; }
+                } catch (e) { problema = 'No pudimos calcular el envío. Revisa tu conexión.'; }
             }
-            document.getElementById('summaryTotal').textContent = formatCurrency(total);
+            const poner = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+            const envioTxt = !items.length || problema ? '—' : (shipping > 0 ? formatCurrency(shipping) : 'Gratis');
+            poner('itemsCount', String(items.length));
+            poner('summarySubtotal', formatCurrency(sub));
+            poner('summaryShipping', envioTxt);
+            document.querySelectorAll('[data-envio]').forEach(el => { el.textContent = envioTxt; });
+            poner('summaryDiscount', '-' + formatCurrency(discount));
+            document.getElementById('summaryDiscountRow').style.display = discount > 0 ? '' : 'none';
+            const freeMsg = document.getElementById('freeShippingMsgSummary');
+            if (freeMsg) freeMsg.style.display = 'none';
+            poner('summaryTotal', formatCurrency(total));
+            const aviso = document.getElementById('summaryProblem');
+            aviso.textContent = problema; aviso.style.display = problema ? 'block' : 'none';
             CheckoutState.orderTotal = total;
         }
 
@@ -1420,6 +649,7 @@
                         address: CheckoutState.address,
                         schedule: CheckoutState.schedule,
                         items: cartItems,
+                        coupon: CheckoutState.coupon || null,
                         user: getCheckoutUser()
                     })
                 });
@@ -1581,6 +811,12 @@
                 showStep('stepMap');
             });
             document.getElementById('toStep3').addEventListener('click', () => {
+                if (!hayDireccion()) {
+                    document.getElementById('newAddressForm').classList.remove('hidden');
+                    document.getElementById('addrStreet').focus();
+                    Swal.fire({ icon: 'info', title: 'Agrega una dirección', text: 'Necesitamos saber dónde entregar tu pedido.' });
+                    return;
+                }
                 showStep('stepMap');
             });
             // Volver a paso 2
@@ -1713,7 +949,7 @@
                     }
                     const proofPanel = document.getElementById('proofPanel');
                     if (proofPanel) {
-                        if (r.value === 'nequi' || r.value === 'efectivo') {
+                        if (r.value === 'nequi') {
                             proofPanel.classList.remove('hidden');
                         } else {
                             proofPanel.classList.add('hidden');
@@ -1839,11 +1075,9 @@
                     });
                     return;
                 }
-                if (CheckoutState.delivery !== 'punto' && (CheckoutState.payMethod === 'efecty' || CheckoutState.payMethod === 'efectivo')) {
-                    Swal.fire({
-                        icon: 'info',
-                        title: 'Efectivo solo en punto de entrega'
-                    });
+                if (CheckoutState.delivery !== 'punto' && !hayDireccion()) {
+                    showStep('stepAddress');
+                    Swal.fire({ icon: 'info', title: 'Falta la dirección de entrega' });
                     return;
                 }
                 if (CheckoutState.payMethod === 'payu') {
@@ -1852,9 +1086,10 @@
                 }
                 if (CheckoutState.payMethod !== 'payu') {
                     Swal.fire({
-                        icon: 'success',
-                        title: 'Pedido confirmado',
-                        text: 'Generando factura…'
+                        title: 'Registrando tu pedido…',
+                        allowOutsideClick: false,
+                        showConfirmButton: false,
+                        didOpen: () => Swal.showLoading()
                     });
                     try {
                         const items = getCart();
@@ -1869,6 +1104,7 @@
                                 address: CheckoutState.address,
                                 schedule: CheckoutState.schedule,
                                 pay: CheckoutState.payMethod,
+                                coupon: CheckoutState.coupon || null,
                                 nequi_phone: CheckoutState.nequiPhone || null,
                                 items,
                                 user: (function() {
@@ -1930,6 +1166,7 @@
                             }
                             try {
                                 const key = getCartKey();
+                                sessionStorage.removeItem('cartPromo');
                                 if (key) {
                                     localStorage.setItem(key, JSON.stringify([]));
                                     window.dispatchEvent(new CustomEvent('cart:updated', {
@@ -1946,7 +1183,7 @@
                             Swal.fire({
                                 icon: 'success',
                                 title: '¡Pedido Registrado!',
-                                text: 'Tu pedido quedó registrado. Confirmaremos tu pago con el comprobante y te avisaremos.',
+                                text: CheckoutState.payMethod === 'efectivo' ? 'Pagas en efectivo cuando te lo entreguemos.' : 'Confirmaremos tu pago con el comprobante y te avisaremos.',
                                 confirmButtonText: 'OK',
                                 confirmButtonColor: '#ff0000',
                                 allowOutsideClick: false
@@ -1966,17 +1203,19 @@
                                 return;
                             }
                             Swal.fire({
-                                icon: 'info',
-                                title: 'Pedido guardado',
-                                html: (out && out.error) ? String(out.error) : 'No se pudo abrir la factura automáticamente. Puedes revisarla luego en <b>Historial de compra</b>.',
+                                icon: 'error',
+                                title: 'No se registró el pedido',
+                                text: (out && out.error) ? String(out.error) : 'Inténtalo de nuevo en unos segundos.'
                             });
+                            return;
                         }
                     } catch (e) {
                         Swal.fire({
                             icon: 'warning',
-                            title: 'Pedido recibido',
-                            text: 'Ocurrió un detalle al generar la factura. La compra quedó registrada como Pendiente.',
+                            title: 'No pudimos confirmar tu pedido',
+                            text: 'Se interrumpió la conexión. Revisa tu Historial de compra antes de volver a intentarlo.'
                         });
+                        return;
                     }
                     try {
                         window.PurchaseHistoryStore && window.PurchaseHistoryStore.record({
@@ -1989,88 +1228,20 @@
         });
     </script>
     <!-- Script de acciones del header (sesión/visibilidad) -->
-    <script src="../static/js/header_actions.js"></script>
+    <script src="../static/js/header_actions.js?v=20261229"></script>
     <script src="../static/js/auth_modal.js?v=<?= filemtime(__DIR__ . '/../static/js/auth_modal.js') ?>"></script>
-    <script src="../js/auth.js"></script>
-    <script src="../static/js/index.js"></script>
-    <script src="../static/js/chatbot.js"></script>
-    <script src="../static/js/cart_badge.js"></script>
-    <script src="../static/js/history_favorites.js"></script>
+    <script src="../js/auth.js?v=20261229"></script>
+    <script src="../static/js/index.js?v=20261229"></script>
+    <script src="../static/js/chatbot.js?v=20261229"></script>
+    <script src="../static/js/cart_badge.js?v=20261229"></script>
+    <script src="../static/js/history_favorites.js?v=20261229"></script>
 
     <!-- Footer (igual al de otras páginas) -->
-    <footer class="footer">
-        <div class="footer-container">
-
-            <!-- Columna 1: Información de Contacto -->
-            <div class="footer-column">
-                <h4>INFORMACIÓN DE CONTACTO</h4>
-                <p><i class="fas fa-map-marker-alt"></i> Dirección: OLAYA HERRERA</p>
-                <p><i class="fas fa-phone"></i> Teléfono: 301 5210177</p>
-                <p><i class="fas fa-envelope"></i> Email: districarneshermanosnavarro@gmail.com</p>
-                <div class="social-icons">
-                    <a href="#"><i class="fab fa-facebook-f"></i></a>
-                    <a href="#"><i class="fab fa-twitter"></i></a>
-                    <a href="#"><i class="fab fa-instagram"></i></a>
-                    <a href="#"><i class="fab fa-linkedin-in"></i></a>
-                    <a href="#"><i class="fab fa-youtube"></i></a>
-                </div>
-            </div>
-
-            <!-- Columna 2: Información -->
-            <div class="footer-column">
-                <h4>INFORMACIÓN</h4>
-                <ul>
-                    <li><i class="fas fa-info-circle"></i> Información Delivery</li>
-                    <li><i class="fas fa-shield-alt"></i> Políticas de Privacidad</li>
-                    <li><i class="fas fa-file-contract"></i> Términos y condiciones</li>
-                    <li><i class="fas fa-headset"></i> Contáctanos</li>
-                </ul>
-            </div>
-
-            <!-- Columna 3: Mi Cuenta -->
-            <div class="footer-column">
-                <h4>MI CUENTA</h4>
-                <ul>
-                    <li><i class="fas fa-user"></i> Mi cuenta</li>
-                    <li><i class="fas fa-history"></i> Historial de ordenes</li>
-                    <li><i class="fas fa-heart"></i> Lista de deseos</li>
-                    <li><i class="fas fa-newspaper"></i> Boletín</li>
-                    <li><i class="fas fa-undo"></i> Reembolsos</li>
-                </ul>
-            </div>
-
-            <!-- Columna 4: Boletín Informativo -->
-            <div class="footer-column">
-                <h4>BOLETÍN INFORMATIVO</h4>
-                <p>Suscríbete a nuestros boletines ahora y mantente al día con nuevas colecciones y ofertas exclusivas.
-                </p>
-                <form class="newsletter-form">
-                    <input type="email" placeholder="Ingresa el correo aquí..." required />
-                    <button type="submit">SUSCRÍBETE</button>
-                </form>
-            </div>
-
-        </div>
-
-        <!-- Pie inferior -->
-        <center>
-            <h4>&copy; 2026 DISTRICARNES HERMANOS NAVARRO. Todos los derechos reservados.</h4>
-        </center>
-
-    </footer>
-    <!-- CHAT BOT -->
-    <i class="fab fa-cc-mastercard" title="Mastercard" style="font-size:28px;color:#EB001B;margin-right:8px;"></i>
-    <i class="fas fa-credit-card" title="PayU" style="font-size:28px;color:#e85300;margin-right:8px;"></i>
-    <i class="fab fa-cc-amex" title="American Express" style="font-size:28px;color:#2E77BC;margin-right:8px;"></i>
-    <i class="fab fa-cc-discover" title="Discover" style="font-size:28px;color:#FF6000;margin-right:8px;"></i>
-    </div>
-    </div>
-
-    </footer>
-    <script src="../static/js/loader.js" defer></script>
-    <script src="../static/js/session_guard.js" defer></script>
-    <script src="../static/js/network_guard.js" defer></script>
-    <script src="../static/js/public_tour.js"></script>
+    <?php include __DIR__ . '/../includes/footer.php'; ?>
+    <script src="../static/js/loader.js?v=20261229" defer></script>
+    <script src="../static/js/session_guard.js?v=20261229" defer></script>
+    <script src="../static/js/network_guard.js?v=20261229" defer></script>
+    <script src="../static/js/public_tour.js?v=20261229"></script>
 </body>
 
 </html>

@@ -4,9 +4,11 @@ require_once __DIR__ . '/../core/conexion.php'; // PDO PostgreSQL
 
 $raw = file_get_contents('php://input');
 $input = json_decode($raw, true);
-$email = isset($input['user_email']) ? trim($input['user_email']) : '';
+require_once __DIR__ . '/../core/sesion.php';
+$sesion = dc_usuario_actual($conexion);
+$email = $sesion['email'] ?? ''; // solo las direcciones propias
 if ($email === '') {
-  echo json_encode(['ok' => false, 'error' => 'user_email requerido']);
+  echo json_encode(['ok' => false, 'error' => 'Inicia sesión para ver tus direcciones', 'code' => 'login_required']);
   exit;
 }
 

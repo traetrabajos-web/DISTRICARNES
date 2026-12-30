@@ -8,7 +8,9 @@ try {
         echo json_encode(['success' => false, 'message' => 'Email inválido']); exit;
     }
     // Solo se puede consultar la información del usuario logueado (evita enumeración de cuentas)
-    $sessionEmail = $_SESSION['user_email'] ?? '';
+    require_once __DIR__ . '/../core/sesion.php';
+    $sesion = dc_usuario_actual($conexion);
+    $sessionEmail = $sesion['email'] ?? '';
     if ($sessionEmail === '' || strtolower($sessionEmail) !== strtolower($email)) {
         echo json_encode(['success' => false, 'message' => 'Acceso no autorizado.']); exit;
     }

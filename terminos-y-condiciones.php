@@ -8,10 +8,11 @@
     <link rel="shortcut icon" href="./assets/icon/image-removebg-preview sin fondo (1).ico" type="image/x-icon">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" />
-    <link rel="stylesheet" href="./css/terminos-y-condiciones.css" />
-    <link rel="stylesheet" href="./static/css/responsive.css" />
-    <link rel="stylesheet" href="./static/css/theme.css" />
-    <script src="./static/js/theme.js"></script>
+    <link rel="stylesheet" href="./css/terminos-y-condiciones.css?v=20261229" />
+    <link rel="stylesheet" href="./static/css/responsive.css?v=20261229" />
+    <link rel="stylesheet" href="./static/css/theme.css?v=20261229" />
+    <script src="./static/js/theme.js?v=20261229"></script>
+    <link rel="stylesheet" href="./static/css/ajustes.css?v=20261229">
 </head>
 
 <body>
@@ -59,7 +60,7 @@
             <p>Los productos están sujetos a disponibilidad. Nos reservamos el derecho de limitar las cantidades de productos disponibles para la venta. En caso de que un producto no esté disponible después de realizar su pedido, nos comunicaremos con usted para ofrecer alternativas o proceder con el reembolso correspondiente.</p>
 
             <h3>3.3 Precios</h3>
-            <p>Todos los precios mostrados en nuestro sitio web están expresados en pesos colombianos (COP) e incluyen el IVA cuando aplique. Nos reservamos el derecho de modificar los precios sin previo aviso, aunque los cambios no afectarán pedidos ya confirmados.</p>
+            <p>Todos los precios mostrados en nuestro sitio web están expresados en pesos colombianos (COP). Nos reservamos el derecho de modificar los precios sin previo aviso, aunque los cambios no afectarán pedidos ya confirmados.</p>
 
             <h2><i class="bi bi-credit-card"></i> 4. Métodos de Pago</h2>
             <p>Aceptamos los siguientes métodos de pago:</p>
@@ -171,9 +172,9 @@
                 <div class="contact-info">
                     <p><i class="bi bi-building"></i> <strong>DistriCarnes Hermanos Navarro</strong></p>
                     <p><i class="bi bi-geo-alt-fill"></i> Dirección:OLAYA HERRERA, Cartagena Colombia</p>
-                    <p><i class="bi bi-telephone-fill"></i> Teléfono: [Número de contacto]</p>
+                    <p><i class="bi bi-telephone-fill"></i> Teléfono: 301 5210177</p>
                     <p><i class="bi bi-envelope-fill"></i> Email: districarneshermanosnavarro@gmail.com</p>
-                    <p><i class="bi bi-clock-fill"></i> Horario de atención: Lunes a Viernes 8:00 AM - 6:00 PM | Sábados 8:00 AM - 2:00 PM</p>
+                    <p><i class="bi bi-clock-fill"></i> Horario de atención: <?php require_once __DIR__ . '/config/negocio.php'; echo DC_HORARIO; ?></p>
                 </div>
             </div>
 

@@ -1,0 +1,331 @@
+/* ============================================================
+   AJUSTES DE DISEÑO — se carga después de todos los estilos.
+   Corrige textos ilegibles y unifica modo claro y oscuro usando
+   siempre los tokens --dc-*. Los colores se cambian solo aquí.
+   ============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap');
+
+/* ---------- 1. Tokens ---------- */
+html:root {
+    --dc-bg: #f4f4f5;
+    --dc-bg-2: #e9e9ec;
+    --dc-surface: #ffffff;
+    --dc-surface-2: #f4f4f5;
+    --dc-surface-3: #e4e4e8;
+    --dc-border: #d9d9df;
+    --dc-border-soft: #e7e7eb;
+    --dc-border-strong: #b4b4be;
+    --dc-text: #1b1a1c;
+    --dc-text-muted: #55525a;
+    --dc-text-faint: #706c76;
+    --dc-primary: #c4101f;
+    --dc-primary-hover: #9f0a17;
+    --dc-primary-soft: #fbe9ea;
+    --dc-link: #b30e1c;
+    --dc-price: #b30e1c;
+    --dc-success: #12703a;
+    --dc-warning: #8f5200;
+    --dc-danger: #b30e1c;
+    --dc-info: #1d53b8;
+    --dc-shadow-sm: 0 1px 2px rgba(27, 26, 28, .08);
+    --dc-shadow: 0 2px 10px rgba(27, 26, 28, .09);
+    --dc-shadow-lg: 0 14px 40px rgba(27, 26, 28, .18);
+    --dc-titulo: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
+}
+html[data-theme="dark"] {
+    --dc-bg: #161516;
+    --dc-bg-2: #1b1a1b;
+    --dc-surface: #211f21;
+    --dc-surface-2: #2b292b;
+    --dc-surface-3: #363336;
+    --dc-border: #3d3a3d;
+    --dc-border-soft: #302d30;
+    --dc-border-strong: #5b565b;
+    --dc-text: #f4f2f3;
+    --dc-text-muted: #bdb7bb;
+    --dc-text-faint: #9c959a;
+    --dc-primary: #cf1a29;
+    --dc-primary-hover: #e5303f;
+    --dc-primary-soft: rgba(229, 48, 63, .18);
+    --dc-link: #ff8a90;
+    --dc-price: #ff8a90;
+    --dc-success: #5fd496;
+    --dc-warning: #f5b95c;
+    --dc-danger: #ff8a90;
+    --dc-info: #8fb6ff;
+    --dc-hover: #2b292b;
+    --dc-shadow-sm: none;
+    --dc-shadow: 0 2px 10px rgba(0, 0, 0, .35);
+    --dc-shadow-lg: 0 18px 48px rgba(0, 0, 0, .6);
+}
+
+/* ---------- 2. Base ---------- */
+html body, html[data-theme] body { background: var(--dc-bg) !important; color: var(--dc-text); }
+html :focus-visible { outline: 3px solid var(--dc-link) !important; outline-offset: 2px; }
+html[data-theme] :is(h1, h2, .cart-head-title, .title-word, .mv-title, .cta-title, .final-title, .reviews-title, .section-title, .section-title-promo) {
+    font-family: var(--dc-titulo) !important; font-weight: 700; letter-spacing: 0; line-height: 1.05;
+}
+html ::placeholder { color: var(--dc-text-faint) !important; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { html *, html *::before, html *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* ---------- 3. Encabezado ---------- */
+html[data-theme] header.header { background: var(--dc-surface) !important; padding: 10px 28px !important; border-bottom: 1px solid var(--dc-border) !important; backdrop-filter: none !important; box-shadow: none !important; }
+html[data-theme] .header .header-content { max-width: 1360px; margin: 0 auto; gap: 14px; }
+html[data-theme] .header .logo { flex: 0 0 auto; }
+html[data-theme] .header .logo img { width: auto !important; height: 48px !important; }
+html[data-theme="dark"] :is(.header .logo img, .mobile-header img, .login-logo img) { background: transparent !important; mix-blend-mode: screen; }
+html[data-theme] .header .nav-menu { background: transparent !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; gap: 2px !important; flex: 1 1 auto; justify-content: center; }
+html[data-theme] .header .nav-menu > a { padding: 9px 14px !important; margin: 0 !important; border-radius: 8px !important; font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important; white-space: nowrap; box-shadow: none !important; background: transparent !important; color: var(--dc-text) !important; transform: none !important; }
+html[data-theme] .header .nav-menu > a:hover { background: var(--dc-surface-2) !important; }
+html[data-theme] .header .nav-menu > a.active { background: var(--dc-primary) !important; color: #fff !important; }
+html[data-theme] .header .nav-icons { gap: 6px !important; margin-left: 8px; }
+html[data-theme] :is(.dc-theme-toggle, .header-search-toggle) { width: 40px !important; height: 40px !important; padding: 0 !important; margin: 0 !important; border-radius: 8px !important; display: inline-flex !important; align-items: center; justify-content: center; background: transparent !important; border: 1px solid var(--dc-border) !important; color: var(--dc-text) !important; box-shadow: none !important; }
+html[data-theme] :is(.dc-theme-toggle, .header-search-toggle):hover { background: var(--dc-surface-2) !important; }
+html[data-theme] #cartButton { text-decoration: none !important; color: var(--dc-text) !important; font-weight: 600; border-radius: 8px !important; }
+html[data-theme] #cartButton .ml-label { text-transform: none !important; font-size: 15px; }
+html[data-theme] .ml-badge { background: var(--dc-primary) !important; color: #fff !important; }
+html[data-theme] .user-profile-container .menu-button { padding: 5px 12px 5px 6px !important; border-radius: 8px !important; background: transparent !important; border: 1px solid var(--dc-border) !important; box-shadow: none !important; color: var(--dc-text) !important; gap: 8px !important; }
+html[data-theme] .user-avatar { width: 32px !important; height: 32px !important; background-color: var(--dc-primary); color: #fff !important; font-size: 14px !important; }
+html[data-theme] .user-name { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dc-text) !important; font-size: 15px; }
+html[data-theme] :is(#quickLinks, #userLoggedButtons) { flex: 0 0 auto; }
+html[data-theme] .user-dropdown { right: 0 !important; left: auto !important; }
+@media (min-width: 769px) and (max-width: 1240px) {
+    html[data-theme] .header .nav-menu > a { padding: 9px 9px !important; font-size: 14px !important; }
+    html[data-theme] .user-name, html[data-theme] #cartButton .ml-label { display: none !important; }
+}
+/* Barra móvil: el logo ya no queda debajo de los botones */
+@media (max-width: 768px) {
+    html[data-theme] header.header { padding: 0 !important; }
+    html[data-theme] .mobile-header { grid-template-columns: auto minmax(0, 1fr) auto !important; gap: 8px; padding: 8px 12px !important; background: var(--dc-surface) !important; }
+    html[data-theme] .mobile-header img { height: 34px !important; width: auto !important; max-width: 100%; object-fit: contain; }
+    html[data-theme] .mobile-header :is(.mh-center, .mh-logo) { justify-self: start; min-width: 0; }
+    html[data-theme] .mobile-header .mh-right { gap: 4px !important; }
+    html[data-theme] .mobile-header :is(button, .mh-btn, .mh-right > a, .mh-left > a):not(.dc-theme-option) { width: 38px !important; height: 38px !important; min-width: 38px; border-radius: 8px !important; background: transparent !important; color: var(--dc-text) !important; border: 1px solid var(--dc-border) !important; box-shadow: none !important; }
+}
+
+/* ---------- 4. Botones ---------- */
+html[data-theme] :is(.btn-primary, .btn-submit, .promo-btn, .buy-btn, .hero-btn, #heroCta, .btn-iniciar, .btn-add, .add-to-cart-btn, .add-to-cart) { background: var(--dc-primary) !important; color: #fff !important; border: 1px solid transparent !important; border-radius: 8px !important; box-shadow: none !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }
+html[data-theme] :is(.btn-primary, .btn-submit, .promo-btn, #heroCta, .btn-add, .add-to-cart-btn, .add-to-cart):hover { background: var(--dc-primary-hover) !important; transform: none !important; }
+html[data-theme] button:disabled, html[data-theme] .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ---------- 5. Pie de página ---------- */
+html[data-theme] .dc-footer { background: var(--dc-surface) !important; border-top: 1px solid var(--dc-border) !important; padding: 44px 28px 24px !important; margin-top: 56px; }
+html[data-theme] .dc-footer .footer-container { max-width: 1240px; margin: 0 auto; display: grid !important; grid-template-columns: 1.4fr .8fr .8fr 1.3fr; gap: 36px !important; padding: 0 !important; }
+html[data-theme] .dc-footer .footer-column { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; min-width: 0; text-align: left; transform: none !important; }
+html[data-theme] .dc-footer h4 { font: 700 19px/1.2 var(--dc-titulo) !important; color: var(--dc-text) !important; text-transform: none !important; letter-spacing: 0 !important; margin: 0 0 14px !important; padding: 0 !important; border: 0 !important; text-align: left !important; }
+html[data-theme] .dc-footer h4::after { display: none !important; }
+html[data-theme] .dc-footer :is(p, li, a) { color: var(--dc-text-muted) !important; font-size: 15px !important; line-height: 1.5; overflow-wrap: anywhere; }
+html[data-theme] .dc-footer p { margin: 0 0 8px; }
+html[data-theme] .dc-footer ul { list-style: none; margin: 0; padding: 0; }
+html[data-theme] .dc-footer li { margin: 0 0 8px !important; padding: 0 !important; }
+html[data-theme] .dc-footer a { text-decoration: none; }
+html[data-theme] .dc-footer a:hover { color: var(--dc-text) !important; text-decoration: underline; }
+html[data-theme] .dc-footer .dc-wa { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--dc-border-strong); color: var(--dc-text) !important; font-weight: 600; }
+html[data-theme] .dc-footer .dc-wa:hover { background: var(--dc-surface-2); text-decoration: none; }
+.dc-footer-legal { max-width: 1240px; margin: 32px auto 0; padding-top: 18px; border-top: 1px solid var(--dc-border-soft); display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 14px; color: var(--dc-text-muted); }
+.dc-footer-legal span { margin-right: auto; }
+@media (max-width: 900px) { html[data-theme] .dc-footer .footer-container { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { html[data-theme] .dc-footer .footer-container { grid-template-columns: 1fr; gap: 26px !important; } }
+
+/* ---------- 6. Inicio ---------- */
+html[data-theme] .hero-overlay { background: var(--dc-bg) !important; opacity: .82; }
+html[data-theme] #heroTitle { color: var(--dc-text) !important; font-size: clamp(2.6rem, 6vw, 5rem) !important; line-height: .96 !important; }
+html[data-theme] :is(#heroSub, #typedSub) { color: var(--dc-text-muted) !important; }
+html[data-theme] :is(.text-gray-300, .text-gray-400, .text-gray-500) { color: var(--dc-text-muted) !important; }
+
+/* ---------- 7. Catálogo ---------- */
+html[data-theme] .page-title h1 { color: var(--dc-text) !important; font-size: clamp(2rem, 4vw, 3rem) !important; }
+html[data-theme] .page-title h1 :is(span, em, i) { color: inherit !important; font-style: normal !important; }
+html[data-theme] .breadcrumb, html[data-theme] .breadcrumb :is(span, a) { color: var(--dc-text-muted) !important; }
+html[data-theme] .breadcrumb a { color: var(--dc-link) !important; }
+html[data-theme] :is(aside.sidebar, .sidebar-fixed-top, .sidebar-scroll):not(#sidebar) { background: var(--dc-surface) !important; color: var(--dc-text) !important; box-shadow: none !important; }
+html[data-theme] aside.sidebar:not(#sidebar) { border: 1px solid var(--dc-border) !important; border-radius: 12px !important; }
+html[data-theme] .filter-section h3 { color: var(--dc-text) !important; font: 700 19px/1.2 var(--dc-titulo) !important; border-color: var(--dc-border) !important; }
+html[data-theme] .filter-section h3::after { background: var(--dc-border) !important; }
+html[data-theme] .filter-group label { color: var(--dc-text) !important; font-size: 14px !important; }
+html[data-theme] .filter-group .count, html[data-theme] .filter-group span { color: var(--dc-text-muted) !important; }
+html[data-theme] .filter-group input[type="checkbox"] { accent-color: var(--dc-primary); }
+html[data-theme] .product-card { background: var(--dc-surface) !important; border: 1px solid var(--dc-border) !important; border-radius: 12px !important; box-shadow: none !important; }
+html[data-theme] .product-card:hover { border-color: var(--dc-border-strong) !important; transform: none !important; box-shadow: var(--dc-shadow) !important; }
+html[data-theme] .product-card :is(.product-title, .product-name, h3, h4) { color: var(--dc-text) !important; }
+html[data-theme] :is(.product-price, .current-price, .new-price, .cart-unit-price) { color: var(--dc-price) !important; font-variant-numeric: tabular-nums; }
+html[data-theme] :is(.stock-badge, .badge-stock) { background: var(--dc-surface) !important; color: var(--dc-success) !important; border: 1px solid currentColor !important; font-weight: 600; }
+
+/* ---------- 8. Detalle de producto ---------- */
+html[data-theme] .detail-image-wrapper { box-shadow: none !important; background: var(--dc-surface) !important; border: 1px solid var(--dc-border) !important; border-radius: 12px !important; }
+html[data-theme] .reviews-section :is(h2, h3, h4, .reviews-title, strong) { color: var(--dc-text) !important; }
+html[data-theme] .reviews-section :is(p, span:not(.star), label) { color: var(--dc-text-muted) !important; }
+
+/* ---------- 9. Ofertas ---------- */
+html[data-theme] .promociones-page-content :is(.hero-promociones, .promo-hero, .banner-promociones) { background: var(--dc-bg-2) !important; }
+html[data-theme] .promo-card { background: var(--dc-surface) !important; border: 1px solid var(--dc-border) !important; border-radius: 12px !important; box-shadow: none !important; }
+html[data-theme] .promo-content { padding: 18px; display: grid; gap: 10px; }
+html[data-theme] .promo-title { color: var(--dc-text) !important; margin: 0; }
+html[data-theme] .promo-desc { color: var(--dc-text-muted) !important; margin: 0; }
+html[data-theme] .promo-tag { background: var(--dc-primary) !important; color: #fff !important; }
+html[data-theme] .old-price { color: var(--dc-text-muted) !important; text-decoration: line-through; }
+html[data-theme] .view-details { color: var(--dc-link) !important; }
+html[data-theme] :is(.qty-btn, .quantity-input) { background: var(--dc-surface-2) !important; color: var(--dc-text) !important; border: 1px solid var(--dc-border) !important; }
+html[data-theme] .cta-section { background: var(--dc-surface) !important; }
+html[data-theme] .cta-section :is(h2, p) { color: var(--dc-text) !important; }
+
+/* ---------- 10. Contacto ---------- */
+html[data-theme] .contact-section :is(h1, h2, h3) { color: var(--dc-text) !important; }
+html[data-theme] .contact-form { box-shadow: none !important; border: 1px solid var(--dc-border) !important; background: var(--dc-surface) !important; }
+
+/* ---------- 11. Quiénes somos ---------- */
+html[data-theme] :is(.hero-ultra-modern, .cta-section-pro, .values-section-pro, .final-message-pro, .history-section-pro, .experience-section-ultra) { background: var(--dc-bg) !important; }
+html[data-theme] :is(.hero-subtitle-ultra, .scroll-indicator span, .team-member-description, .cta-content-pro p, .final-message-content p) { color: var(--dc-text-muted) !important; opacity: 1 !important; }
+html[data-theme] :is(.mv-title, .team-member-name, .title-word, .cta-title, .final-title, .value-title, .advantage-content h4, .innovation-content h4, .timeline-content h4, .values-section-pro .section-title, .section-header .section-title) { color: var(--dc-text) !important; -webkit-text-fill-color: currentColor !important; }
+html[data-theme] :is(.timeline-content, .value-card-pro, .advantage-card, .innovation-card, .mv-card-pro, .team-member-card) { background: var(--dc-surface) !important; border-color: var(--dc-border) !important; box-shadow: none !important; }
+
+/* ---------- 12. Cuenta ---------- */
+html[data-theme] :is(#tab-overview, .content.active) { background: var(--dc-surface) !important; border: 1px solid var(--dc-border) !important; box-shadow: none !important; border-radius: 12px; }
+html[data-theme] .content.active :is(label, h2, h3) { color: var(--dc-text) !important; }
+html[data-theme] .content.active .note { color: var(--dc-text-muted) !important; }
+
+/* ---------- 13. Carrito y checkout ---------- */
+html[data-theme] .cart-problem { margin: 0 0 14px; padding: 12px 14px; border-radius: 8px; background: var(--dc-primary-soft); color: var(--dc-text); border: 1px solid var(--dc-danger); font-size: 15px; }
+html[data-theme] .cart-title { color: var(--dc-text) !important; font-size: 17px !important; }
+html[data-theme] .save-later { color: var(--dc-link) !important; }
+html[data-theme] .cart-img { background: #fff; }
+html[data-theme] main.container .card { background: var(--dc-surface) !important; border: 1px solid var(--dc-border) !important; border-radius: 12px !important; box-shadow: none !important; color: var(--dc-text) !important; }
+html[data-theme] main.container .card header { background: transparent !important; color: var(--dc-text) !important; border-bottom: 1px solid var(--dc-border) !important; font: 700 22px/1.2 var(--dc-titulo); }
+html[data-theme] main.container :is(.title, .desc, .address strong, .address div) { color: var(--dc-text) !important; }
+html[data-theme] main.container :is(.desc, small, .muted) { color: var(--dc-text-muted) !important; }
+html[data-theme] main.container .muted-link { color: var(--dc-link) !important; }
+html[data-theme] main.container :is(.option, .address, .payment-method, .schedule-item) { background: var(--dc-surface) !important; border: 1px solid var(--dc-border) !important; border-radius: 10px !important; }
+html[data-theme] main.container :is(.option, .address, .payment-method, .schedule-item):has(input:checked) { border-color: var(--dc-primary) !important; box-shadow: inset 0 0 0 1px var(--dc-primary) !important; }
+html[data-theme] main.container input:is([type="text"], [type="tel"]) { width: 100%; box-sizing: border-box; padding: 11px 13px; margin-bottom: 12px; border-radius: 8px; border: 1px solid var(--dc-border-strong); background: var(--dc-surface); color: var(--dc-text); font: inherit; }
+html[data-theme] #newAddressForm .inline { display: flex; gap: 12px; }
+@media (max-width: 600px) { html[data-theme] #newAddressForm .inline { flex-direction: column; gap: 0; } }
+html[data-theme] main.container .btn:not(.btn-primary) { background: var(--dc-surface-2) !important; color: var(--dc-text) !important; border: 1px solid var(--dc-border) !important; border-radius: 8px !important; text-transform: none !important; }
+html[data-theme] aside.summary { background: var(--dc-surface) !important; border: 1px solid var(--dc-border) !important; border-radius: 12px !important; box-shadow: none !important; }
+html[data-theme] aside.summary :is(h3, span) { color: var(--dc-text) !important; }
+html[data-theme] .summary-total { font-weight: 700; font-size: 18px; }
+html[data-theme] .progress-step .label { color: var(--dc-text-muted) !important; }
+html[data-theme] .progress-step.current .label { color: var(--dc-text) !important; font-weight: 700; }
+html[data-theme] .progress-step .circle { background: var(--dc-surface) !important; color: var(--dc-text-muted) !important; border: 2px solid var(--dc-border-strong) !important; box-shadow: none !important; }
+html[data-theme] .progress-step:is(.current, .completed) .circle { background: var(--dc-primary) !important; color: #fff !important; border-color: var(--dc-primary) !important; }
+html[data-theme] #checkoutProgress .line { background: var(--dc-border) !important; }
+
+/* ---------- 14. Acceso y registro ---------- */
+html[data-theme] .login-header { background: var(--dc-surface) !important; color: var(--dc-text) !important; border-bottom: 1px solid var(--dc-border) !important; }
+html[data-theme] .login-header :is(h1, p, i) { color: var(--dc-text) !important; }
+html[data-theme] :is(.login-form-card, .register-form-card) { background: var(--dc-surface) !important; border: 1px solid var(--dc-border) !important; box-shadow: none !important; }
+html[data-theme] :is(.login-form-card, .register-form-card) input { font-family: inherit !important; font-style: normal !important; }
+html[data-theme] .btn-login-link-custom { background: var(--dc-surface-2) !important; color: var(--dc-text) !important; border: 1px solid var(--dc-border) !important; opacity: 1 !important; }
+
+/* ---------- 15. Legales ---------- */
+html[data-theme] .content-section h2 { color: var(--dc-text) !important; }
+html[data-theme] .acceptance-section h3 { color: var(--dc-text) !important; }
+
+/* ---------- 16. Panel de administración ---------- */
+html[data-theme] #mainContent :is(.stat-card, .report-card, .settings-card, .category-card, .promotion-card, .inventory-card, .profile-card, .table-row, .orders-table, .invoices-table, .users-table, .chart-card, .activity-card) { background-color: var(--dc-surface) !important; color: var(--dc-text) !important; }
+html[data-theme] #mainContent :is(.stat-card, .report-card, .settings-card, .category-card, .promotion-card, .inventory-card, .product-card) { background-image: none !important; border: 1px solid var(--dc-border) !important; border-radius: 12px !important; box-shadow: none !important; }
+html[data-theme] #mainContent :is(.stat-card h3, .stat-title, .order-date, .order-items, .invoice-date, .product-category, .stock-info, .current-stock, .min-stock, .activity-time, .promotion-description, .dot-item, .email, .info-label, small) { color: var(--dc-text-muted) !important; }
+html[data-theme] #mainContent :is(.stat-card .value, .stat-value, .order-total, .invoice-total, .product-info h3, .category-header h3, .report-title, .settings-card h3, .activity-title, .stock-value, .lote-num, .info-value, .profile-info h2, .promotion-title) { color: var(--dc-text) !important; opacity: 1 !important; }
+html[data-theme] #mainContent :is(.info-item, .lote-row) { background: var(--dc-surface-2) !important; border: 1px solid var(--dc-border) !important; }
+html[data-theme] #mainContent :is(.profile-header, .table-header) { background: var(--dc-surface-2) !important; color: var(--dc-text) !important; }
+html[data-theme] #mainContent :is(.profile-info span.role) { background: var(--dc-surface-3) !important; color: var(--dc-text) !important; }
+html[data-theme] #mainContent .tab-link.active { background: var(--dc-primary) !important; color: #fff !important; }
+html[data-theme] #mainContent :is(.invoice-code) { color: var(--dc-text) !important; font-variant-numeric: tabular-nums; }
+html[data-theme] #mainContent :is(.status-pending, .factus-pending, .stock-low) { color: var(--dc-warning) !important; }
+html[data-theme] #mainContent :is(.status-completed, .status-active, .status-normal-stock) { color: var(--dc-success) !important; }
+html[data-theme] #mainContent .product-image .product-status { background: var(--dc-surface) !important; }
+html[data-theme="dark"] #sidebar img { mix-blend-mode: screen; }
+html[data-theme] #mainContent .stats-cards, html[data-theme] #mainContent .stats-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) !important; }
+
+/* ---------- 17. Ventanas emergentes ---------- */
+html[data-theme] .swal2-popup { background: var(--dc-surface) !important; color: var(--dc-text) !important; border: 1px solid var(--dc-border); border-radius: 14px !important; }
+html[data-theme] .swal2-popup :is(.swal2-title, .swal2-html-container) { color: var(--dc-text) !important; }
+html[data-theme] .swal2-popup .swal2-title { font-family: var(--dc-titulo) !important; }
+html[data-theme] .swal2-popup .swal2-confirm { background: var(--dc-primary) !important; color: #fff !important; border-radius: 8px !important; }
+html[data-theme] .swal2-popup :is(.swal2-cancel, .swal2-deny) { background: var(--dc-surface-2) !important; color: var(--dc-text) !important; border: 1px solid var(--dc-border) !important; border-radius: 8px !important; }
+html[data-theme] .swal2-popup .swal2-input { background: var(--dc-surface) !important; color: var(--dc-text) !important; border-color: var(--dc-border-strong) !important; }
+
+/* ---------- 18. Remates ---------- */
+/* Rojos puros (#f00) escritos a mano en las páginas */
+html[data-theme] :is([class*="bg-red-"], .search-box button, .btn-see-products, .btn-login-custom, .btn-register-custom, .btn-game, .btn-primary-ultra, .btn-experience-ultra, .btn-cta-primary, .hero-badge-modern, .skip-link, #changeForm .btn, .login-form-card button[type="submit"], .register-form-card button[type="submit"], .chatbot-toggle, .modal-btn) { background: var(--dc-primary) !important; color: #fff !important; box-shadow: none !important; }
+html[data-theme] :is([class*="bg-red-"], .btn-see-products, .btn-login-custom, .btn-game, .btn-primary-ultra, .btn-experience-ultra, #changeForm .btn, .login-form-card button[type="submit"], .register-form-card button[type="submit"]) { border-radius: 8px !important; text-transform: none !important; font-family: inherit !important; letter-spacing: 0 !important; font-weight: 600 !important; }
+html[data-theme] :is(.breadcrumb-detail a, .login-links a, .register-links a, .section-badge span, .cta-badge span, .final-subtitle, .team-member-role, .order-id, .invoice-id, .highlight-box strong, .contact-section em, .contact-section strong) { color: var(--dc-link) !important; }
+html[data-theme] :is(.login-form-card, .register-form-card) :is(h2, h3) span { color: inherit !important; }
+html[data-theme] .ubicanos-card a[href*="wa.me"], html[data-theme] .ubicanos-card a[href*="whatsapp"] { background: #0f7a3d !important; color: #fff !important; }
+html[data-theme] .text-red-600, html[data-theme] .text-red-700 { color: var(--dc-link) !important; }
+
+/* Quiénes somos: textos grises fijos y secciones oscuras */
+html[data-theme] main :is(.section-description, .experience-description, .feature-ultra span, .final-value span, .stat-label, .stat-label-ultra, .mv-content p, .mv-content strong, .mv-content li, .value-description, .advantage-content p, .innovation-content p, .timeline-content p) { color: var(--dc-text-muted) !important; }
+html[data-theme] :is(.innovation-section-pro, .team-section-pro, .advantages-section-pro) { background: var(--dc-bg-2) !important; }
+
+/* Catálogo: los dos botones completos y sin recortes */
+html[data-theme] .product-card .product-actions { display: grid !important; grid-template-columns: 1fr; gap: 8px !important; margin-top: 12px !important; }
+html[data-theme] .product-card .product-actions .btn { width: 100% !important; padding: 10px 12px !important; min-height: 42px; display: flex !important; align-items: center; justify-content: center; gap: 8px; font-size: 14px !important; text-align: center; border-radius: 8px !important; text-decoration: none; }
+html[data-theme] .product-card .btn-info { background: transparent !important; color: var(--dc-text) !important; border: 1px solid var(--dc-border-strong) !important; }
+html[data-theme] .product-card .product-info { padding: 16px !important; }
+html[data-theme] .product-card .product-price { margin: 6px 0 0 !important; }
+html[data-theme] .product-category-tag { text-transform: none !important; letter-spacing: 0 !important; font-size: 13px !important; color: var(--dc-text-muted) !important; }
+html[data-theme] .product-card .product-image { background: #fff !important; }
+html[data-theme] .favorite-btn { background: var(--dc-surface) !important; color: var(--dc-text) !important; border: 1px solid var(--dc-border) !important; }
+html[data-theme] .search-box { display: flex; }
+html[data-theme] .search-box input { min-width: 0; }
+
+/* Ofertas */
+html[data-theme] .promociones-page-content > section:first-of-type, html[data-theme] .promociones-page-content > section:first-of-type::before { background: var(--dc-surface) !important; border-color: var(--dc-border) !important; }
+html[data-theme] .promociones-page-content > section:first-of-type { min-height: 0 !important; height: auto !important; padding: 56px 24px !important; border-bottom: 1px solid var(--dc-border) !important; }
+html[data-theme] .promociones-page-content > section:first-of-type :is(h1, p, span) { color: var(--dc-text) !important; }
+
+/* Perfil */
+html[data-theme] .page-wrap > .card { background: var(--dc-surface) !important; border: 1px solid var(--dc-border) !important; border-radius: 12px !important; box-shadow: none !important; }
+html[data-theme] .page-wrap > .card .content.active { background: transparent !important; border: 0 !important; }
+html[data-theme] .tabs button { text-transform: none !important; letter-spacing: 0 !important; }
+html[data-theme] .tabs button.active { color: var(--dc-link) !important; border-color: var(--dc-link) !important; }
+
+/* Estados de pedido */
+html[data-theme] .card-header > span > span { background: var(--dc-surface-2) !important; color: var(--dc-text) !important; border: 1px solid var(--dc-border-strong) !important; }
+
+/* Acceso: aire entre campos y etiquetas */
+html[data-theme] :is(#loginForm, #registroForm) :is(.input-group, .form-group, .mb-3) { margin-bottom: 16px !important; }
+html[data-theme] :is(#loginForm, #registroForm) label { margin-bottom: 6px !important; display: block; }
+html[data-theme] :is(.input-group-text) { background: var(--dc-surface-2) !important; color: var(--dc-text-muted) !important; border: 1px solid var(--dc-border-strong) !important; }
+html[data-theme] :is(#loginForm, #registroForm) input { background: var(--dc-surface) !important; color: var(--dc-text) !important; border: 1px solid var(--dc-border-strong) !important; box-shadow: none !important; }
+html[data-theme="dark"] :is(.login-container-wrapper, .register-container-wrapper) img { mix-blend-mode: screen; }
+html[data-theme] :is(.login-container-wrapper, .register-container-wrapper) img { box-shadow: none !important; border: 0 !important; background: transparent !important; }
+html[data-theme] .login-header .bi, html[data-theme] .login-header { background-image: none !important; }
+
+/* Panel: botones oscuros sueltos y márgenes */
+html[data-theme] #mainContent :is(.btn-update, .update-btn, .btn-actualizar) { background: var(--dc-surface-2) !important; color: var(--dc-text) !important; border: 1px solid var(--dc-border-strong) !important; }
+html[data-theme] #mainContent .stock-progress, html[data-theme] #mainContent .stock-bar { background: var(--dc-surface-3) !important; }
+html[data-theme] .stat-title, html[data-theme] .stat-card h3 { text-transform: none !important; letter-spacing: 0 !important; font-size: 14px !important; }
+
+/* Chat y ayuda sin encimarse */
+html[data-theme] .chatbot-toggle { box-shadow: var(--dc-shadow) !important; animation: none !important; }
+html[data-theme] .chatbot-toggle::before, html[data-theme] .chatbot-toggle::after { display: none !important; }
+html[data-theme] .modal-button { background: var(--dc-primary) !important; border-radius: 8px !important; text-transform: none !important; }
+html[data-theme] #welcomeModal .modal { background: var(--dc-surface) !important; border: 1px solid var(--dc-border); }
+html[data-theme] #welcomeModal .modal-content { border: 0 !important; box-shadow: none !important; background: transparent !important; padding: 0 !important; }
+html[data-theme] #welcomeModal h2 span { color: var(--dc-link) !important; font-style: normal !important; }
+html[data-theme] .swal2-popup.swal2-toast { border-left: 5px solid var(--dc-primary); box-shadow: var(--dc-shadow-lg) !important; }
+html body .swal2-container:has(> .swal2-toast) { background: transparent !important; z-index: 2147483001 !important; top: 74px !important; }
+html[data-theme] .promo-grid { justify-content: center; }
+html[data-theme] :is(.hero-title, .promociones-page-content h1) { text-shadow: none !important; }
+html[data-theme] { background: var(--dc-bg) !important; }
+html[data-theme="dark"] .nav-link.active, html[data-theme="dark"] .nav-link.active :is(span, i) { color: #ffb3b7 !important; }
+html[data-theme] :is(.user-avatar, #userAvatar) { background-color: var(--dc-primary) !important; }
+html[data-theme] .user-avatar:not(.has-photo) { background-image: none !important; }
+html[data-theme] .innovation-section-pro .section-description { color: var(--dc-text-muted) !important; -webkit-text-fill-color: currentColor !important; }
+html[data-theme] :is(.container footer, .site-footer) p { color: var(--dc-text-muted) !important; }
+html[data-theme] .link-back { color: var(--dc-link) !important; }
+html[data-theme] :is(.register-header, .login-header, header.page-header) { background: var(--dc-surface) !important; color: var(--dc-text) !important; border-bottom: 1px solid var(--dc-border) !important; }
+html[data-theme] .register-header :is(h1, p, i) { color: var(--dc-text) !important; }
+html[data-theme] :is(.login-logo, .login-image, .register-logo, .logo-container, .login-logo-container) { background: transparent !important; box-shadow: none !important; }
+html[data-theme] :is(.login-form-card, .register-form-card) .input-group { border-color: var(--dc-border-strong) !important; box-shadow: none !important; }
+html[data-theme] #mainContent > :is(.dashboard-header, .promotions-section, .content, section) { box-sizing: border-box; }
+@media (max-width: 768px) {
+    /* Etiquetas del detalle en dos filas, sin encimarse */
+    html[data-theme] .detail-image-wrapper .badges { max-width: 45%; flex-wrap: wrap; }
+    /* Filtros plegables: los productos se ven primero */
+    html[data-theme] aside.sidebar.dc-plegable:not(.dc-abierto) .sidebar-scroll { display: none !important; }
+    .dc-filtros-btn { display: flex; width: 100%; justify-content: center; align-items: center; gap: 8px; margin-top: 12px; padding: 11px; border-radius: 8px; border: 1px solid var(--dc-border-strong); background: transparent; color: var(--dc-text); font: 600 15px/1.2 inherit; }
+}
+@media (min-width: 769px) { .dc-filtros-btn { display: none; } }
+html[data-theme="dark"] :is(.logo-section, .login-container) img, html[data-theme="dark"] img[src*="LOGO-DISTRICARNES"] { border-radius: 12px; }

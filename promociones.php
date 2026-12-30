@@ -3,15 +3,7 @@ require_once __DIR__ . '/config/bootstrap.php';
 
 require_once __DIR__ . '/backend/php/core/conexion.php';
 
-function getActiveOffers($db) {
-    try {
-        $sql = "SELECT * FROM ofertas WHERE estado = 'active' ORDER BY created_at DESC";
-        $stmt = $db->query($sql);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    } catch (PDOException $e) {
-        return [];
-    }
-}
+require_once __DIR__ . '/backend/php/core/pedido.php';
 
 $ROOT_DIR = __DIR__;
 function base_prefix_root_promos(): string {
@@ -63,7 +55,7 @@ function promo_image_src(array $row, string $rootDir): string {
     return apply_base_prefix_promos($fallback);
 }
 
-$ofertas = getActiveOffers($conexion);
+try { $ofertas = dc_ofertas_vigentes($conexion); } catch (Throwable $e) { error_log('promociones.php: ' . $e->getMessage()); $ofertas = []; }
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -72,22 +64,22 @@ $ofertas = getActiveOffers($conexion);
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>DISTRICARNES - Promociones</title>
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/nav_pills.css" />
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/nav_pills.css?v=20261229" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet" />
     <link rel="shortcut icon" href="<?php echo $basePath; ?>/assets/icon/image-removebg-preview sin fondo (1).ico" type="image/x-icon">
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/header_en_general.css" />
-    <!-- <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/promociones.css" />  Comentado para usar los nuevos estilos -->
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/base.css" />
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/chatbot.css" />
-    <!-- <link rel="stylesheet" href="<?php echo $basePath; ?>/css/ofertas.css"> Comentado para evitar conflictos -->
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/header_en_general.css?v=20261229" />
+    <!-- <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/promociones.css?v=20261229" />  Comentado para usar los nuevos estilos -->
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/base.css?v=20261229" />
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/chatbot.css?v=20261229" />
+    <!-- <link rel="stylesheet" href="<?php echo $basePath; ?>/css/ofertas.css?v=20261229"> Comentado para evitar conflictos -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <!-- SweetAlert2 CDN -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/responsive.css" />
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/tailwind.css" />
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/theme.css" />
-    <script src="<?php echo $basePath; ?>/static/js/theme.js"></script>
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/responsive.css?v=20261229" />
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/tailwind.css?v=20261229" />
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/theme.css?v=20261229" />
+    <script src="<?php echo $basePath; ?>/static/js/theme.js?v=20261229"></script>
 
 
     <!-- Nuevos Estilos Integrados -->
@@ -575,6 +567,7 @@ $ofertas = getActiveOffers($conexion);
             }
         }
     </style>
+    <link rel="stylesheet" href="./static/css/ajustes.css?v=20261229">
 </head>
 
 <body class=" bg-black text-white ">
@@ -602,90 +595,45 @@ include __DIR__ . '/includes/header.php';
 
             <div class="promo-grid">
                 <?php if (count($ofertas) > 0): ?>
-                    <?php foreach ($ofertas as $oferta): ?>
+                    <?php foreach ($ofertas as $of):
+                        $prod = $of['producto'];
+                        $img = promo_image_src(trim((string)$of['oferta']['imagen']) !== '' ? $of['oferta'] : ['imagen' => $prod['imagen_producto']], $ROOT_DIR);
+                        $antes = (float)$prod['precio_venta'];
+                        $dinero = fn($n) => '$' . number_format($n, 0, ',', '.');
+                    ?>
                         <div class="promo-card">
                             <div class="promo-img">
-                                <img src="<?php echo htmlspecialchars(promo_image_src($oferta, $ROOT_DIR)); ?>" alt="<?php echo htmlspecialchars($oferta['nombre']); ?>">
-                                <?php 
-                                    $tag = '';
-                                    $precio_actual = 0;
-                                    $precio_antes_mostrar = '';
-                                    $precio_actual_mostrar = '';
-                                    
-                                    // Lógica básica de precios
-                                    if ($oferta['tipo'] === 'percentage') {
-                                        $tag = '-' . intval($oferta['valor_descuento']) . '%';
-                                        // Simular precio base si no hay producto real (para demo visual)
-                                        $precio_base_ficticio = 25000; 
-                                        $descuento = ($precio_base_ficticio * $oferta['valor_descuento']) / 100;
-                                        $precio_actual = $precio_base_ficticio - $descuento;
-                                        
-                                        $precio_antes_mostrar = '$' . number_format($precio_base_ficticio, 0, ',', '.');
-                                        $precio_actual_mostrar = '$' . number_format($precio_actual, 0, ',', '.');
-                                        
-                                    } elseif ($oferta['tipo'] === 'bogo') {
-                                        $tag = '2x1';
-                                        $precio_actual = $oferta['valor_descuento'] > 0 ? $oferta['valor_descuento'] : 15000; // Fallback
-                                        $precio_antes_mostrar = ''; // No aplica "antes" en 2x1 usualmente, o es el precio de 2
-                                        $precio_actual_mostrar = '$' . number_format($precio_actual, 0, ',', '.') . ' (Lleva 2)';
-                                        
-                                    } elseif ($oferta['tipo'] === 'fixed') {
-                                        $tag = 'OFERTA';
-                                        $precio_actual = $oferta['valor_descuento'];
-                                        // Simular un precio "antes" mayor
-                                        $precio_antes_mostrar = '$' . number_format($precio_actual * 1.2, 0, ',', '.');
-                                        $precio_actual_mostrar = '$' . number_format($precio_actual, 0, ',', '.');
-                                    }
-                                ?>
-                                <span class="promo-tag"><?php echo $tag; ?></span>
-                                <span class="stock-badge">En stock</span>
+                                <img src="<?php echo htmlspecialchars($img); ?>" alt="<?php echo htmlspecialchars($prod['nombre']); ?>" loading="lazy">
+                                <span class="promo-tag"><?php echo htmlspecialchars($of['etiqueta']); ?></span>
                             </div>
-                            
-                            <div class="promo-info">
-                                <h3 class="promo-title"><?php echo htmlspecialchars($oferta['nombre']); ?></h3>
-                                <div class="product-rating">
-                                    <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
-                                    <span class="rating-number">(5.0)</span>
-                                </div>
-                                <p class="promo-desc"><?php echo htmlspecialchars($oferta['descripcion'] ?? 'Corte seleccionado de alta calidad.'); ?></p>
-                                
-                                <div class="product-meta">
-                                    <span class="weight"><i class="fas fa-weight-hanging"></i> Peso aprox: 500g - 1kg</span>
-                                    <span class="origin"><i class="fas fa-map-marker-alt"></i> Origen: Nacional</span>
-                                </div>
-                                
+                            <div class="promo-content">
+                                <h3 class="promo-title"><?php echo htmlspecialchars($prod['nombre']); ?></h3>
+                                <p class="promo-desc"><?php echo $of['entrega'] > 1 ? 'Lleva dos y paga uno.' : 'Precio por kilo con el descuento aplicado.'; ?></p>
                                 <div class="promo-price">
-                                    <?php if($precio_antes_mostrar && $oferta['tipo'] !== 'bogo'): ?>
-                                        <span class="old-price"><?php echo $precio_antes_mostrar; ?></span>
+                                    <?php if ($of['precio'] < $antes): ?>
+                                        <span class="old-price"><?php echo $dinero($antes); ?></span>
                                     <?php endif; ?>
-                                    <span class="new-price"><?php echo $precio_actual_mostrar; ?></span>
+                                    <span class="new-price"><?php echo $dinero($of['precio']); ?></span>
                                 </div>
-                                
                                 <div class="quantity-selector">
-                                    <button class="qty-btn minus" onclick="updateQty(this, -1)">-</button>
-                                    <input type="number" class="quantity-input" value="1" min="1" max="10" readonly>
-                                    <button class="qty-btn plus" onclick="updateQty(this, 1)">+</button>
+                                    <button type="button" class="qty-btn minus" onclick="updateQty(this, -1)" aria-label="Menos">-</button>
+                                    <input type="number" class="quantity-input" value="1" min="1" max="10" readonly aria-label="Cantidad">
+                                    <button type="button" class="qty-btn plus" onclick="updateQty(this, 1)" aria-label="Más">+</button>
                                 </div>
-                                
-                                <!-- Botón Añadir al Carrito -->
-                                <!-- Usamos las clases que cart_utils.js reconoce automáticamente: add-to-cart-btn -->
-                                <!-- Pasamos los datos necesarios vía data attributes -->
-                                <button class="promo-btn add-to-cart-btn" 
-                                        data-id="promo-<?php echo $oferta['id']; ?>"
-                                        data-title="<?php echo htmlspecialchars($oferta['nombre']); ?>"
-                                        data-price="<?php echo $precio_actual; ?>"
-                                        data-image="<?php echo htmlspecialchars(promo_image_src($oferta, $ROOT_DIR)); ?>"
-                                        data-qty="1">
-                                    <i class="fas fa-shopping-cart"></i> Añadir al Carrito
+                                <button type="button" class="promo-btn add-to-cart-btn"
+                                        data-id="<?php echo htmlspecialchars($of['clave']); ?>"
+                                        data-title="<?php echo htmlspecialchars($prod['nombre'] . ' (' . $of['etiqueta'] . ')'); ?>"
+                                        data-price="<?php echo $of['precio']; ?>"
+                                        data-image="<?php echo htmlspecialchars($img); ?>">
+                                    <i class="fas fa-shopping-cart"></i> Agregar al carrito
                                 </button>
-                                
-                                <a href="./productos.php" class="view-details">Ver detalles del producto →</a>
+                                <a href="./detalle_producto.php?id=<?php echo (int)$prod['id_producto']; ?>" class="view-details">Ver el producto</a>
                             </div>
                         </div>
                     <?php endforeach; ?>
                 <?php else: ?>
                     <div class="col-span-full text-center">
-                        <p class="text-xl">No hay promociones activas en este momento.</p>
+                        <p class="text-xl">Hoy no hay ofertas publicadas. Mira los cortes disponibles en <a href="./productos.php">Productos</a>.</p>
                     </div>
                 <?php endif; ?>
             </div>
@@ -711,43 +659,6 @@ include __DIR__ . '/includes/header.php';
             }
         </script>
 
-        <section class="ofertas-especiales">
-            <h2 class="section-title-promo">Ofertas Especiales</h2>
-
-            <div class="oferta-container">
-                <div class="oferta-item">
-                    <div class="oferta-icon">🥩</div>
-                    <h3>Combo Asado</h3>
-                    <p>Vacío + Chorizo + Costillar</p>
-                    <p style="color: #ff0000; font-size: 1.5rem; font-weight: bold;">$29.990</p>
-                    <p style="color: #999; text-decoration: line-through;">$39.990</p>
-                </div>
-
-                <div class="oferta-item">
-                    <div class="oferta-icon">🍖</div>
-                    <h3>Pack Familiar</h3>
-                    <p>Pollo Entero + Carne Molida</p>
-                    <p style="color: #ff0000; font-size: 1.5rem; font-weight: bold;">$12.990</p>
-                    <p style="color: #999; text-decoration: line-through;">$16.980</p>
-                </div>
-
-                <div class="oferta-item">
-                    <div class="oferta-icon">🥓</div>
-                    <h3>Promo Fin de Semana</h3>
-                    <p>Lomo Fino + Entraña</p>
-                    <p style="color: #ff0000; font-size: 1.5rem; font-weight: bold;">$24.990</p>
-                    <p style="color: #999; text-decoration: line-through;">$32.980</p>
-                </div>
-
-                <div class="oferta-item">
-                    <div class="oferta-icon">🔥</div>
-                    <h3>Combo Parrillero</h3>
-                    <p>Todos los cortes para 6 personas</p>
-                    <p style="color: #ff0000; font-size: 1.5rem; font-weight: bold;">$49.990</p>
-                    <p style="color: #999; text-decoration: line-through;">$65.990</p>
-                </div>
-            </div>
-        </section>
 
         <section class="cta-section">
             <div class="cta-content">
@@ -760,64 +671,7 @@ include __DIR__ . '/includes/header.php';
 
 
     <!--Footer Original-->
-    <footer class="footer">
-        <div class="footer-container">
-
-            <!-- Columna 1: Información de Contacto -->
-            <div class="footer-column">
-                <h4>INFORMACIÓN DE CONTACTO</h4>
-                <p><i class="fas fa-map-marker-alt"></i> Dirección: OLAYA HERRERA</p>
-                <p><i class="fas fa-phone"></i> Teléfono: 301 5210177</p>
-                <p><i class="fas fa-envelope"></i> Email: districarneshermanosnavarro@gmail.com</p>
-                <div class="social-icons">
-                    <a href="#"><i class="fab fa-facebook-f"></i></a>
-                    <a href="#"><i class="fab fa-twitter"></i></a>
-                    <a href="#"><i class="fab fa-instagram"></i></a>
-                    <a href="#"><i class="fab fa-linkedin-in"></i></a>
-                    <a href="#"><i class="fab fa-youtube"></i></a>
-                </div>
-            </div>
-
-            <!-- Columna 2: Información -->
-            <div class="footer-column">
-                <h4>INFORMACIÓN</h4>
-                <ul>
-                    <li><i class="fas fa-info-circle"></i> Información Delivery</li>
-                    <li><i class="fas fa-shield-alt"></i> Políticas de Privacidad</li>
-                    <li><i class="fas fa-file-contract"></i> Términos y condiciones</li>
-                    <li><i class="fas fa-headset"></i> Contáctanos</li>
-                </ul>
-            </div>
-
-            <!-- Columna 3: Mi Cuenta -->
-            <div class="footer-column">
-                <h4>MI CUENTA</h4>
-                <ul>
-                    <li><i class="fas fa-user"></i> Mi cuenta</li>
-                    <li><i class="fas fa-history"></i> Historial de ordenes</li>
-                    <li><i class="fas fa-heart"></i> Lista de deseos</li>
-                    <li><i class="fas fa-newspaper"></i> Boletín</li>
-                    <li><i class="fas fa-undo"></i> Reembolsos</li>
-                </ul>
-            </div>
-
-            <!-- Columna 4: Boletín Informativo -->
-            <div class="footer-column">
-                <h4>BOLETÍN INFORMATIVO</h4>
-                <p>Suscríbete a nuestros boletines ahora y mantente al día con nuevas colecciones y ofertas exclusivas.</p>
-                <form class="newsletter-form">
-                    <input type="email" placeholder="Ingresa el correo aquí..." required />
-                    <button type="submit" style="background-color: #ff0000;">SUSCRÍBETE</button> </form>
-            </div>
-
-        </div>
-
-        <!-- Pie inferior -->
-        <center>
-            <h4>&copy; 2026 DISTRICARNES HERMANOS NAVARRO. Todos los derechos reservados.</h4>
-        </center>
-
-    </footer>
+    <?php include __DIR__ . '/includes/footer.php'; ?>
 
     <!-- CHAT BOT -->
     <div class="chatbot-toggle" onclick="toggleChatbot()" title="Abrir chat DISTRICARNES" aria-label="Abrir chat DISTRICARNES">
@@ -886,13 +740,13 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <!-- Script de autenticación global -->
-    <script src="./static/js/header_actions.js"></script>
+    <script src="./static/js/header_actions.js?v=20261229"></script>
     <script src="./static/js/auth_modal.js?v=<?= filemtime(__DIR__ . '/static/js/auth_modal.js') ?>"></script>
-    <script src="./js/auth.js"></script>
-    <script src="./static/js/cart_badge.js"></script>
-    <script src="./static/js/history_favorites.js"></script>
-    <script src="./static/js/index.js"></script>
-    <script src="./static/js/chatbot.js"></script>
+    <script src="./js/auth.js?v=20261229"></script>
+    <script src="./static/js/cart_badge.js?v=20261229"></script>
+    <script src="./static/js/history_favorites.js?v=20261229"></script>
+    <script src="./static/js/index.js?v=20261229"></script>
+    <script src="./static/js/chatbot.js?v=20261229"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             if (window.AuthSystem && typeof AuthSystem.checkUserSession === 'function') {
@@ -921,16 +775,16 @@ include __DIR__ . '/includes/header.php';
             });
         });
     </script>
-    <script src="./static/js/cart_utils.js"></script>
-    <script src="./static/js/loader.js" defer></script>
-    <script src="./static/js/session_guard.js" defer></script>
-    <script src="./static/js/network_guard.js" defer>
+    <script src="./static/js/cart_utils.js?v=20261229"></script>
+    <script src="./static/js/loader.js?v=20261229" defer></script>
+    <script src="./static/js/session_guard.js?v=20261229" defer></script>
+    <script src="./static/js/network_guard.js?v=20261229" defer>
     </script>
     <!-- Global Auth Utilities -->
-    <script src="./static/js/auth_utils.js" defer></script>
+    <script src="./static/js/auth_utils.js?v=20261229" defer></script>
 
     <!-- NOTA: Ya no necesitamos promociones.js para cargar las ofertas porque las cargamos con PHP -->
-    <!-- <script src="./static/js/promociones.js" defer></script> -->
+    <!-- <script src="./static/js/promociones.js?v=20261229" defer></script> -->
     <!-- Java script para las animaciones del carrusel de las imagenes -->
     <script>
       (function(){

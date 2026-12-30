@@ -20,10 +20,11 @@ define('FACTUS_INVOICE_CREATE_PATH', getenv('FACTUS_INVOICE_CREATE_PATH') ?: '/v
 
 // Datos de la empresa emisora (deben coincidir con la configuración de tu cuenta Factus)
 define('FACTUS_COMPANY_NAME', 'DistriCarnes Hermanos Navarro');
-define('FACTUS_COMPANY_NIT', '900000000-0');
+// NIT temporal, marcado como tal en la factura. El real se pone en la variable COMPANY_NIT.
+define('FACTUS_COMPANY_NIT', getenv('COMPANY_NIT') ?: '000.000.000-0 (temporal)');
 define('FACTUS_COMPANY_EMAIL', 'districarneshermanosnavarro@gmail.com');
 define('FACTUS_COMPANY_PHONE', '+57 301 521 0177');
-define('FACTUS_COMPANY_ADDRESS', 'OLAYA HERRERA, Cartagena de Indias');
+define('FACTUS_COMPANY_ADDRESS', 'Olaya Herrera #34-71A-60, Cartagena de Indias');
 
 // Moneda por defecto
 define('FACTUS_CURRENCY_DEFAULT', 'COP');

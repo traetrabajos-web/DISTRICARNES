@@ -77,10 +77,12 @@
     menu.querySelector('[data-theme-option="light"]').addEventListener('click', function () {
       apply('light');
       closeMenus();
+      if (document.querySelector('#mainContent canvas')) location.reload();
     });
     menu.querySelector('[data-theme-option="dark"]').addEventListener('click', function () {
       apply('dark');
       closeMenus();
+      if (document.querySelector('#mainContent canvas')) location.reload();
     });
     wrap.appendChild(menu);
     return menu;

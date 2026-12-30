@@ -8,20 +8,21 @@ require_once __DIR__ . '/config/bootstrap.php';
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>DISTRICARNES - Hermanos Navarro</title>
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/nav_pills.css" />
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/nav_pills.css?v=20261229" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet" />
     <link rel="shortcut icon" href="<?php echo $basePath; ?>/assets/icon/image-removebg-preview sin fondo (1).ico" type="image/x-icon">
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/header_en_general.css" />
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/inicio_districarnes.css" />
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/chatbot.css" />
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/base.css" />
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/header_en_general.css?v=20261229" />
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/inicio_districarnes.css?v=20261229" />
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/chatbot.css?v=20261229" />
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/base.css?v=20261229" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/responsive.css" />
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/tailwind.css" />
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/theme.css" />
-    <script src="<?php echo $basePath; ?>/static/js/theme.js"></script>
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/responsive.css?v=20261229" />
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/tailwind.css?v=20261229" />
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/theme.css?v=20261229" />
+    <script src="<?php echo $basePath; ?>/static/js/theme.js?v=20261229"></script>
     <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.1/lib/anime.min.js"></script>
+    <link rel="stylesheet" href="./static/css/ajustes.css?v=20261229">
 </head>
 
 <body class="">
@@ -109,8 +110,6 @@ include __DIR__ . '/includes/header.php';
     <!-- Modal (se mostrará automáticamente) -->
     <div id="welcomeModal" class="modal-overlay">
         <div class="modal">
-            <div class="modal-bg-shape"></div>
-            <div class="modal-bg-shape2"></div>
 
             <!-- Contenedor principal horizontal -->
             <div class="modal-body">
@@ -127,13 +126,13 @@ include __DIR__ . '/includes/header.php';
                         <p>Descubre nuestra selección de cortes premium, frescos y de calidad garantizada. ¡Te esperamos
                             con los mejores precios y atención personalizada!</p>
                     </div>
-                    <button class="modal-button" onclick="closeModal()">Explorar Productos</button>
+                    <button class="modal-button" onclick="window.location.href='productos.php'">Ver productos</button>
                 </div>
 
                 <div class="modal-image">
                     <img src="./static/images/carnicero_navarro.png" alt="Carnicería Districarnes">
                 </div>
-                <button class="modal-close" onclick="closeModal()">×</button>
+                <button class="modal-close" onclick="closeModal()" aria-label="Cerrar">×</button>
             </div>
         </div>
     </div>
@@ -146,7 +145,10 @@ include __DIR__ . '/includes/header.php';
 
         // Mostrar el modal al cargar la página
         window.onload = function() {
-            document.getElementById('welcomeModal').style.display = 'flex';
+            // La bienvenida se muestra una sola vez por visita
+            var vista = false;
+            try { vista = sessionStorage.getItem('dc_bienvenida') === '1'; sessionStorage.setItem('dc_bienvenida', '1'); } catch (e) {}
+            if (vista) closeModal(); else document.getElementById('welcomeModal').style.display = 'flex';
             checkUserSession(); // Verificar sesión del usuario
         };
 
@@ -221,7 +223,7 @@ include __DIR__ . '/includes/header.php';
                     // Fallback: si no hay foto en sesión, consultar al backend y aplicar
                     if (!photo && displayEmail) {
                         try {
-                            fetch('./backend/php/auth/get_user_by_email.php?email=' + encodeURIComponent(displayEmail))
+                            fetch('/backend/php/auth/get_user_by_email.php?email=' + encodeURIComponent(displayEmail))
                                 .then(function(r) {
                                     return r.ok ? r.json() : Promise.reject();
                                 })
@@ -289,10 +291,12 @@ include __DIR__ . '/includes/header.php';
     <section class="hero1section" id="main-content">
         <!-- FONDO VIDEO DE CARNICERÍA (limitado al hero) -->
         <div id="anime-bg">
+            <?php $heroVideo = '/assets/icon/video de fondo para carniceria-modo claro y oscuro.mp4'; if (is_file(__DIR__ . $heroVideo)): ?>
             <video id="hero-video" autoplay muted loop playsinline preload="auto"
-                src="<?php echo $basePath; ?>/assets/icon/video de fondo para carniceria-modo claro y oscuro.mp4">
+                src="<?php echo $basePath . $heroVideo; ?>">
                 Tu navegador no soporta video HTML5.
             </video>
+            <?php endif; ?>
             <div class="hero-overlay"></div>
         </div>
         <section id="hero1section"
@@ -710,7 +714,7 @@ include __DIR__ . '/includes/header.php';
                     <button onclick="window.location.href='contacto.php'" style="background-color: red;"
                         class="bg-red-700 hover:bg-red-800 transition flex items-center space-x-2 text-white font-semibold px-4 py-2 rounded w-max ">
                         <i class="fas fa-phone-alt "></i>
-                        <span>Llámanos al +57</span>
+                        <span>Llamar ahora</span>
                     </button>
                 </div>
 
@@ -783,7 +787,7 @@ include __DIR__ . '/includes/header.php';
                     <div style="opacity:.9;">📍</div>
                     <div>Olaya Herrera #34-71A-60, Cartagena de Indias, Colombia</div>
                     <div style="opacity:.9;">⏰</div>
-                    <div>Lunes a Sábado 8:00–20:00 · Domingo 9:00–17:00</div>
+                    <div><?php require_once __DIR__ . '/config/negocio.php'; echo DC_HORARIO; ?></div>
                     <div style="opacity:.9;">☎️</div>
                     <div><a href="tel:+573015210177" style="color:#fff; text-decoration:none;">301 521 0177</a></div>
                 </div>
@@ -976,7 +980,7 @@ include __DIR__ . '/includes/header.php';
             <h1 class="text-white font-extrabold text-lg mb-4 " style="font-size: 2rem; color: red; ">
                 CONTÁCTENOS</h1>
 
-            <p>En <strong>Carnicería La Noble Carne</strong>, nos apasiona ofrecer cortes de carne frescos, selectos y
+            <p>En <strong>DistriCarnes Hermanos Navarro</strong>, nos apasiona ofrecer cortes de carne frescos, selectos y
                 de máxima calidad. Desde hace más de 15 años, servimos a familias y chefs con productos que cumplen con
                 los más altos estándares de sabor,
                 origen y ética animal.</p>
@@ -989,8 +993,8 @@ include __DIR__ . '/includes/header.php';
             <a href="./contacto.php" class="learn-more">APRENDE MÁS</a>
 
             <div class="footer-info">
-                <p><strong>Horario:</strong> Lunes a Sábado 8:00 AM - 8:00 PM | Domingos 9:00 AM - 5:00 PM</p>
-                <p><strong>Ubicación:</strong> Av. Principal #123, Barrio del Sabor, Ciudad Gastronómica</p>
+                <p><strong>Horario:</strong> <?php require_once __DIR__ . '/config/negocio.php'; echo DC_HORARIO; ?></p>
+                <p><strong>Ubicación:</strong> Olaya Herrera #34-71A-60, Cartagena de Indias</p>
                 <p><strong>Teléfono:</strong> 301 5210177</p>
                 <p><em>Imágenes de Freepik</em></p>
             </div>
@@ -1027,66 +1031,7 @@ include __DIR__ . '/includes/header.php';
 
 
     <!-- Footer -->
-    <footer class="footer">
-        <div class="footer-container">
-
-            <!-- Columna 1: Información de Contacto -->
-            <div class="footer-column">
-                <h4>INFORMACIÓN DE CONTACTO</h4>
-                <p><i class="fas fa-map-marker-alt"></i> Dirección: OLAYA HERRERA</p>
-                <p><i class="fas fa-phone"></i> Teléfono: 301 5210177</p>
-                <p><i class="fas fa-envelope"></i> Email: districarneshermanosnavarro@gmail.com</p>
-                <div class="social-icons">
-                    <a href="#"><i class="fab fa-facebook-f"></i></a>
-                    <a href="#"><i class="fab fa-twitter"></i></a>
-                    <a href="#"><i class="fab fa-instagram"></i></a>
-                    <a href="#"><i class="fab fa-linkedin-in"></i></a>
-                    <a href="#"><i class="fab fa-youtube"></i></a>
-                </div>
-            </div>
-
-            <!-- Columna 2: Información -->
-            <div class="footer-column">
-                <h4>INFORMACIÓN</h4>
-                <ul>
-                    <li><i class="fas fa-info-circle"></i> Información Delivery</li>
-                    <li><i class="fas fa-shield-alt"></i> Políticas de Privacidad</li>
-                    <li><i class="fas fa-file-contract"></i> Términos y condiciones</li>
-                    <li><i class="fas fa-headset"></i> Contáctanos</li>
-                </ul>
-            </div>
-
-            <!-- Columna 3: Mi Cuenta -->
-            <div class="footer-column">
-                <h4>MI CUENTA</h4>
-                <ul>
-                    <li><i class="fas fa-user"></i> Mi cuenta</li>
-                    <li><i class="fas fa-history"></i> Historial de ordenes</li>
-                    <li><i class="fas fa-heart"></i> Lista de deseos</li>
-                    <li><i class="fas fa-newspaper"></i> Boletín</li>
-                    <li><i class="fas fa-undo"></i> Reembolsos</li>
-                </ul>
-            </div>
-
-            <!-- Columna 4: Boletín Informativo -->
-            <div class="footer-column">
-                <h4>BOLETÍN INFORMATIVO</h4>
-                <p>Suscríbete a nuestros boletines ahora y mantente al día con nuevas colecciones y ofertas exclusivas.
-                </p>
-                <form class="newsletter-form">
-                    <input type="email" placeholder="Ingresa el correo aquí..." required />
-                    <button type="submit">SUSCRÍBETE</button>
-                </form>
-            </div>
-
-        </div>
-
-        <!-- Pie inferior -->
-        <center>
-            <h4>&copy; 2026 DISTRICARNES HERMANOS NAVARRO. Todos los derechos reservados.</h4>
-        </center>
-
-    </footer>
+    <?php include __DIR__ . '/includes/footer.php'; ?>
     <!-- CHAT BOT -->
     <div class="chatbot-toggle" onclick="toggleChatbot()" title="Abrir chat DISTRICARNES" tabindex="0"
         aria-label="Abrir chat DISTRICARNES">
@@ -1210,11 +1155,11 @@ include __DIR__ . '/includes/header.php';
             baseUrl: <?php echo json_encode(BASE_URL, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?>
         };
     </script>
-    <script src="./static/js/header_actions.js"></script>
+    <script src="./static/js/header_actions.js?v=20261229"></script>
     <script src="./static/js/auth_modal.js?v=<?= filemtime(__DIR__ . '/static/js/auth_modal.js') ?>"></script>
-    <script src="./static/js/index.js"></script>
-    <script src="./static/js/google-maps.js"></script>
-    <script src="./static/js/chatbot.js"></script>
+    <script src="./static/js/index.js?v=20261229"></script>
+    <script src="./static/js/google-maps.js?v=20261229"></script>
+    <script src="./static/js/chatbot.js?v=20261229"></script>
     <script>
         (function() {
             const elSub = document.getElementById('typedSub');
@@ -1256,13 +1201,13 @@ include __DIR__ . '/includes/header.php';
             step();
         })();
     </script>
-    <script src="./js/auth.js"></script>
-    <script src="./static/js/cart_badge.js"></script>
-    <script src="./static/js/history_favorites.js"></script>
-    <script src="./static/js/loader.js" defer></script>
-    <script src="./static/js/session_guard.js" defer></script>
-    <script src="./static/js/network_guard.js" defer></script>
-    <script src="./static/js/onboarding.js" defer></script>
+    <script src="./js/auth.js?v=20261229"></script>
+    <script src="./static/js/cart_badge.js?v=20261229"></script>
+    <script src="./static/js/history_favorites.js?v=20261229"></script>
+    <script src="./static/js/loader.js?v=20261229" defer></script>
+    <script src="./static/js/session_guard.js?v=20261229" defer></script>
+    <script src="./static/js/network_guard.js?v=20261229" defer></script>
+    <script src="./static/js/onboarding.js?v=20261229" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             var toggle = document.querySelector('.chatbot-toggle');
@@ -1288,7 +1233,6 @@ include __DIR__ . '/includes/header.php';
             });
         });
     </script>
-    <script src="<?php echo $basePath; ?>/static/js/public_tour.js"></script>
 </body>
 
 </html>

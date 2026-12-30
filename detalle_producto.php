@@ -281,18 +281,18 @@ if (count($relatedProducts) < 4) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo htmlspecialchars($producto['nombre']); ?> - Detalles</title>
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/nav_pills.css" />
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/theme.css" />
-    <script src="<?php echo $basePath; ?>/static/js/theme.js"></script>
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/nav_pills.css?v=20261229" />
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/theme.css?v=20261229" />
+    <script src="<?php echo $basePath; ?>/static/js/theme.js?v=20261229"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/header_en_general.css" />
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/responsive.css" />
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/base.css" />
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/chatbot.css" />
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/header_en_general.css?v=20261229" />
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/responsive.css?v=20261229" />
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/base.css?v=20261229" />
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/chatbot.css?v=20261229" />
     <link rel="shortcut icon" href="<?php echo $basePath; ?>/assets/icon/image-removebg-preview sin fondo (1).ico" type="image/x-icon">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/tailwind.css" />
+    <link rel="stylesheet" href="<?php echo $basePath; ?>/static/css/tailwind.css?v=20261229" />
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
     <style>
@@ -1022,6 +1022,7 @@ if (count($relatedProducts) < 4) {
             }
         }
     </style>
+    <link rel="stylesheet" href="./static/css/ajustes.css?v=20261229">
 </head>
 
 <body class="">
@@ -1193,7 +1194,6 @@ if (count($relatedProducts) < 4) {
 
             <div class="product-price-large product-price-detail">
                 $<?php echo number_format($producto['precio_venta'], 0, ',', '.'); ?>
-                <span class="iva-text">IVA incluido</span>
             </div>
 
             <div class="product-description-full">
@@ -1422,65 +1422,7 @@ if (count($relatedProducts) < 4) {
     endif; ?>
 
     <!--Footer Original-->
-    <footer class="footer">
-        <div class="footer-container">
-
-            <!-- Columna 1: Información de Contacto -->
-            <div class="footer-column">
-                <h4>INFORMACIÓN DE CONTACTO</h4>
-                <p><i class="fas fa-map-marker-alt"></i> Dirección: OLAYA HERRERA</p>
-                <p><i class="fas fa-phone"></i> Teléfono: 301 5210177</p>
-                <p><i class="fas fa-envelope"></i> Email: districarneshermanosnavarro@gmail.com</p>
-                <div class="social-icons">
-                    <a href="#"><i class="fab fa-facebook-f"></i></a>
-                    <a href="#"><i class="fab fa-twitter"></i></a>
-                    <a href="#"><i class="fab fa-instagram"></i></a>
-                    <a href="#"><i class="fab fa-linkedin-in"></i></a>
-                    <a href="#"><i class="fab fa-youtube"></i></a>
-                </div>
-            </div>
-
-            <!-- Columna 2: Información -->
-            <div class="footer-column">
-                <h4>INFORMACIÓN</h4>
-                <ul>
-                    <li><i class="fas fa-info-circle"></i> Información Delivery</li>
-                    <li><i class="fas fa-shield-alt"></i> Políticas de Privacidad</li>
-                    <li><i class="fas fa-file-contract"></i> Términos y condiciones</li>
-                    <li><i class="fas fa-headset"></i> Contáctanos</li>
-                </ul>
-            </div>
-
-            <!-- Columna 3: Mi Cuenta -->
-            <div class="footer-column">
-                <h4>MI CUENTA</h4>
-                <ul>
-                    <li><i class="fas fa-user"></i> Mi cuenta</li>
-                    <li><i class="fas fa-history"></i> Historial de ordenes</li>
-                    <li><i class="fas fa-heart"></i> Lista de deseos</li>
-                    <li><i class="fas fa-newspaper"></i> Boletín</li>
-                    <li><i class="fas fa-undo"></i> Reembolsos</li>
-                </ul>
-            </div>
-
-            <!-- Columna 4: Boletín Informativo -->
-            <div class="footer-column">
-                <h4>BOLETÍN INFORMATIVO</h4>
-                <p>Suscríbete a nuestros boletines ahora y mantente al día con nuevas colecciones y ofertas exclusivas.</p>
-                <form class="newsletter-form">
-                    <input type="email" placeholder="Ingresa el correo aquí..." required />
-                    <button type="submit" style="background-color: #ff0000;">SUSCRÍBETE</button>
-                </form>
-            </div>
-
-        </div>
-
-        <!-- Pie inferior -->
-        <center>
-            <h4>&copy; 2026 DISTRICARNES HERMANOS NAVARRO. Todos los derechos reservados.</h4>
-        </center>
-
-    </footer>
+    <?php include __DIR__ . '/includes/footer.php'; ?>
 
     <!-- CHAT BOT -->
     <div class="chatbot-toggle" onclick="toggleChatbot()" title="Abrir chat DISTRICARNES" aria-label="Abrir chat DISTRICARNES">
@@ -1538,15 +1480,15 @@ if (count($relatedProducts) < 4) {
     </div>
 
     <!-- Scripts Esenciales -->
-    <script src="./static/js/header_actions.js"></script>
+    <script src="./static/js/header_actions.js?v=20261229"></script>
     <script src="./static/js/auth_modal.js?v=<?= filemtime(__DIR__ . '/static/js/auth_modal.js') ?>"></script>
-    <script src="./js/auth.js"></script>
-    <script src="./static/js/cart_badge.js"></script>
-    <script src="./static/js/auth_utils.js"></script>
-    <script src="./static/js/cart_utils.js"></script>
-    <script src="./static/js/product-3d-viewer.js"></script>
-    <script src="./static/js/index.js"></script>
-    <script src="./static/js/chatbot.js"></script>
+    <script src="./js/auth.js?v=20261229"></script>
+    <script src="./static/js/cart_badge.js?v=20261229"></script>
+    <script src="./static/js/auth_utils.js?v=20261229"></script>
+    <script src="./static/js/cart_utils.js?v=20261229"></script>
+    <script src="./static/js/product-3d-viewer.js?v=20261229"></script>
+    <script src="./static/js/index.js?v=20261229"></script>
+    <script src="./static/js/chatbot.js?v=20261229"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             var toggle = document.querySelector('.chatbot-toggle');
