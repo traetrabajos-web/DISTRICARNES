@@ -225,7 +225,9 @@
   function autoStart() {
     if (window.__dcSiteTourStarted) return;
     window.__dcSiteTourStarted = true;
-    if (alreadySeen()) return;
+    // Sola, únicamente a quien entra por primera vez; después queda en el botón "?"
+    if (alreadySeen() || !window.dcPrimeraVisita || !window.dcPrimeraVisita()) return;
+    saveSeen(); window.dcMarcarVisita();
 
     var modal = document.getElementById('welcomeModal');
     var modalVisible = modal && getComputedStyle(modal).display !== 'none';

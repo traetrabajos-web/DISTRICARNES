@@ -330,7 +330,9 @@
   function autoStart() {
     if (window.__dcPublicTourStarted) return;
     window.__dcPublicTourStarted = true;
-    if (alreadySeen()) return;
+    // Sola, únicamente a quien entra por primera vez; después queda en el botón "?"
+    if (alreadySeen() || !window.dcPrimeraVisita || !window.dcPrimeraVisita()) return;
+    saveSeen(); window.dcMarcarVisita();
     setTimeout(window.startPublicTour, 1200);
   }
 

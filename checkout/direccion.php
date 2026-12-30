@@ -24,6 +24,7 @@
     <script src="../static/js/csrf_client.js?v=20261229"></script>
     <script src="../static/js/mapa_punto.js?v=20261230"></script>
     <script src="../static/js/theme.js?v=20261229"></script>
+    <script src="../static/js/primera_visita.js?v=20261230c"></script>
     <link rel="stylesheet" href="../static/css/ajustes.css?v=20261229">
 </head>
 
@@ -1222,7 +1223,6 @@
     <script src="../static/js/auth_modal.js?v=<?= filemtime(__DIR__ . '/../static/js/auth_modal.js') ?>"></script>
     <script src="../js/auth.js?v=20261229"></script>
     <script src="../static/js/index.js?v=20261229"></script>
-    <script src="../static/js/chatbot.js?v=20261229"></script>
     <script src="../static/js/cart_badge.js?v=20261229"></script>
     <script src="../static/js/history_favorites.js?v=20261229"></script>
 
@@ -1231,7 +1231,7 @@
     <script src="../static/js/loader.js?v=20261229" defer></script>
     <script src="../static/js/session_guard.js?v=20261229" defer></script>
     <script src="../static/js/network_guard.js?v=20261229" defer></script>
-    <script src="../static/js/public_tour.js?v=20261229"></script>
+    <script src="../static/js/public_tour.js?v=20261230c"></script>
 </body>
 
-</html>
+</html>

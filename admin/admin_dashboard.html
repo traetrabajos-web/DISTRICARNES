@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="../static/js/loading_overlay.js?v=20261230"></script>
     <script src="js/admin_session.js?v=20261230"></script>
-    <script src="js/admin_onboarding.js?v=20261230"></script>
+    <script src="js/admin_onboarding.js?v=20261230c"></script>
     <script src="../static/js/auth_modal.js?v=20261230"></script>
     <title>Dashboard Administrativo - DistriCarnes</title>
     <link rel="stylesheet" href="../static/css/theme.css?v=20261230">
@@ -622,94 +622,14 @@
         }
     </style>
     <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230">
-    <link rel="stylesheet" href="css/panel.css?v=20261230">
+    <link rel="stylesheet" href="css/panel.css?v=20261230c">
+    <link rel="stylesheet" href="css/panel_menu.css?v=20261230c">
 </head>
 
 <body>
     <!-- Sidebar -->
-    <nav class="sidebar" id="sidebar">
-        <div class="logo">
-            <a href="../index.php">
-                    <img src="../assets/icon/LOGO-DISTRICARNES.png" alt="DISTRICARNES Logo" style="cursor: pointer;">
-                </a>
-        </div>
-
-        <ul class="nav-menu">
-            <li class="nav-item">
-                <a href="./admin_dashboard.html" class="nav-link">
-                    <i class="fas fa-tachometer-alt"></i>
-                    <span>Dashboard</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="./admin_users.html" class="nav-link">
-                    <i class="fas fa-users"></i>
-                    <span>Usuarios</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="./admin_products.html" class="nav-link">
-                    <i class="fas fa-box"></i>
-                    <span>Productos</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="./admin_categories.html" class="nav-link">
-                    <i class="fas fa-tags"></i>
-                    <span>Categorías</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="./admin_orders.html" class="nav-link">
-                    <i class="fas fa-shopping-cart"></i>
-                    <span>Pedidos</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="./admin_invoices.html" class="nav-link">
-                    <i class="fas fa-file-invoice"></i>
-                    <span>Facturas</span>
-                </a>
-            </li>
-            
-            <li class="nav-item">
-                <a href="./admin_inventory.html" class="nav-link">
-                    <i class="fas fa-warehouse"></i>
-                    <span>Inventario</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="./admin_sales.html" class="nav-link">
-                    <i class="fas fa-cash-register"></i>
-                    <span>Ventas</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="./admin_reports.html" class="nav-link">
-                    <i class="fas fa-chart-bar"></i>
-                    <span>Reportes</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="./admin_promotions.html" class="nav-link">
-                    <i class="fas fa-percent"></i>
-                    <span>Promociones</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="./admin_settings.html" class="nav-link">
-                    <i class="fas fa-cog"></i>
-                    <span>Configuración</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="#" class="nav-link" onclick="logout()">
-                    <i class="fas fa-sign-out-alt"></i>
-                    <span>Cerrar Sesión</span>
-                </a>
-            </li>
-        </ul>
-    </nav>
+    <nav class="sidebar" id="sidebar"></nav>
+    <script src="js/panel_menu.js?v=20261230c"></script>
 
     <!-- Main Content -->
     <main class="main-content" id="mainContent">

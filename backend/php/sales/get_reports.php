@@ -28,7 +28,7 @@ if (!$start) {
     if ($range === 'today') {
         $startDate = $today;
     } elseif ($range === 'week') {
-        $startDate = date('Y-m-d', strtotime('-1 week'));
+        $startDate = date('Y-m-d', strtotime('-6 days'));
     } elseif ($range === 'month') {
         $startDate = date('Y-m-01');
     } elseif ($range === 'quarter') {
@@ -36,7 +36,7 @@ if (!$start) {
     } elseif ($range === 'year') {
         $startDate = date('Y-01-01');
     } else {
-        $startDate = date('Y-m-d', strtotime('-1 week'));
+        $startDate = date('Y-m-d', strtotime('-6 days'));
     }
 }
 
@@ -407,7 +407,7 @@ try {
             ) p ON TRUE
             $joinCategoria
             ORDER BY cur.ingresos DESC
-            LIMIT 5
+            LIMIT 10
         ";
         $stmt = $conexion->prepare($sql);
         $stmt->execute([
@@ -465,9 +465,39 @@ try {
         }
     }
 
+// Período anterior de la misma duración, para comparar, e ingresos por categoría
+$previo = ['total' => 0, 'orders' => 0];
+$porCategoria = [];
+try {
+    $n = (new DateTimeImmutable($startDate))->diff(new DateTimeImmutable($endDate))->days + 1;
+    $antes = fn($f) => (new DateTimeImmutable($f))->modify("-$n days")->format('Y-m-d');
+    $q = $conexion->prepare("SELECT COALESCE(SUM(total),0) AS total, COUNT(*) AS orders FROM orders_pg WHERE created_at BETWEEN ? AND ? AND status != 'CANCELLED'");
+    $q->execute([$antes($startDate) . ' 00:00:00', $antes($endDate) . ' 23:59:59']);
+    $r = $q->fetch(PDO::FETCH_ASSOC);
+    $previo = ['total' => (float)$r['total'], 'orders' => (int)$r['orders']];
+    $q = $conexion->prepare("
+        SELECT COALESCE(c.nombre_categoria, 'Sin categoría') AS categoria, SUM(oi.price * oi.qty) AS ingresos, SUM(oi.qty) AS kilos
+        FROM order_items_pg oi JOIN orders_pg o ON o.id = oi.order_id
+        LEFT JOIN LATERAL (
+            SELECT x.id_categoria FROM producto x
+            WHERE x.id_producto = oi.producto_id
+               OR (oi.producto_id IS NULL AND LOWER(TRIM(x.nombre)) IN (LOWER(TRIM(oi.title)), LOWER(TRIM(REGEXP_REPLACE(oi.title, '\\s*\\([^)]*\\)\\s*$', '')))))
+            LIMIT 1
+        ) p ON TRUE
+        LEFT JOIN categorias c ON c.id_categoria = p.id_categoria
+        WHERE o.created_at BETWEEN ? AND ? AND o.status != 'CANCELLED' AND oi.price > 0
+        GROUP BY 1 ORDER BY ingresos DESC LIMIT 8");
+    $q->execute([$startDate . ' 00:00:00', $endDate . ' 23:59:59']);
+    $porCategoria = $q->fetchAll(PDO::FETCH_ASSOC);
+} catch (Throwable $e) { error_log('get_reports.php: ' . $e->getMessage()); }
+
 $resp = [
     'ok' => true,
     'range' => $range,
+    'desde' => $startDate,
+    'hasta' => $endDate,
+    'previo' => $previo,
+    'porCategoria' => $porCategoria,
     'sales' => $salesData,
     'products' => $productsData,
     'customers' => $customersData,

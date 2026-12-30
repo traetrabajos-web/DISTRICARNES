@@ -103,7 +103,7 @@
       description: 'Encuentra rápido cualquier registro (clientes, pedidos, productos, etc.).',
       side: 'bottom',
       align: 'center'
-    }, ['.search-box']);
+    }, ['.p-buscar', '.search-box']);
     if (s) steps.push(s);
 
     s = step({
@@ -135,7 +135,7 @@
       description: 'Ventas, pedidos en ruta, stock bajo y clientes activos. Son las cifras clave de tu negocio.',
       side: 'bottom',
       align: 'center'
-    }, ['.stats-grid']);
+    }, ['.stats-grid', '.p-cifras']);
     if (s) steps.push(s);
 
     s = step({
@@ -206,7 +206,7 @@
     btn.title = 'Ver guía del panel';
     btn.setAttribute('aria-label', 'Ver guía del panel');
     btn.textContent = '?';
-    btn.style.cssText = 'position:fixed;right:20px;bottom:20px;width:40px;height:40px;border-radius:50%;border:1px solid var(--dc-border-strong);background:var(--dc-surface);color:var(--dc-text);font-size:22px;font-weight:700;cursor:pointer;z-index:2147483000;box-shadow:0 2px 8px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;transition:transform .15s ease;';
+    btn.style.cssText = 'position:fixed;right:20px;bottom:16px;width:40px;height:40px;border-radius:50%;border:1px solid var(--dc-border-strong);background:var(--dc-surface);color:var(--dc-text);font-size:22px;font-weight:700;cursor:pointer;z-index:2147483000;box-shadow:0 2px 8px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;transition:transform .15s ease;';
     btn.addEventListener('mouseenter', function () { btn.style.transform = 'scale(1.08)'; });
     btn.addEventListener('mouseleave', function () { btn.style.transform = 'scale(1)'; });
     btn.addEventListener('click', function () { window.startAdminTour(); });
@@ -233,6 +233,7 @@
     if (window.__dcAdminTourStarted) return;
     window.__dcAdminTourStarted = true;
     if (alreadySeen()) return;
+    saveSeen(); // una sola vez, aunque la cierre o recargue
     setTimeout(window.startAdminTour, 900);
   }
 

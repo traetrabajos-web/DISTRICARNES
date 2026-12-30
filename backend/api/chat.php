@@ -1,11 +1,35 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Headers: Content-Type');
 @ini_set('display_errors', '0');
 
 require_once __DIR__ . '/../php/core/conexion.php';
 require_once __DIR__ . '/../php/core/producto_caducidad.php';
+require_once __DIR__ . '/../php/core/pedido.php';
+require_once __DIR__ . '/../php/core/rate_limit.php';
+require_once __DIR__ . '/../../config/negocio.php';
+
+// Datos de la tienda para las respuestas rápidas y para el asistente
+function chat_datos(PDO $db): array {
+  $c = dc_config($db);
+  $ofertas = [];
+  try {
+    foreach (dc_ofertas_vigentes($db) as $o) {
+      $p = $o['producto'];
+      $foto = trim((string)($p['imagen'] ?: $p['imagen_producto']));
+      $ofertas[] = [
+        'nombre' => $p['nombre'], 'precio' => $o['precio'], 'antes' => (float)$p['precio_venta'] * $o['entrega'],
+        'nota' => $o['entrega'] > 1 ? 'y llevas 2 kg' : 'el kilo', 'imagen' => $foto === '' || preg_match('#^(https?:/)?/#', $foto) ? $foto : '',
+        'url' => 'promociones.php',
+      ];
+    }
+    usort($ofertas, fn($a, $b) => $b['antes'] / max(1, $b['precio']) <=> $a['antes'] / max(1, $a['precio']));
+  } catch (Throwable $e) { error_log('chat.php ofertas: ' . $e->getMessage()); }
+  return [
+    'horario' => DC_HORARIO, 'direccion' => DC_DIRECCION, 'lat' => (float)$c['envio_lat'], 'lng' => (float)$c['envio_lng'], 'ofertas' => $ofertas,
+    'envio' => ['base' => (float)$c['envio_base'], 'km' => (float)$c['envio_km_incluidos'], 'por_km' => (float)$c['envio_por_km'], 'por_kilo' => (float)$c['envio_por_kilo'], 'gratis' => (float)$c['envio_gratis_desde'], 'max' => (float)$c['envio_km_max']],
+  ];
+}
+if (isset($_GET['datos'])) { echo json_encode(['ok' => true] + chat_datos($conexion), JSON_UNESCAPED_UNICODE); exit; }
 
 // Asegurar columna de vencidos y refrescar estado antes de buscar productos
 producto_caducidad_aplicar($conexion);
@@ -18,14 +42,19 @@ if ($apiKey === '') {
   }
 }
 if ($apiKey === '') {
-  echo json_encode(['error' => 'OpenAI API key no configurada. Define OPENAI_API_KEY o crea backend/php/openai.key con tu clave.']);
+  echo json_encode(['error' => 'Asistente no configurado']); // el chat responde con el catálogo
   exit;
 }
 
 $data = json_decode(file_get_contents('php://input'), true);
 $userMessage = trim((string)($data['message'] ?? ''));
-if ($userMessage === '') {
-  echo json_encode(['error' => 'Mensaje vacío']);
+if ($userMessage === '' || mb_strlen($userMessage) > 300) {
+  echo json_encode(['error' => 'Mensaje vacío o muy largo']);
+  exit;
+}
+// Cada respuesta cuesta dinero en OpenAI: tope por visitante
+if (!dc_rate_limit_consume('chat:' . dc_client_ip(), 20, 600)['allowed']) {
+  echo json_encode(['error' => 'Demasiados mensajes seguidos']);
   exit;
 }
 
@@ -77,6 +106,9 @@ $system = "Eres el asistente virtual de Districarnes Hermanos Navarro. Responde 
 $system .= "Si el usuario pregunta por precios o disponibilidad y te doy un 'contexto de productos', usa EXCLUSIVAMENTE esos datos para responder (no inventes precios). ";
 $system .= "Si no hay datos en el contexto que coincidan, dilo y sugiere visitar el catálogo.";
 
+$d = chat_datos($conexion);
+$system .= " Datos de la tienda: horario {$d['horario']}; dirección {$d['direccion']}; WhatsApp 301 521 0177. Envío desde $" . number_format($d['envio']['base'], 0, ',', '.') . ', según distancia y kilos' . ($d['envio']['gratis'] > 0 ? ', gratis desde $' . number_format($d['envio']['gratis'], 0, ',', '.') : '') . '. Ofertas de hoy: ' . ($d['ofertas'] ? implode('; ', array_map(fn($o) => $o['nombre'] . ' a $' . number_format($o['precio'], 0, ',', '.') . ' ' . $o['nota'], array_slice($d['ofertas'], 0, 8))) : 'ninguna') . '. Solo hablas de la carnicería y no inventas datos.';
+
 $messages = [
   ['role' => 'system', 'content' => $system],
 ];
@@ -121,33 +153,8 @@ $err = curl_error($ch);
 curl_close($ch);
 
 if ($response === false || $httpCode >= 400) {
-  $msg = 'No se pudo obtener respuesta del asistente.';
-  if ($response && $httpCode >= 400) {
-    $errJson = json_decode($response, true);
-    if (isset($errJson['error']['message'])) {
-      $msg .= ' ' . $errJson['error']['message'];
-    } else {
-      $msg .= " (HTTP $httpCode)";
-    }
-  } elseif ($err) {
-    $msg .= ' (' . $err . ')';
-  }
   error_log('OpenAI error: ' . ($err ?: $response ?: 'unknown'));
-  // Fallback local cuando cuota/billing impide usar OpenAI
-  $lower = strtolower($msg);
-  $quotaish = (strpos($lower, 'quota') !== false) || (strpos($lower, 'billing') !== false) || $httpCode == 429;
-  if ($quotaish) {
-    $fallback = "En este momento no puedo conectar con el asistente en la nube (límite de uso alcanzado). ";
-    if ($facts !== '') {
-      $fallback .= "Te dejo información directa de nuestro catálogo:\n" . $facts . "\n\n";
-      $fallback .= "Para más detalles, visita el catálogo de productos.";
-    } else {
-      $fallback .= "Intenta consultar por un producto específico (ej. 'precio de posta') o abre el catálogo.";
-    }
-    echo json_encode(['reply' => nl2br($fallback), 'facts' => ($facts !== '' ? $facts : null), 'fallback' => true]);
-    exit;
-  }
-  echo json_encode(['error' => $msg]);
+  echo json_encode(['error' => 'El asistente no está disponible']); // el chat responde con el catálogo
   exit;
 }
 

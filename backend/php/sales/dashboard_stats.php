@@ -108,9 +108,16 @@ function safe_active_customers(PDO $db): int {
 }
 }
 
+// Pedidos que esperan acción: todo lo que no está en proceso, completado ni cancelado
+function safe_pending_orders(PDO $db): int {
+  try { return (int)$db->query("SELECT COUNT(*) FROM orders_pg WHERE COALESCE(UPPER(status),'') NOT IN ('PROCESSING','COMPLETED','CANCELLED')")->fetchColumn(); }
+  catch (PDOException $e) { return 0; }
+}
+
 $resp = [
   'ok' => true,
   'salesToday' => safe_sum_today_sales($conexion),
+  'pendingOrders' => safe_pending_orders($conexion),
   'ordersInRoute' => safe_orders_in_route($conexion),
   'lowStockItems' => safe_low_stock_count($conexion),
   'activeCustomers' => safe_active_customers($conexion),
@@ -118,4 +125,4 @@ $resp = [
 cache_respuesta_guardar($resp, 'dash_stats');
 echo json_encode($resp);
 exit;
-?>
+?>

@@ -1,559 +1,137 @@
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="../static/js/loading_overlay.js?v=20261230"></script>
-    <script src="js/admin_session.js?v=20261230"></script>
-    <script src="js/admin_onboarding.js?v=20261230"></script>
-    <script src="../static/js/auth_modal.js?v=20261230"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Configuración - DistriCarnes Admin</title>
-    <link rel="stylesheet" href="../static/css/theme.css?v=20261230">
-    <link rel="stylesheet" href="./css/admin_theme.css?v=20261230">
-    <script src="../static/js/theme.js?v=20261230"></script>
-    <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #000;
-            color: #ffffff;
-            overflow-x: hidden;
-        }
-        
-        .sidebar {
-            position: fixed;
-            left: 0;
-            top: 0;
-            width: 280px;
-            height: 100vh;
-            background: #000;
-            padding: 20px;
-            z-index: 1000;
-            transition: transform 0.3s ease;
-            overflow-y: auto;
-            scrollbar-width: none;
-        }
-        
-        .sidebar.collapsed {
-            transform: translateX(-100%);
-        }
-        
-        .logo {
-            display: flex;
-            align-items: center;
-            margin-bottom: 40px;
-            padding-bottom: 20px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-        }
-        
-        .logo img {
-            width: 100%;
-            height: 50%;
-            margin-right: 15px;
-        }
-        
-        .nav-menu {
-            list-style: none;
-        }
-        
-        .nav-link {
-            display: flex;
-            align-items: center;
-            padding: 12px 16px;
-            color: rgba(255, 255, 255, 0.8);
-            text-decoration: none;
-            border-radius: 6px;
-            transition: all 0.2s ease;
-        }
-        
-        .nav-link span {
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        
-        .nav-link:hover,
-        .nav-link.active {
-            background: #ff0000;
-            color: white;
-        }
-        
-        .nav-link i {
-            margin-right: 15px;
-            width: 20px;
-            text-align: center;
-        }
-        
-        .main-content {
-            margin-left: 280px;
-            padding: 20px;
-            transition: margin-left 0.3s ease;
-        }
-        
-        .main-content.expanded {
-            margin-left: 40px;
-        }
-        
-        .header {
-            background: #1a1a1a;
-            padding: 16px 24px;
-            margin-bottom: 24px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid #333;
-        }
-        
-        .header h1 {
-            font-size: 2rem;
-            color: #ff0000;
-        }
-        
-        .user-profile {
-            /* styles for user profile */
-        }
-        
-        .settings-container {
-            max-width: 1000px;
-            margin: 0 auto;
-        }
-        
-        .settings-tabs {
-            display: flex;
-            gap: 5px;
-            margin-bottom: 20px;
-            background: #1a1a1a;
-            padding: 10px;
-            border-radius: 8px;
-        }
-        
-        .tab-link {
-            flex-grow: 1;
-            padding: 12px 20px;
-            cursor: pointer;
-            background: transparent;
-            border: none;
-            color: rgba(255, 255, 255, 0.7);
-            border-radius: 6px;
-            transition: all 0.3s ease;
-            font-size: 1rem;
-            font-weight: 500;
-        }
-        
-        .tab-link:hover {
-            background: #333;
-            color: white;
-        }
-        
-        .tab-link.active {
-            background: #ff0000;
-            color: white;
-            box-shadow: 0 4px 10px rgba(255, 0, 0, 0.2);
-        }
-        
-        .tab-content {
-            display: none;
-        }
-        
-        .tab-content.active {
-            display: block;
-            animation: fadeIn 0.5s;
-        }
-        
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-        
-        .settings-card {
-            background: #1a1a1a;
-            padding: 30px;
-            border-radius: 12px;
-            border: 1px solid #333;
-        }
-        
-        .settings-card h3 {
-            font-size: 1.5rem;
-            margin-bottom: 25px;
-            color: white;
-        }
-        
-        .form-group {
-            margin-bottom: 20px;
-        }
-        
-        .form-group label {
-            display: block;
-            color: rgba(255, 255, 255, 0.8);
-            margin-bottom: 8px;
-        }
-        
-        .form-group input[type="text"],
-        .form-group input[type="email"],
-        .form-group input[type="password"] {
-            width: 100%;
-            padding: 12px;
-            background: #0f0f0f;
-            border: 1px solid #333;
-            border-radius: 6px;
-            color: white;
-        }
-        
-        .setting-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 15px 0;
-            border-bottom: 1px solid #333;
-        }
-        
-        .toggle-switch {
-            position: relative;
-            display: inline-block;
-            width: 60px;
-            height: 34px;
-        }
-        
-        .toggle-switch input {
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-        
-        .slider {
-            position: absolute;
-            cursor: pointer;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-color: #ccc;
-            transition: .4s;
-            border-radius: 34px;
-        }
-        
-        .slider:before {
-            position: absolute;
-            content: "";
-            height: 26px;
-            width: 26px;
-            left: 4px;
-            bottom: 4px;
-            background-color: white;
-            transition: .4s;
-            border-radius: 50%;
-        }
-        
-        input:checked+.slider {
-            background-color: #ff0000;
-        }
-        
-        input:checked+.slider:before {
-            transform: translateX(26px);
-        }
-        
-        .btn-link {
-            display: inline-block;
-            margin-top: 15px;
-            color: #4299e1;
-            text-decoration: none;
-        }
-        
-        .btn-link:hover {
-            text-decoration: underline;
-        }
-        
-        .warning {
-            background: rgba(237, 137, 54, 0.1);
-            color: #ed8936;
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            border-left: 3px solid #ed8936;
-        }
-        
-        .settings-footer {
-            margin-top: 30px;
-            padding: 20px;
-            background: #1a1a1a;
-            border-radius: 12px;
-            display: flex;
-            justify-content: flex-end;
-        }
-
-        .action-btn-profile {
-            color: white;
-            padding: 10px 20px;
-            border-radius: 6px;
-            text-decoration: none;
-            text-align: center;
-            transition: all 0.2s ease;
-            border: none;
-            cursor: pointer;
-            font-size: 0.95rem;
-            font-weight: 500;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .action-btn-profile.save {
-            background: #48bb78;
-        }
-        .action-btn-profile.save:hover {
-            background: #38a169;
-        }
-        .btn-secondary {
-            background: #6c757d;
-            color: white;
-        }
-        .header-left { display: flex; align-items: center; gap: 12px; }
-        .menu-toggle { background: none; border: none; color: white; font-size: 1.4rem; cursor: pointer; padding: 8px; border-radius: 6px; transition: background 0.2s ease; }
-        .menu-toggle:hover { background: #333; }
-        @media (max-width: 768px){
-            .sidebar { transform: translateX(-100%); }
-            .sidebar.active { transform: translateX(0); }
-            .main-content { margin-left: 0; }
-            .header h1 { font-size: 1.6rem; }
-        }
-    </style>
-    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230">
-    <link rel="stylesheet" href="css/panel.css?v=20261230">
-</head>
-
-<body>
-    <!-- Sidebar -->
-    <nav class="sidebar" id="sidebar">
-        <div class="logo">
-            <a href="../index.php">
-                    <img src="../assets/icon/LOGO-DISTRICARNES.png" alt="DISTRICARNES Logo" style="cursor: pointer;">
-                </a>
-        </div>
-
-        <ul class="nav-menu">
-            <li class="nav-item">
-                <a href="./admin_dashboard.html" class="nav-link">
-                    <i class="fas fa-tachometer-alt"></i>
-                    <span>Dashboard</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="./admin_users.html" class="nav-link">
-                    <i class="fas fa-users"></i>
-                    <span>Usuarios</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="./admin_products.html" class="nav-link">
-                    <i class="fas fa-box"></i>
-                    <span>Productos</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="./admin_categories.html" class="nav-link">
-                    <i class="fas fa-tags"></i>
-                    <span>Categorías</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="./admin_orders.html" class="nav-link">
-                    <i class="fas fa-shopping-cart"></i>
-                    <span>Pedidos</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="./admin_invoices.html" class="nav-link">
-                    <i class="fas fa-file-invoice"></i>
-                    <span>Facturas</span>
-                </a>
-            </li>
-            
-            <li class="nav-item">
-                <a href="./admin_inventory.html" class="nav-link">
-                    <i class="fas fa-warehouse"></i>
-                    <span>Inventario</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="./admin_sales.html" class="nav-link">
-                    <i class="fas fa-cash-register"></i>
-                    <span>Ventas</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="./admin_reports.html" class="nav-link">
-                    <i class="fas fa-chart-bar"></i>
-                    <span>Reportes</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="./admin_promotions.html" class="nav-link">
-                    <i class="fas fa-percent"></i>
-                    <span>Promociones</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="./admin_settings.html" class="nav-link">
-                    <i class="fas fa-cog"></i>
-                    <span>Configuración</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="#" class="nav-link" onclick="logout()">
-                    <i class="fas fa-sign-out-alt"></i>
-                    <span>Cerrar Sesión</span>
-                </a>
-            </li>
-        </ul>
-    </nav>
-
-    <!-- Main Content -->
-    <main class="main-content" id="mainContent">
-        <header class="header">
-            <div class="header-left">
-                <button class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></button>
-                <h1>Configuración</h1>
-            </div>
-            <span class="dc-theme-target"></span>
-</header>
-
-        <form class="ajustes" id="formAjustes" novalidate>
-            <section class="ajuste">
-                <h2>Envíos</h2>
-                <p class="nota">El cliente marca su casa en el mapa y el valor se calcula con la distancia y los kilos.</p>
-                <div class="ajuste-campos">
-                    <label>Valor base ($)<input type="number" id="envio_base" min="0" step="100" required><small>Cubre los primeros km y el primer kilo</small></label>
-                    <label>Km incluidos en la base<input type="number" id="envio_km_incluidos" min="0" step="0.5" required></label>
-                    <label>Cada km adicional ($)<input type="number" id="envio_por_km" min="0" step="100" required></label>
-                    <label>Cada kilo adicional ($)<input type="number" id="envio_por_kilo" min="0" step="100" required></label>
-                    <label>Envío gratis desde ($)<input type="number" id="envio_gratis_desde" min="0" step="1000" required><small>Escribe 0 para cobrar siempre el envío</small></label>
-                    <label>Distancia máxima (km)<input type="number" id="envio_km_max" min="0" step="1" required><small>Más lejos no se reciben pedidos. 0 = sin límite</small></label>
-                </div>
-                <h3>Dónde está la tienda</h3>
-                <p class="nota">Mueve el marcador al punto exacto: desde ahí se miden las distancias.</p>
-                <div id="mapaTienda" class="mapa"></div>
-                <h3>Ejemplos con estos valores</h3>
-                <table class="ejemplos"><thead><tr><th>Distancia</th><th>1 kg</th><th>3 kg</th><th>5 kg</th></tr></thead><tbody id="ejemplos"></tbody></table>
-            </section>
-            <section class="ajuste">
-                <h2>Pausar pedidos</h2>
-                <label class="casilla"><input type="checkbox" id="pedidos_pausados"> No recibir pedidos por ahora</label>
-                <p class="nota">La tienda se sigue viendo, pero nadie puede terminar una compra.</p>
-                <label>Mensaje para el cliente<input type="text" id="pausa_mensaje" maxlength="200" placeholder="Volvemos el lunes a las 8:00 a. m."></label>
-            </section>
-            <div class="ajuste-guardar"><button type="submit" class="btn btn-primary" id="btnGuardar"><i class="fas fa-save"></i> Guardar configuración</button></div>
-            <section class="ajuste">
-                <h2>Respaldo y seguridad</h2>
-                <p class="nota">Descarga una copia de todos los datos: productos, pedidos y clientes. Guárdala en un lugar privado.</p>
-                <button type="button" class="btn btn-secondary" id="btnRespaldo"><i class="fas fa-download"></i> Descargar respaldo</button>
-                <a href="./admin_password_change.html" class="btn btn-secondary"><i class="fas fa-key"></i> Cambiar mi contraseña</a>
-            </section>
-        </form>
-    </main>
-
-    <script src="../static/js/admin_logout.js?v=20261230"></script>
-    <script src="../static/js/csrf_client.js?v=20261230"></script>
-    <script src="../static/js/mapa_punto.js?v=20261230"></script>
     <script>
-        const URL_AJUSTES = '../backend/php/admin/admin_settings_manage.php?action=';
-        const NUM = ['envio_base', 'envio_km_incluidos', 'envio_por_km', 'envio_por_kilo', 'envio_gratis_desde', 'envio_km_max'];
-        const el = id => document.getElementById(id);
-        let punto = null;
-
-        function pintarEjemplos() {
-            const v = Object.fromEntries(NUM.map(k => [k, Number(el(k).value) || 0]));
-            const costo = (km, kg) => Math.ceil((v.envio_base + Math.max(0, km - v.envio_km_incluidos) * v.envio_por_km + (kg - 1) * v.envio_por_kilo) / 100) * 100;
-            el('ejemplos').innerHTML = [2, 5, 10, 15].map(km => `<tr><td>${km} km</td>${[1, 3, 5].map(kg =>
-                `<td>${v.envio_km_max > 0 && km > v.envio_km_max ? 'No llega' : '$' + costo(km, kg).toLocaleString('es-CO')}</td>`).join('')}</tr>`).join('');
-        }
-
-        async function cargarAjustes() {
+        // Solo administradores
+        (function () {
             try {
-                const { settings: s } = await (await fetch(URL_AJUSTES + 'get_settings', { cache: 'no-store' })).json();
-                NUM.forEach(k => { el(k).value = s[k]; });
-                el('pedidos_pausados').checked = !!s.pedidos_pausados;
-                el('pausa_mensaje').value = s.pausa_mensaje || '';
-                punto = { lat: Number(s.envio_lat), lng: Number(s.envio_lng) };
-                dcMapaPunto(el('mapaTienda'), { punto, zoom: 15, alMover: p => { punto = p; } });
-                pintarEjemplos();
-            } catch (e) { Swal.fire('No se pudo cargar', 'Recarga la página para ver la configuración.', 'error'); }
-        }
+                var d = JSON.parse(localStorage.getItem('userData') || sessionStorage.getItem('currentSession') || 'null');
+                var u = d && d.user ? d.user : d;
+                if (!u || u.rol !== 'admin') location.href = '../index.php';
+            } catch (e) { location.href = '../index.php'; }
+        })();
+    </script>
+    <script src="js/admin_session.js?v=20261230c"></script>
+    <script src="js/admin_onboarding.js?v=20261230c"></script>
+    <script src="../static/js/auth_modal.js?v=20261230c"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261230c">
+    <script src="../static/js/theme.js?v=20261230c"></script>
+    <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230c">
+    <link rel="stylesheet" href="css/panel_menu.css?v=20261230c">
+    <link rel="stylesheet" href="css/panel_app.css?v=20261230c">
+</head>
+<body class="panel">
+    <nav id="sidebar"></nav>
+    <script src="js/panel_menu.js?v=20261230c"></script>
 
-        el('formAjustes').addEventListener('input', pintarEjemplos);
-        el('formAjustes').addEventListener('submit', async e => {
+    <main id="mainContent"><div class="p-ancho">
+        <div class="p-barra">
+            <button type="button" class="p-btn solo plano menu-toggle" id="menuToggle" aria-label="Mostrar u ocultar el menú"><i class="fas fa-bars"></i></button>
+            <h1>Configuración</h1>
+            <span class="p-nota" id="nota"></span>
+            <div class="p-derecha"><span class="dc-theme-target"></span></div>
+        </div>
+        <div class="p-conf">
+            <nav aria-label="Secciones"><a href="#envios">Envíos</a><a href="#tienda">Ubicación</a><a href="#pausa">Recibir pedidos</a><a href="#respaldo">Respaldo y acceso</a></nav>
+            <form id="formAjustes" novalidate>
+                <section class="p-caja" id="envios">
+                    <h2>Envíos</h2>
+                    <p class="p-sub">El cliente marca su casa en el mapa y el valor sale de la distancia y los kilos.</p>
+                    <div class="p-tres">
+                        <label class="p-campo">Valor base ($)<input type="number" id="envio_base" min="0" step="100" required><small>Cubre los primeros km y el primer kilo</small></label>
+                        <label class="p-campo">Km incluidos en la base<input type="number" id="envio_km_incluidos" min="0" step="0.5" required></label>
+                        <label class="p-campo">Cada km adicional ($)<input type="number" id="envio_por_km" min="0" step="100" required></label>
+                        <label class="p-campo">Cada kilo adicional ($)<input type="number" id="envio_por_kilo" min="0" step="100" required></label>
+                        <label class="p-campo">Envío gratis desde ($)<input type="number" id="envio_gratis_desde" min="0" step="1000" required><small>Escribe 0 para cobrar siempre</small></label>
+                        <label class="p-campo">Distancia máxima (km)<input type="number" id="envio_km_max" min="0" step="1" required><small>Más lejos no se entrega. 0 es sin límite</small></label>
+                    </div>
+                    <h3>Prueba cuánto cobraría</h3>
+                    <div class="p-prueba">
+                        <label class="p-campo">Distancia (km)<input type="number" id="pKm" min="0" step="0.5" value="5"></label>
+                        <label class="p-campo">Kilos<input type="number" id="pKg" min="0.5" step="0.5" value="3"></label>
+                        <output id="pRes" for="pKm pKg"></output>
+                    </div>
+                </section>
+                <section class="p-caja" id="tienda">
+                    <h2>Ubicación de la tienda</h2>
+                    <p class="p-sub">Mueve el marcador al punto exacto: desde ahí se miden todas las distancias.</p>
+                    <div id="mapaTienda" class="mapa"></div>
+                </section>
+                <section class="p-caja" id="pausa">
+                    <h2>Recibir pedidos</h2>
+                    <div class="p-fila"><div><strong id="recTxt"></strong><span class="p-sub" style="margin:0">Al apagarlo, la tienda se sigue viendo pero nadie puede terminar una compra.</span></div><label class="p-switch"><input type="checkbox" role="switch" id="recibir" aria-labelledby="recTxt" checked><span></span></label></div>
+                    <label class="p-campo" id="cajaPausa" hidden>Mensaje para el cliente<input type="text" id="pausa_mensaje" maxlength="200" placeholder="Volvemos el lunes a las 8:00 a. m."></label>
+                </section>
+                <div class="p-guardar" id="barraGuardar" hidden><span>Tienes cambios sin guardar</span><button type="button" class="p-btn" id="btnDescartar">Descartar</button><button type="submit" class="p-btn fuerte" id="btnGuardar">Guardar cambios</button></div>
+                <section class="p-caja" id="respaldo" style="margin-top:18px">
+                    <h2>Respaldo y acceso</h2>
+                    <div class="p-fila"><div><strong>Copia de los datos</strong><span class="p-sub" style="margin:0">Productos, pedidos y clientes en un archivo .sql. Guárdalo en un lugar privado.</span></div><button type="button" class="p-btn" id="btnRespaldo"><i class="fas fa-download"></i> Descargar</button></div>
+                    <div class="p-fila"><div><strong>Mi contraseña</strong><span class="p-sub" style="margin:0">Cámbiala si la compartiste o si alguien dejó de trabajar contigo.</span></div><a href="./admin_password_change.html" class="p-btn"><i class="fas fa-key"></i> Cambiar</a></div>
+                </section>
+            </form>
+        </div>
+    </div></main>
+
+    <script src="../static/js/admin_logout.js?v=20261230c"></script>
+    <script src="../static/js/csrf_client.js?v=20261230c"></script>
+    <script src="../static/js/mapa_punto.js?v=20261230c"></script>
+    <script src="js/panel_app.js?v=20261230c"></script>
+    <script>
+        const { $, pesos } = P;
+        const URL_AJUSTES = 'admin/admin_settings_manage.php?action=';
+        const NUM = ['envio_base', 'envio_km_incluidos', 'envio_por_km', 'envio_por_kilo', 'envio_gratis_desde', 'envio_km_max'];
+        let punto = null, guardado = '', mapa = null, original = null;
+        const leer = () => ({ ...Object.fromEntries(NUM.map(k => [k, $(k).value === '' ? null : Number($(k).value)])), envio_lat: punto?.lat, envio_lng: punto?.lng, pedidos_pausados: !$('recibir').checked, pausa_mensaje: $('pausa_mensaje').value });
+
+        function revisar() {
+            const v = leer(), km = Number($('pKm').value) || 0, kg = Number($('pKg').value) || 0;
+            const costo = Math.ceil((v.envio_base + Math.max(0, km - v.envio_km_incluidos) * v.envio_por_km + Math.max(0, kg - 1) * v.envio_por_kilo) / 100) * 100;
+            $('pRes').innerHTML = v.envio_km_max > 0 && km > v.envio_km_max ? '<strong>No llega</strong>Supera la distancia máxima' : `<strong>${pesos(costo)}</strong>${v.envio_gratis_desde > 0 ? `Gratis si compra ${pesos(v.envio_gratis_desde)} o más` : 'Se cobra en todos los pedidos'}`;
+            $('recTxt').textContent = $('recibir').checked ? 'La tienda está recibiendo pedidos' : 'Los pedidos están en pausa'; $('cajaPausa').hidden = $('recibir').checked;
+            $('barraGuardar').hidden = !guardado || JSON.stringify(v) === guardado;
+        }
+        function poner(s) {
+            NUM.forEach(k => { $(k).value = s[k]; });
+            $('recibir').checked = !s.pedidos_pausados; $('pausa_mensaje').value = s.pausa_mensaje || ''; punto = { lat: Number(s.envio_lat), lng: Number(s.envio_lng) };
+            if (mapa) mapa.poner(punto); guardado = JSON.stringify(leer()); revisar();
+        }
+        async function cargar() {
+            let s;
+            try { s = original = (await P.get(URL_AJUSTES + 'get_settings')).settings; poner(s); }
+            catch (e) { return P.fallo('No se pudo cargar la configuración. Recarga la página.'); }
+            try { mapa = await dcMapaPunto($('mapaTienda'), { punto, zoom: 15, alMover: p => { punto = p; revisar(); } }); }
+            catch (e) { $('mapaTienda').innerHTML = '<div class="p-vacio"><strong>El mapa no cargó</strong>Revisa tu conexión y recarga la página.</div>'; }
+        }
+        $('formAjustes').addEventListener('input', revisar);
+        $('btnDescartar').addEventListener('click', () => poner(original));
+        $('formAjustes').addEventListener('submit', async e => {
             e.preventDefault();
             if (!e.target.reportValidity() || !punto) return;
-            const datos = Object.fromEntries(NUM.map(k => [k, Number(el(k).value)]));
-            Object.assign(datos, { envio_lat: punto.lat, envio_lng: punto.lng, pedidos_pausados: el('pedidos_pausados').checked, pausa_mensaje: el('pausa_mensaje').value });
-            el('btnGuardar').disabled = true;
-            try {
-                const r = await (await window.dcFetchJson(URL_AJUSTES + 'save_settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) })).json();
-                Swal.fire({ icon: r.success ? 'success' : 'error', title: r.success ? r.message : 'No se guardó', text: r.success ? '' : r.message });
-            } catch (err) { Swal.fire('Sin conexión', 'No se pudo comunicar con el servidor', 'error'); }
-            el('btnGuardar').disabled = false;
+            const datos = leer(); $('btnGuardar').disabled = true;
+            try { const r = await P.json(URL_AJUSTES + 'save_settings', datos); if (r.success) { original = datos; guardado = JSON.stringify(datos); revisar(); P.toast('Configuración guardada'); } else P.fallo(r.message); }
+            catch (err) { P.fallo(); }
+            $('btnGuardar').disabled = false;
         });
-
-        el('btnRespaldo').addEventListener('click', async () => {
-            const b = el('btnRespaldo'); b.disabled = true;
+        window.addEventListener('beforeunload', e => { if (!$('barraGuardar').hidden) e.preventDefault(); });
+        $('btnRespaldo').addEventListener('click', async () => {
+            const b = $('btnRespaldo'); b.disabled = true;
             try {
-                const r = await window.dcFetchJson(URL_AJUSTES + 'backup_database', { method: 'POST' });
+                const r = await window.dcFetchJson('../backend/php/' + URL_AJUSTES + 'backup_database', { method: 'POST' });
                 if (!(r.headers.get('content-type') || '').includes('sql')) throw new Error((await r.json()).message);
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(await r.blob());
-                a.download = 'respaldo_districarnes_' + new Date().toLocaleDateString('en-CA') + '.sql';
-                a.click();
-            } catch (err) { Swal.fire('No se pudo crear el respaldo', err.message || '', 'error'); }
+                P.bajar(await r.blob(), `respaldo_districarnes_${P.dia(new Date())}.sql`); P.toast('Respaldo descargado');
+            } catch (err) { P.fallo(err.message); }
             b.disabled = false;
         });
-        cargarAjustes();
+        cargar();
     </script>
-    <script>
-        (function(){
-            var btn = document.getElementById('menuToggle');
-            if (!btn) return;
-            var sidebar = document.getElementById('sidebar');
-            var main = document.getElementById('mainContent');
-            btn.addEventListener('click', function(){
-                if (window.innerWidth <= 768){
-                    sidebar.classList.toggle('active');
-                } else {
-                    sidebar.classList.toggle('collapsed');
-                    if (main) main.classList.toggle('expanded');
-                }
-            });
-        })();
-
-    // Activar automáticamente el enlace del menú correspondiente a esta página
-    (function() {
-        var current = location.pathname.split('/').pop();
-        var links = document.querySelectorAll('.sidebar .nav-link');
-        links.forEach(function(a){
-            var href = a.getAttribute('href') || '';
-            var file = href.split('/').pop();
-            if (file === current) {
-                a.classList.add('active');
-            } else {
-                a.classList.remove('active');
-            }
-        });
-    })();
-    </script>
-<script src="../static/js/session_guard.js?v=20261230" defer></script>
-<script src="../static/js/network_guard.js?v=20261230" defer></script>
+    <script src="../static/js/session_guard.js?v=20261230c" defer></script>
+    <script src="../static/js/network_guard.js?v=20261230c" defer></script>
 </body>
-
 </html>

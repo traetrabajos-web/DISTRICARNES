@@ -12,6 +12,7 @@
    <link rel="stylesheet" href="./static/css/responsive.css?v=20261229" />
    <link rel="stylesheet" href="./static/css/theme.css?v=20261229" />
    <script src="./static/js/theme.js?v=20261229"></script>
+   <script src="./static/js/primera_visita.js?v=20261230c"></script>
    
     <link rel="stylesheet" href="./static/css/ajustes.css?v=20261229">
 </head>
