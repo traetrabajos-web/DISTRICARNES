@@ -167,7 +167,7 @@ include __DIR__ . '/includes/header.php';
     <?php include __DIR__ . '/includes/footer.php'; ?>
 
     <!-- Script de autenticación global -->
-    <script src="./static/js/user_profile.js?v=20261229"></script>
+    <script src="./static/js/user_profile.js?v=20261230"></script>
     <script src="./js/auth.js?v=20261229"></script>
     <script src="./static/js/cart_badge.js?v=20261229"></script>
     <script src="./static/js/history_favorites.js?v=20261229"></script>

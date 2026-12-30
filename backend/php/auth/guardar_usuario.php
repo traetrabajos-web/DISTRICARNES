@@ -119,7 +119,7 @@ try {
       celular VARCHAR(50) NOT NULL,
       correo_electronico VARCHAR(255) NOT NULL UNIQUE,
       contrasena VARCHAR(255) NOT NULL,
-      rol VARCHAR(50) NOT NULL DEFAULT 'trabajo',
+      rol VARCHAR(50) NOT NULL DEFAULT 'cliente',
       email_verified BOOLEAN NOT NULL DEFAULT FALSE,
       email_verified_at TIMESTAMP NULL,
       email_verify_token_hash VARCHAR(64) NULL,
@@ -158,7 +158,8 @@ try {
     INSERT INTO usuario (nombres_completos, cedula, direccion, celular, correo_electronico, contrasena, rol, email_verified, email_verify_token_hash, email_verify_expires)
     VALUES (?,?,?,?,?,?,?,?,?,?)
   ');
-  $rol = 'trabajo';
+  require_once __DIR__ . '/../core/roles.php';
+  $rol = dc_rol_cliente($conexion);
   $emailVerified = 0;
   $ok = $stmt->execute([$nombre, $cedula, $direccion, $celular, $correo, $hash, $rol, $emailVerified, $tokenHash, $expiresAt]);
 

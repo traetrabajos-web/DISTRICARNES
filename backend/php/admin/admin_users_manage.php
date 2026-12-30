@@ -55,7 +55,8 @@ $esUltimoAdmin = function (int $id) use ($conexion): bool {
 
 if ($action === 'set_role') {
   $id = (int)($_POST['user_id'] ?? 0);
-  $rol = ['user' => 'trabajo', 'staff' => 'admin', 'empleado' => 'empleado'][$_POST['user_type'] ?? ''] ?? null;
+  require_once __DIR__ . '/../core/roles.php';
+  $rol = ['user' => dc_rol_cliente($conexion), 'staff' => 'admin', 'empleado' => 'empleado'][$_POST['user_type'] ?? ''] ?? null;
   if ($id <= 0 || !$rol) $responder(false, 'Datos incompletos');
   if ($id === $yo && $rol !== 'admin') $responder(false, 'No puedes quitarte a ti mismo el acceso de administrador.');
   if ($rol !== 'admin' && $esUltimoAdmin($id)) $responder(false, 'Es el único administrador. Nombra otro antes de cambiarlo.');
@@ -119,7 +120,8 @@ if ($action === 'create' || $action === 'update') {
       $password = $generatedPassword;
   }
 
-  $role = 'trabajo';
+  require_once __DIR__ . '/../core/roles.php';
+  $role = dc_rol_cliente($conexion);
   if ($userType === 'staff') {
       $role = 'admin';
   } elseif ($userType === 'empleado') {

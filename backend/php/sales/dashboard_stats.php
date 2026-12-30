@@ -86,13 +86,13 @@ function safe_low_stock_count(PDO $db): int {
 }
 
 function safe_active_customers(PDO $db): int {
-  // Contar usuarios registrados que NO sean admin
+  // Contar clientes: ni administradores ni empleados
   // Asumiendo que 'cliente' o rol!='admin' son los clientes
   $cnt = 0;
   
   // Opción 1: Contar desde tabla 'usuario' filtrando rol
     if (table_exists_dashboard($db, 'usuario')) {
-      $sql = "SELECT COUNT(*) AS cnt FROM usuario WHERE rol != 'admin'";
+      $sql = "SELECT COUNT(*) AS cnt FROM usuario WHERE rol NOT IN ('admin','empleado')";
       try {
           if ($res = $db->query($sql)) {
             $row = $res->fetch(PDO::FETCH_ASSOC);
@@ -102,7 +102,7 @@ function safe_active_customers(PDO $db): int {
   }
   
   // Opción 2: Si existe tabla 'cliente', sumar también (evitando duplicados si fuera posible, pero aquí sumamos bruto)
-  // En este sistema parece que usuario con rol 'trabajo' o 'cliente' son los usuarios
+
   
   return $cnt;
 }

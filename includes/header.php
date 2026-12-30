@@ -11,6 +11,10 @@ if (!isset($activeNav)) $activeNav = '';
 if (!isset($headerExtra)) $headerExtra = '';
 $bp = $basePath;
 ?>
+    <script>
+        // Sesiones abiertas antes del cambio: el rol de los compradores ahora es "cliente"
+        try { [[localStorage, 'userData'], [sessionStorage, 'currentSession']].forEach(function (a) { var t = a[0].getItem(a[1]); if (t && /"(rol|role)":"trabajo"/.test(t)) a[0].setItem(a[1], t.replace(/"(rol|role)":"trabajo"/g, '"$1":"cliente"')); }); } catch (e) {}
+    </script>
     <header class="header ">
         <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
         <style>

@@ -76,7 +76,8 @@ try {
         ];
     } else {
         // User does not exist, create a new user
-        $rol = 'trabajo'; // default role
+        require_once __DIR__ . '/../core/roles.php';
+        $rol = dc_rol_cliente($conexion); // default role
         // Cedula adjustment for PostgreSQL
         $cedula = substr($facebookId, 0, 20); // Use Facebook ID as cedula
         $password = password_hash(bin2hex(random_bytes(16)), PASSWORD_BCRYPT); // Generate random password
@@ -126,4 +127,4 @@ try {
 
 echo json_encode($response);
 exit;
-?>
+?>

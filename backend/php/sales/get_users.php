@@ -42,7 +42,7 @@ try {
           celular VARCHAR(20),
           correo_electronico VARCHAR(100) NOT NULL,
           contrasena VARCHAR(255) NOT NULL,
-          rol VARCHAR(10) NOT NULL DEFAULT 'trabajo',
+          rol VARCHAR(10) NOT NULL DEFAULT 'cliente',
           created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
           updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
           email_verified BOOLEAN DEFAULT FALSE

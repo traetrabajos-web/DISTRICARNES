@@ -246,7 +246,7 @@ try {
 $customersData = [];
 try {
     // Nuevos
-    $stmt = $conexion->prepare("SELECT COUNT(*) as count FROM usuario WHERE \"$userDateCol\" BETWEEN :start AND :end AND \"$userRoleCol\" != 'admin'");
+    $stmt = $conexion->prepare("SELECT COUNT(*) as count FROM usuario WHERE \"$userDateCol\" BETWEEN :start AND :end AND \"$userRoleCol\" NOT IN ('admin','empleado')");
     $stmt->execute(['start' => $startDate . ' 00:00:00', 'end' => $endDate . ' 23:59:59']);
     $newCust = $stmt->fetch(PDO::FETCH_ASSOC)['count'];
     
@@ -259,7 +259,7 @@ try {
     $recurringCust = $stmt->fetch(PDO::FETCH_ASSOC)['count'];
     
     // Total clientes
-    $stmt = $conexion->query("SELECT COUNT(*) as count FROM usuario WHERE \"$userRoleCol\" != 'admin'");
+    $stmt = $conexion->query("SELECT COUNT(*) as count FROM usuario WHERE \"$userRoleCol\" NOT IN ('admin','empleado')");
     $totalCust = $stmt->fetch(PDO::FETCH_ASSOC)['count'];
     
     $retention = $totalCust > 0 ? round(($recurringCust / $totalCust) * 100, 1) : 0;

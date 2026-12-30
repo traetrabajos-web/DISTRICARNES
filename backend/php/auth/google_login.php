@@ -102,7 +102,8 @@ try {
         ];
     } else {
         // Rol por defecto compatible con restricción CHECK
-        $rol = 'trabajo';
+        require_once __DIR__ . '/../core/roles.php';
+        $rol = dc_rol_cliente($conexion);
         $cedula = substr($userid ?: bin2hex(random_bytes(8)), 0, 20);
         $password = password_hash(bin2hex(random_bytes(16)), PASSWORD_BCRYPT);
         $direccion_placeholder = 'No especificada';

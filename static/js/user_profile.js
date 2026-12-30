@@ -1,6 +1,8 @@
 (function () {
   function el(id) { return document.getElementById(id); }
 
+  function nombreRol(r) { return { admin: 'Administrador', empleado: 'Empleado' }[r] || 'Cliente'; }
+
   function toTitleCase(str) {
     if (!str) return '';
     return str.toLowerCase().split(' ').map(function(word) {
@@ -68,7 +70,7 @@
     var nameRaw = u.nombres_completos || u.nombre || 'Usuario';
     el('ovName').textContent = toTitleCase(nameRaw);
     el('ovEmail').textContent = u.correo_electronico || u.email || '';
-    el('ovRole').textContent = u.rol || '';
+    el('ovRole').textContent = nombreRol(u.rol);
     var initials = String(el('ovName').textContent || 'U').charAt(0).toUpperCase();
     var av = document.getElementById('profileInitial'); if (av) av.textContent = initials;
     // Previsualizar foto si existe
@@ -96,7 +98,7 @@
           var nameRaw = d.user.nombres_completos || 'Usuario';
           el('ovName').textContent = toTitleCase(nameRaw);
           el('ovEmail').textContent = d.user.correo_electronico || '';
-          el('ovRole').textContent = d.user.rol || '';
+          el('ovRole').textContent = nombreRol(d.user.rol);
           el('fullName').value = toTitleCase(nameRaw);
           el('email').value = d.user.correo_electronico || '';
           var av = document.getElementById('profileInitial'); if (av) { av.textContent = String(el('ovName').textContent || 'U').charAt(0).toUpperCase(); }
