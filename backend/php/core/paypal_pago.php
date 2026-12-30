@@ -45,8 +45,8 @@ function dc_tasa_dolar(PDO $db): ?array {
 
 function dc_a_dolares(float $cop, float $tasa): float { return max(0.01, round($cop / $tasa, 2)); }
 
-/** Crea el cobro en PayPal y devuelve la dirección donde el cliente lo aprueba. */
-function dc_paypal_iniciar(PDO $db, array $usuario, array $in, string $urlTienda): string {
+/** Crea el cobro en PayPal. Devuelve ['id', 'url']: el id lo usa la ventana de pago y la url es la página de PayPal. */
+function dc_paypal_iniciar(PDO $db, array $usuario, array $in, string $urlTienda): array {
     $datos = ['items' => $in['items'] ?? [], 'delivery' => ($in['delivery'] ?? '') === 'punto' ? 'punto' : 'domicilio', 'coupon' => isset($in['coupon']) ? (string)$in['coupon'] : null,
         'address' => is_array($in['address'] ?? null) ? $in['address'] : [], 'schedule' => is_array($in['schedule'] ?? null) ? $in['schedule'] : []];
     $calc = dc_calcular_pedido($db, $datos['items'], $datos['delivery'], $datos['coupon'], $datos['address']);
@@ -56,13 +56,12 @@ function dc_paypal_iniciar(PDO $db, array $usuario, array $in, string $urlTienda
     dc_paypal_tabla($db);
     $moneda = dc_paypal_cfg()['moneda']; $monto = dc_a_dolares($calc['total'], $t['tasa']);
     $n = count($calc['lineas']);
-    $o = dc_paypal('POST', '/v2/checkout/orders', [
+    $aspecto = ['brand_name' => 'DistriCarnes', 'locale' => 'es-CO', 'shipping_preference' => 'NO_SHIPPING', 'user_action' => 'PAY_NOW',
+        'return_url' => $urlTienda . '/checkout/paypal_retorno.php', 'cancel_url' => $urlTienda . '/checkout/paypal_retorno.php?cancelado=1'];
+    // En la ventana de la tienda el cliente elige cuenta o tarjeta, así que no se fija el medio
+    $o = dc_paypal('POST', '/v2/checkout/orders', (!empty($in['ventana']) ? ['application_context' => $aspecto] : ['payment_source' => ['paypal' => ['experience_context' => $aspecto]]]) + [
         'intent' => 'CAPTURE',
         'purchase_units' => [['description' => 'Pedido DistriCarnes: ' . $n . ($n === 1 ? ' producto' : ' productos'), 'amount' => ['currency_code' => $moneda, 'value' => number_format($monto, 2, '.', '')]]],
-        'payment_source' => ['paypal' => ['experience_context' => [
-            'brand_name' => 'DistriCarnes', 'locale' => 'es-CO', 'shipping_preference' => 'NO_SHIPPING', 'user_action' => 'PAY_NOW',
-            'return_url' => $urlTienda . '/checkout/paypal_retorno.php', 'cancel_url' => $urlTienda . '/checkout/paypal_retorno.php?cancelado=1',
-        ]]],
     ], bin2hex(random_bytes(16)));
     $url = '';
     foreach ($o['links'] ?? [] as $l) if (in_array($l['rel'] ?? '', ['payer-action', 'approve'], true)) $url = (string)$l['href'];
@@ -70,7 +69,7 @@ function dc_paypal_iniciar(PDO $db, array $usuario, array $in, string $urlTienda
     if (empty($o['id']) || !preg_match('/(^|\.)paypal\.com$/', $host) && $host !== '127.0.0.1') throw new DcPaypalError('Respuesta inesperada de PayPal.', 200, 'SIN_ENLACE');
     $db->prepare('INSERT INTO paypal_pagos (paypal_id, user_id, user_email, user_name, datos, total_cop, tasa, monto, moneda) VALUES (?,?,?,?,?::jsonb,?,?,?,?)')
        ->execute([$o['id'], (int)$usuario['id'], $usuario['email'], $usuario['nombre'], json_encode($datos), $calc['total'], $t['tasa'], $monto, $moneda]);
-    return $url;
+    return ['id' => $o['id'], 'url' => $url];
 }
 
 /** Vuelve a crear el pedido con lo que el cliente aprobó y aparta el stock. Devuelve el id. */

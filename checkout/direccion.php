@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="../static/css/base.css?v=20261229" />
     <link rel="stylesheet" href="../static/css/theme.css?v=20261229" />
     <link rel="stylesheet" href="../static/css/cart.css?v=20261229" />
-    <link rel="stylesheet" href="../static/css/Estilo_direccion_compra.css?v=20261230">
+    <link rel="stylesheet" href="../static/css/Estilo_direccion_compra.css?v=20261230b">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.1/css/all.min.css"
         integrity="sha512-MV7K8+y+gLIBoVD59lQIYicR65iaqukzvf/nwasF0nqhPay5w/9lJmVM2hMDcnK1OnMGCdVK+iQrJ7lzPJQd1w=="
@@ -23,6 +23,7 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="../static/js/csrf_client.js?v=20261229"></script>
     <script src="../static/js/mapa_punto.js?v=20261230"></script>
+    <script src="../static/js/paypal_ventana.js?v=20261230"></script>
     <script src="../static/js/theme.js?v=20261229"></script>
     <script src="../static/js/primera_visita.js?v=20261230c"></script>
     <link rel="stylesheet" href="../static/css/ajustes.css?v=20261229">
@@ -186,7 +187,7 @@
                     <i class="fab fa-paypal" style="font-size:22px; margin-right:8px; color:#0070e0;" aria-hidden="true"></i>
                     <div style="flex:1">
                         <div class="title">PayPal</div>
-                        <small class="muted" style="display:block">Con tu cuenta PayPal o tarjeta. Se cobra en dólares</small>
+                        <small class="muted" style="display:block">Con tu cuenta o con tarjeta, sin salir de la tienda. Se cobra en dólares</small>
                         <div id="paypalPanel" class="hidden" style="margin-top:8px;">
                             <small id="paypalValor" style="display:block" aria-live="polite"></small>
                             <?php if ($paypalPruebas): ?><small style="display:block; margin-top:4px; font-weight:700;">Modo de prueba: no se cobra dinero real</small><?php endif; ?>
@@ -638,34 +639,47 @@
             const pp = CheckoutState.payMethod === 'paypal';
             document.getElementById('paypalPanel')?.classList.toggle('hidden', !pp);
             document.getElementById('finishCheckout').textContent = pp ? 'Pagar con PayPal' : 'Continuar';
-            if (pp) valorPaypal();
+            if (!pp) return;
+            valorPaypal();
+            dcPaypalVentana.preparar({
+                cliente: <?= json_encode($paypalActivo ? dc_paypal_cfg()['id'] : '', JSON_HEX_TAG) ?>, pruebas: <?= json_encode($paypalPruebas) ?>,
+                total: () => ({ cop: CheckoutState.orderTotal, usd: CheckoutState.dolares }),
+                datos: datosPaypal,
+                pedir: async (u, d) => (await window.dcFetchJson(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) })).json(),
+                enPagina: paypalEnPagina,
+                alPagar: pedido => {
+                    // Se vacía el carrito y se envía la factura al correo del cliente
+                    try { sessionStorage.removeItem('cartPromo'); const k = getCartKey(); if (k) localStorage.setItem(k, '[]'); window.dispatchEvent(new CustomEvent('cart:updated', { detail: { items: [] } })); } catch (e) {}
+                    try { markProgressComplete(); } catch (e) {}
+                    window.dcFetchJson('../backend/php/orders/send_invoice_email.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order_id: pedido }) }).catch(() => {});
+                }
+            });
         }
+        const datosPaypal = () => ({ items: getCart(), delivery: CheckoutState.delivery, address: CheckoutState.address, schedule: CheckoutState.schedule, coupon: CheckoutState.coupon || null });
         async function valorPaypal() {
             const el = document.getElementById('paypalValor'); if (!el) return;
-            const total = CheckoutState.orderTotal; el.textContent = 'Calculando el valor en dólares…';
+            const total = CheckoutState.orderTotal; if (!(total > 0)) { el.textContent = ''; return; } CheckoutState.dolares = 0; el.textContent = 'Calculando el valor en dólares…';
             let t = null;
             try { t = await (await fetch('/backend/php/orders/shipping_quote.php?tasa=1')).json(); } catch (e) {}
             const n = (v, d) => Number(v).toLocaleString('es-CO', { minimumFractionDigits: d, maximumFractionDigits: d });
-            el.textContent = t && t.ok ? `Pagarás US$${n(Math.max(0.01, Math.round(total / t.tasa * 100) / 100), 2)} (dólar a ${formatCurrency(t.tasa)})` : 'Verás el valor en dólares en la página de PayPal.';
+            if (t && t.ok) CheckoutState.dolares = Math.max(0.01, Math.round(total / t.tasa * 100) / 100);
+            el.textContent = t && t.ok ? `Pagarás US$${n(CheckoutState.dolares, 2)} (dólar a ${formatCurrency(t.tasa)})` : 'Verás el valor en dólares en la página de PayPal.';
         }
-        async function startPaypal() {
-            const btn = document.getElementById('finishCheckout');
-            btn.disabled = true; btn.textContent = 'Abriendo PayPal…';
-            let error = 'Se interrumpió la conexión. No se te cobró nada. Inténtalo de nuevo.';
+        // Respaldo si el navegador no deja cargar la ventana: paga en la página de PayPal y vuelve
+        async function paypalEnPagina() {
             try {
-                const res = await window.dcFetchJson('../backend/php/payments/create_paypal_order.php', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ items: getCart(), delivery: CheckoutState.delivery, address: CheckoutState.address, schedule: CheckoutState.schedule, coupon: CheckoutState.coupon || null })
-                });
+                const res = await window.dcFetchJson('../backend/php/payments/create_paypal_order.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datosPaypal()) });
                 const r = await res.json();
-                if (r && r.ok && r.url) { window.location.href = r.url; return; }
-                error = (r && r.error) || error;
-            } catch (e) {}
-            btn.disabled = false; btn.textContent = 'Pagar con PayPal';
-            Swal.fire({ icon: 'error', title: 'No se abrió PayPal', text: error, confirmButtonText: 'Entendido' });
+                if (r && r.ok && r.url) { window.location.href = r.url; return ''; }
+                return (r && r.error) || 'No se abrió PayPal. No se te cobró nada.';
+            } catch (e) { return 'Se interrumpió la conexión. No se te cobró nada.'; }
         }
-        // Si vuelve con el botón Atrás del navegador, el botón queda listo otra vez
-        window.addEventListener('pageshow', e => { if (e.persisted) { document.getElementById('finishCheckout').disabled = false; mostrarPaypal(); } });
+        // El navegador puede recordar la opción marcada de una visita anterior: se toma en cuenta
+        function tomarPagoMarcado() {
+            const r = document.querySelector('input[name="pay"]:checked');
+            if (r && CheckoutState.payMethod !== r.value) r.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        window.addEventListener('pageshow', () => setTimeout(tomarPagoMarcado, 0));
 
         async function startPayU() {
             if (!isLoggedIn()) {
@@ -1115,6 +1129,7 @@
                     });
                     return;
                 }
+                tomarPagoMarcado();
                 if (!CheckoutState.payMethod) {
                     Swal.fire({
                         icon: 'info',
@@ -1128,7 +1143,23 @@
                     return;
                 }
                 if (CheckoutState.payMethod === 'paypal') {
-                    startPaypal();
+                    if (!isLoggedIn()) {
+                        Swal.fire({
+                            icon: 'info',
+                            title: 'Debes iniciar sesión',
+                            text: 'Para pagar con PayPal, inicia sesión.',
+                            confirmButtonText: 'Iniciar sesión'
+                        }).then(() => {
+                            sessionStorage.setItem('postLoginRedirect', window.location.pathname);
+                            if (typeof window.openAuthModal === 'function') {
+                                window.openAuthModal('login');
+                            } else {
+                                window.location.href = '../login/login.php?returnUrl=' + encodeURIComponent(window.location.pathname);
+                            }
+                        });
+                        return;
+                    }
+                    dcPaypalVentana.abrir();
                     return;
                 }
                 if (CheckoutState.payMethod === 'payu') {

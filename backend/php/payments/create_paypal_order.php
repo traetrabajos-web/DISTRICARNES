@@ -17,7 +17,7 @@ if (!is_array($in)) $sale(['ok' => false, 'error' => 'Datos no válidos']);
 
 $u = dc_usuario_actual($conexion);
 if (!$u) $sale(['ok' => false, 'error' => 'Tu sesión terminó. Inicia sesión de nuevo para completar el pedido.', 'code' => 'login_required']);
-if (!dc_rate_limit_consume('paypal:' . dc_client_ip(), 12, 600)['allowed']) $sale(['ok' => false, 'error' => 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.'], 429);
+if (!dc_rate_limit_consume('paypal:' . dc_client_ip(), 25, 600)['allowed']) $sale(['ok' => false, 'error' => 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.'], 429);
 
 try {
     $st = $conexion->prepare('SELECT email_verified FROM usuario WHERE id_usuario = ?');
@@ -26,7 +26,7 @@ try {
     $st->closeCursor();
     $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
     $tienda = ($https ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . preg_replace('#/backend/php/.*$#', '', $_SERVER['SCRIPT_NAME']);
-    $sale(['ok' => true, 'url' => dc_paypal_iniciar($conexion, $u, $in, $tienda)]);
+    $sale(['ok' => true] + dc_paypal_iniciar($conexion, $u, $in, $tienda));
 } catch (DcPedidoError $e) {
     $sale($e->respuesta());
 } catch (Throwable $e) {
