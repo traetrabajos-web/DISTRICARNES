@@ -304,6 +304,8 @@ include __DIR__ . '/includes/header.php';
             <?php endif; ?>
             <div class="hero-overlay"></div>
         </div>
+        <!-- Puntos rojos conectados: se juntan con el cursor y se separan con el clic -->
+        <canvas id="fondoPuntos" aria-hidden="true"></canvas>
         <section id="hero1section"
             class=" relative max-w-7xl mx-auto px-20 py-[150px] flex flex-col md:flex-row items-center md:items-start gap-12 ">
 
@@ -362,6 +364,15 @@ include __DIR__ . '/includes/header.php';
             z-index: -3;
             overflow: hidden;
             background: #0a0505;
+        }
+
+        #fondoPuntos {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
         }
 
         #hero-video {
@@ -537,6 +548,8 @@ include __DIR__ . '/includes/header.php';
           };
         })();
     </script>
+
+    <script src="./static/js/fondo_puntos.js?v=20261230"></script>
 
     <section class="brand-marquee" aria-label="Marcas y servicios">
         <style>
