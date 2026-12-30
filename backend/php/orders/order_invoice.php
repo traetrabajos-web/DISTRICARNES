@@ -125,6 +125,7 @@ thead { display: table-header-group; } tr { break-inside: avoid; }
         </div>
         <div><h2>Pago</h2>
             <p>De <?= $h(mb_strtolower($p['forma'])) ?></p><p class="g"><?= $h($p['medio']) ?></p>
+            <?php if ($p['dolares']): ?><p class="g"><?= $h($p['dolares']) ?></p><?php endif; ?>
             <?php if ($p['referencia']): ?><p class="g">Ref. <?= $h($p['referencia']) ?></p><?php endif; ?>
         </div>
     </section>

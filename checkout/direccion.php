@@ -37,6 +37,9 @@
     include __DIR__ . '/../includes/header-scripts.php';
     require_once __DIR__ . '/../backend/php/core/payu_config.php';
     $payuActivo = payu_is_configured();
+    require_once __DIR__ . '/../backend/php/core/paypal_config.php';
+    $paypalActivo = dc_paypal_activo();
+    $paypalPruebas = $paypalActivo && !dc_paypal_cfg()['live'];
     ?>
 
     <main class="container" id="main-content">
@@ -174,8 +177,24 @@
         <section class="card step" id="stepPayment">
             <header>Elige cómo pagar</header>
             <div class="content">
-                <?php if ($payuActivo): ?>
+                <?php if ($payuActivo || $paypalActivo): ?>
                 <div style="font-weight:700; margin:8px 0 6px 0;">Pago instantáneo</div>
+                <?php endif; ?>
+                <?php if ($paypalActivo): ?>
+                <label class="payment-method" id="paypalMethod" style="cursor:pointer">
+                    <input type="radio" name="pay" value="paypal" id="payPayPal" />
+                    <i class="fab fa-paypal" style="font-size:22px; margin-right:8px; color:#0070e0;" aria-hidden="true"></i>
+                    <div style="flex:1">
+                        <div class="title">PayPal</div>
+                        <small class="muted" style="display:block">Con tu cuenta PayPal o tarjeta. Se cobra en dólares</small>
+                        <div id="paypalPanel" class="hidden" style="margin-top:8px;">
+                            <small id="paypalValor" style="display:block" aria-live="polite"></small>
+                            <?php if ($paypalPruebas): ?><small style="display:block; margin-top:4px; font-weight:700;">Modo de prueba: no se cobra dinero real</small><?php endif; ?>
+                        </div>
+                    </div>
+                </label>
+                <?php endif; ?>
+                <?php if ($payuActivo): ?>
 
                 <div class="payment-method">
                     <input type="radio" name="pay" value="payu" id="payPayU" />
@@ -557,6 +576,7 @@
             const aviso = document.getElementById('summaryProblem');
             aviso.textContent = problema; aviso.style.display = problema ? 'block' : 'none';
             CheckoutState.orderTotal = total;
+            if (CheckoutState.payMethod === 'paypal') valorPaypal();
         }
 
         // Mapa de entrega
@@ -611,6 +631,41 @@
                 return null;
             }
         }
+
+        // PayPal: el servidor calcula el valor y crea el cobro; el cliente lo aprueba en la página de PayPal
+        // y vuelve a checkout/paypal_retorno.php
+        function mostrarPaypal() {
+            const pp = CheckoutState.payMethod === 'paypal';
+            document.getElementById('paypalPanel')?.classList.toggle('hidden', !pp);
+            document.getElementById('finishCheckout').textContent = pp ? 'Pagar con PayPal' : 'Continuar';
+            if (pp) valorPaypal();
+        }
+        async function valorPaypal() {
+            const el = document.getElementById('paypalValor'); if (!el) return;
+            const total = CheckoutState.orderTotal; el.textContent = 'Calculando el valor en dólares…';
+            let t = null;
+            try { t = await (await fetch('/backend/php/orders/shipping_quote.php?tasa=1')).json(); } catch (e) {}
+            const n = (v, d) => Number(v).toLocaleString('es-CO', { minimumFractionDigits: d, maximumFractionDigits: d });
+            el.textContent = t && t.ok ? `Pagarás US$${n(Math.max(0.01, Math.round(total / t.tasa * 100) / 100), 2)} (dólar a ${formatCurrency(t.tasa)})` : 'Verás el valor en dólares en la página de PayPal.';
+        }
+        async function startPaypal() {
+            const btn = document.getElementById('finishCheckout');
+            btn.disabled = true; btn.textContent = 'Abriendo PayPal…';
+            let error = 'Se interrumpió la conexión. No se te cobró nada. Inténtalo de nuevo.';
+            try {
+                const res = await window.dcFetchJson('../backend/php/payments/create_paypal_order.php', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ items: getCart(), delivery: CheckoutState.delivery, address: CheckoutState.address, schedule: CheckoutState.schedule, coupon: CheckoutState.coupon || null })
+                });
+                const r = await res.json();
+                if (r && r.ok && r.url) { window.location.href = r.url; return; }
+                error = (r && r.error) || error;
+            } catch (e) {}
+            btn.disabled = false; btn.textContent = 'Pagar con PayPal';
+            Swal.fire({ icon: 'error', title: 'No se abrió PayPal', text: error, confirmButtonText: 'Entendido' });
+        }
+        // Si vuelve con el botón Atrás del navegador, el botón queda listo otra vez
+        window.addEventListener('pageshow', e => { if (e.persisted) { document.getElementById('finishCheckout').disabled = false; mostrarPaypal(); } });
 
         async function startPayU() {
             if (!isLoggedIn()) {
@@ -917,6 +972,7 @@
             document.querySelectorAll('input[name="pay"]').forEach(r => {
                 r.addEventListener('change', () => {
                     CheckoutState.payMethod = r.value;
+                    mostrarPaypal();
                     if (r.value === 'payu') {
                         ensurePayU();
                     } else {
@@ -1069,6 +1125,10 @@
                 if (CheckoutState.delivery !== 'punto' && !hayDireccion()) {
                     showStep('stepAddress');
                     Swal.fire({ icon: 'info', title: 'Falta la dirección de entrega' });
+                    return;
+                }
+                if (CheckoutState.payMethod === 'paypal') {
+                    startPaypal();
                     return;
                 }
                 if (CheckoutState.payMethod === 'payu') {

@@ -21,12 +21,14 @@ try {
             'envio_base' => ['El valor base', 500000], 'envio_km_incluidos' => ['Los km incluidos', 100],
             'envio_por_km' => ['El valor por km', 100000], 'envio_por_kilo' => ['El valor por kilo', 100000],
             'envio_gratis_desde' => ['El envío gratis', 100000000], 'envio_km_max' => ['La distancia máxima', 1000],
+            'paypal_tasa' => ['El valor del dólar', 20000],
         ];
         foreach ($limites as $k => [$nombre, $max]) {
             if (!array_key_exists($k, $d)) continue;
             if (!is_numeric($d[$k]) || $d[$k] < 0 || $d[$k] > $max) $json(['success' => false, 'message' => "$nombre debe ser un número entre 0 y " . number_format($max, 0, ',', '.') . '.']);
             $cfg[$k] = (float)$d[$k];
         }
+        if ($cfg['paypal_tasa'] > 0 && $cfg['paypal_tasa'] < 500) $json(['success' => false, 'message' => 'Escribe cuántos pesos vale un dólar, por ejemplo 4000. Déjalo en 0 para usar la TRM.']);
         if (isset($d['envio_lat']) || isset($d['envio_lng'])) {
             $p = dc_punto(['lat' => $d['envio_lat'] ?? null, 'lng' => $d['envio_lng'] ?? null]);
             if (!$p) $json(['success' => false, 'message' => 'Marca en el mapa dónde está la tienda.']);
@@ -52,6 +54,18 @@ try {
         foreach (['fact_res_fecha', 'fact_res_vence'] as $k) if ($cfg[$k] !== '' && !DateTime::createFromFormat('!Y-m-d', $cfg[$k])) $json(['success' => false, 'message' => 'Una fecha de la autorización no es válida.']);
         dc_config_guardar($conexion, $cfg);
         $json(['success' => true, 'message' => 'Configuración guardada', 'settings' => $cfg]);
+    }
+
+    if ($accion === 'test_paypal') {
+        require_once __DIR__ . '/../core/paypal_pago.php';
+        $c = dc_paypal_cfg(); $modo = $c['live'] ? 'cobros reales' : 'modo de prueba';
+        try { dc_paypal_token(); }
+        catch (DcPaypalError $e) {
+            $json(['success' => false, 'message' => ['SIN_CREDENCIALES' => 'Faltan las variables PAYPAL_CLIENT_ID y PAYPAL_SECRET en el servidor.', 'CREDENCIALES' => "PayPal rechazó las credenciales en $modo. Revisa que sean de ese modo y que estén completas."][$e->motivo] ?? 'PayPal no respondió. Inténtalo de nuevo.']);
+        }
+        $t = dc_tasa_dolar($conexion);
+        if (!$t) $json(['success' => false, 'message' => 'PayPal está conectado, pero no se pudo consultar la TRM. Escribe un valor fijo del dólar.']);
+        $json(['success' => true, 'message' => "Conectado, $modo. Dólar a $" . number_format($t['tasa'], 2, ',', '.') . ($t['origen'] === 'trm' ? ' (TRM de hoy)' : ' (valor fijo)') . '. ' . ($c['webhook'] === '' ? 'Falta registrar el webhook.' : 'Webhook registrado.')]);
     }
 
     if ($accion === 'backup_database') {

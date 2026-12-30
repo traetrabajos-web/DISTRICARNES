@@ -1,50 +1,35 @@
 <?php
-require_once __DIR__ . '/../core/paypal_config.php';
+// Inicia un pago con PayPal. El navegador manda el carrito; el valor lo calcula el servidor.
+header('Content-Type: application/json; charset=utf-8');
+define('BYPASS_SECURITY', true);
+require_once __DIR__ . '/../core/conexion.php';
+require_once __DIR__ . '/../core/csrf.php';
+require_once __DIR__ . '/../core/sesion.php';
+require_once __DIR__ . '/../core/rate_limit.php';
+require_once __DIR__ . '/../core/paypal_pago.php';
 
-$input = read_json_input();
-$amount = isset($input['amount']) ? sprintf('%.2f', floatval($input['amount'])) : '0.00';
-if ($amount === '0.00'){
-  json_response(['error' => 'Amount must be greater than 0'], 400);
-}
+$sale = function (array $r, int $http = 200) { http_response_code($http); echo json_encode($r, JSON_UNESCAPED_UNICODE); exit; };
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') $sale(['ok' => false, 'error' => 'Método no permitido'], 405);
+dc_csrf_require();
+if (!dc_paypal_activo()) $sale(['ok' => false, 'error' => 'El pago con PayPal no está disponible por ahora. Elige otro medio de pago.']);
+$in = json_decode(file_get_contents('php://input'), true);
+if (!is_array($in)) $sale(['ok' => false, 'error' => 'Datos no válidos']);
 
-$token = paypal_get_access_token($PAYPAL_CONFIG, $PAYPAL_BASE_URL);
-if (!$token){ json_response(['error' => 'Unable to authenticate with PayPal'], 500); }
+$u = dc_usuario_actual($conexion);
+if (!$u) $sale(['ok' => false, 'error' => 'Tu sesión terminó. Inicia sesión de nuevo para completar el pedido.', 'code' => 'login_required']);
+if (!dc_rate_limit_consume('paypal:' . dc_client_ip(), 12, 600)['allowed']) $sale(['ok' => false, 'error' => 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.'], 429);
 
-$currency = defined('PAYPAL_CURRENCY') ? PAYPAL_CURRENCY : 'COP';
-$body = [
-  'intent' => 'CAPTURE',
-  'purchase_units' => [[
-    'amount' => [ 'currency_code' => $currency, 'value' => $amount ],
-  ]],
-];
-
-$ch = curl_init();
-curl_setopt_array($ch, [
-  CURLOPT_URL => $PAYPAL_BASE_URL . '/v2/checkout/orders',
-  CURLOPT_POST => true,
-  CURLOPT_RETURNTRANSFER => true,
-  CURLOPT_HTTPHEADER => [
-    'Content-Type: application/json',
-    'Authorization: Bearer ' . $token,
-  ],
-  CURLOPT_POSTFIELDS => json_encode($body),
-]);
-// SSL verify fallback para entornos locales sin cacerts
-$skipVerify = getenv('PAYPAL_SKIP_SSL_VERIFY') === '1';
-curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $skipVerify ? 0 : 1);
-curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, $skipVerify ? 0 : 2);
-$res = curl_exec($ch);
-if ($res === false){
-  $err = curl_error($ch);
-  curl_close($ch);
-  json_response(['error' => 'Curl error: ' . $err], 500);
-}
-$code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-curl_close($ch);
-$json = json_decode($res, true);
-
-if ($code >= 200 && $code < 300){
-  json_response(['id' => $json['id'] ?? null, 'status' => $json['status'] ?? null, 'raw' => $json]);
-} else {
-  json_response(['error' => 'PayPal API error', 'status_code' => $code, 'raw' => $json], $code);
+try {
+    $st = $conexion->prepare('SELECT email_verified FROM usuario WHERE id_usuario = ?');
+    $st->execute([$u['id']]);
+    if (!in_array($st->fetchColumn(), [true, 't', '1', 1], true)) $sale(['ok' => false, 'error' => 'Debes verificar tu correo para poder comprar.', 'code' => 'email_not_verified']);
+    $st->closeCursor();
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+    $tienda = ($https ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . preg_replace('#/backend/php/.*$#', '', $_SERVER['SCRIPT_NAME']);
+    $sale(['ok' => true, 'url' => dc_paypal_iniciar($conexion, $u, $in, $tienda)]);
+} catch (DcPedidoError $e) {
+    $sale($e->respuesta());
+} catch (Throwable $e) {
+    error_log('create_paypal_order: ' . $e->getMessage() . ($e instanceof DcPaypalError ? ' ' . $e->motivo : ''));
+    $sale(['ok' => false, 'error' => 'No pudimos abrir PayPal. No se te cobró nada. Inténtalo de nuevo o elige otro medio de pago.']);
 }

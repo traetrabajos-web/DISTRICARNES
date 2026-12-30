@@ -107,6 +107,14 @@ function dc_factura_cargar(PDO $db, int $orderId): ?array {
     $anulada = $estado === 'CANCELLED';
     $pagada = !$anulada && (in_array($estado, ['PAID', 'COMPLETED'], true) || in_array($o['payment_confirmed'], [true, 't', '1', 1], true));
 
+    $dolares = '';
+    if ($pm === 'paypal') {
+        try {
+            $st = $db->prepare('SELECT monto, tasa FROM paypal_pagos WHERE paypal_id = ?'); $st->execute([(string)$o['paypal_id']]);
+            if ($x = $st->fetch(PDO::FETCH_ASSOC)) $dolares = 'US$' . number_format((float)$x['monto'], 2, ',', '.') . ', dólar a $' . number_format((float)$x['tasa'], 2, ',', '.');
+        } catch (Throwable $e) { /* pedidos anteriores a esta tabla */ }
+    }
+
     $nit = trim((string)$cfg['fact_nit']) ?: (string)(getenv('COMPANY_NIT') ?: '');
     $res = null;
     if ($cfg['fact_res_numero'] !== '') {
@@ -130,7 +138,7 @@ function dc_factura_cargar(PDO $db, int $orderId): ?array {
             'correo' => (string)$o['user_email'], 'telefono' => trim((string)($cli['celular'] ?? '')),
         ],
         'entrega' => ['tienda' => $tienda, 'direccion' => $tienda ? DC_DIRECCION : ($calle ?: trim((string)($cli['direccion'] ?? ''))), 'notas' => $tienda ? '' : trim((string)($dir['notes'] ?? ''))],
-        'pago' => ['forma' => 'Contado', 'medio' => $medio, 'estado' => $anulada ? 'Anulada' : ($pagada ? 'Pagada' : 'Por pagar'), 'referencia' => (string)($o['transaction_id'] ?: $o['paypal_id'])],
+        'pago' => ['forma' => 'Contado', 'medio' => $medio, 'estado' => $anulada ? 'Anulada' : ($pagada ? 'Pagada' : 'Por pagar'), 'dolares' => $dolares, 'referencia' => (string)($o['transaction_id'] ?: $o['paypal_id'])],
         'lineas' => $lineas, 'kilos' => $kilos, 'subtotal' => $subtotal, 'descuento' => $descuento, 'cupon' => $cupon, 'envio' => $envio, 'iva' => 0.0, 'total' => $total,
         'resolucion' => $res, 'nota' => $cfg['fact_nota'], 'correo_cliente' => $o['user_email'],
     ];

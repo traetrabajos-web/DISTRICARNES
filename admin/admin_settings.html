@@ -14,22 +14,22 @@
             } catch (e) { location.href = '../index.php'; }
         })();
     </script>
-    <script src="js/admin_session.js?v=20261230e"></script>
-    <script src="js/admin_onboarding.js?v=20261230e"></script>
-    <script src="../static/js/auth_modal.js?v=20261230e"></script>
-    <link rel="stylesheet" href="../static/css/theme.css?v=20261230e">
-    <script src="../static/js/theme.js?v=20261230e"></script>
+    <script src="js/admin_session.js?v=20261230f"></script>
+    <script src="js/admin_onboarding.js?v=20261230f"></script>
+    <script src="../static/js/auth_modal.js?v=20261230f"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261230f">
+    <script src="../static/js/theme.js?v=20261230f"></script>
     <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230e">
-    <link rel="stylesheet" href="css/panel_menu.css?v=20261230e">
-    <link rel="stylesheet" href="css/panel_app.css?v=20261230e">
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230f">
+    <link rel="stylesheet" href="css/panel_menu.css?v=20261230f">
+    <link rel="stylesheet" href="css/panel_app.css?v=20261230f">
 </head>
 <body class="panel">
     <nav id="sidebar"></nav>
-    <script src="js/panel_menu.js?v=20261230e"></script>
+    <script src="js/panel_menu.js?v=20261230f"></script>
 
     <main id="mainContent"><div class="p-ancho">
         <div class="p-barra">
@@ -39,7 +39,7 @@
             <div class="p-derecha"><span class="dc-theme-target"></span></div>
         </div>
         <div class="p-conf">
-            <nav aria-label="Secciones"><a href="#envios">Envíos</a><a href="#tienda">Ubicación</a><a href="#pausa">Recibir pedidos</a><a href="#factura">Factura</a><a href="#respaldo">Respaldo y acceso</a></nav>
+            <nav aria-label="Secciones"><a href="#envios">Envíos</a><a href="#tienda">Ubicación</a><a href="#pausa">Recibir pedidos</a><a href="#paypal">PayPal</a><a href="#factura">Factura</a><a href="#respaldo">Respaldo y acceso</a></nav>
             <form id="formAjustes" novalidate>
                 <section class="p-caja" id="envios">
                     <h2>Envíos</h2>
@@ -68,6 +68,13 @@
                     <h2>Recibir pedidos</h2>
                     <div class="p-fila"><div><strong id="recTxt"></strong><span class="p-sub" style="margin:0">Al apagarlo, la tienda se sigue viendo pero nadie puede terminar una compra.</span></div><label class="p-switch"><input type="checkbox" role="switch" id="recibir" aria-labelledby="recTxt" checked><span></span></label></div>
                     <label class="p-campo" id="cajaPausa" hidden>Mensaje para el cliente<input type="text" id="pausa_mensaje" maxlength="200" placeholder="Volvemos el lunes a las 8:00 a. m."></label>
+                </section>
+                <section class="p-caja" id="paypal">
+                    <h2>PayPal</h2>
+                    <p class="p-sub">PayPal no cobra en pesos: el total se convierte a dólares. Las credenciales se guardan en el servidor, no aquí.</p>
+                    <div class="p-dos"><label class="p-campo">Valor del dólar ($)<input type="number" id="paypal_tasa" min="0" step="1" inputmode="numeric"><small>0 = usar la TRM oficial de cada día</small></label></div>
+                    <div class="p-enlaces"><button type="button" class="p-btn" id="probarPaypal"><i class="fab fa-paypal" aria-hidden="true"></i> Probar conexión</button></div>
+                    <p class="p-sub" id="estadoPaypal" role="status"></p>
                 </section>
                 <section class="p-caja" id="factura">
                     <h2>Factura</h2>
@@ -102,14 +109,14 @@
         </div>
     </div></main>
 
-    <script src="../static/js/admin_logout.js?v=20261230e"></script>
-    <script src="../static/js/csrf_client.js?v=20261230e"></script>
-    <script src="../static/js/mapa_punto.js?v=20261230e"></script>
-    <script src="js/panel_app.js?v=20261230e"></script>
+    <script src="../static/js/admin_logout.js?v=20261230f"></script>
+    <script src="../static/js/csrf_client.js?v=20261230f"></script>
+    <script src="../static/js/mapa_punto.js?v=20261230f"></script>
+    <script src="js/panel_app.js?v=20261230f"></script>
     <script>
         const { $, pesos } = P;
         const URL_AJUSTES = 'admin/admin_settings_manage.php?action=';
-        const NUM = ['envio_base', 'envio_km_incluidos', 'envio_por_km', 'envio_por_kilo', 'envio_gratis_desde', 'envio_km_max'];
+        const NUM = ['envio_base', 'envio_km_incluidos', 'envio_por_km', 'envio_por_kilo', 'envio_gratis_desde', 'envio_km_max', 'paypal_tasa'];
         const TXT = ['razon', 'nit', 'regimen', 'telefono', 'direccion', 'correo', 'nota', 'res_numero', 'res_fecha', 'res_vence', 'res_prefijo', 'res_desde', 'res_hasta'].map(k => 'fact_' + k);
         let punto = null, guardado = '', mapa = null, original = null;
         const leer = () => ({ ...Object.fromEntries(TXT.map(k => [k, $(k).value.trim()])), ...Object.fromEntries(NUM.map(k => [k, $(k).value === '' ? null : Number($(k).value)])), envio_lat: punto?.lat, envio_lng: punto?.lng, pedidos_pausados: !$('recibir').checked, pausa_mensaje: $('pausa_mensaje').value });
@@ -144,6 +151,12 @@
             $('btnGuardar').disabled = false;
         });
         window.addEventListener('beforeunload', e => { if (!$('barraGuardar').hidden) e.preventDefault(); });
+        $('probarPaypal').addEventListener('click', async () => {
+            const b = $('probarPaypal'), t = $('estadoPaypal'); b.disabled = true; t.textContent = 'Probando…';
+            try { const r = await P.json(URL_AJUSTES + 'test_paypal', {}); t.innerHTML = `<span class="p-est ${r.success ? 'verde' : 'rojo'}">${P.esc(r.message)}</span>`; }
+            catch (err) { t.textContent = 'No hay conexión con el servidor. Inténtalo de nuevo.'; }
+            b.disabled = false;
+        });
         $('btnRespaldo').addEventListener('click', async () => {
             const b = $('btnRespaldo'); b.disabled = true;
             try {
@@ -155,7 +168,7 @@
         });
         cargar();
     </script>
-    <script src="../static/js/session_guard.js?v=20261230e" defer></script>
-    <script src="../static/js/network_guard.js?v=20261230e" defer></script>
+    <script src="../static/js/session_guard.js?v=20261230f" defer></script>
+    <script src="../static/js/network_guard.js?v=20261230f" defer></script>
 </body>
 </html>

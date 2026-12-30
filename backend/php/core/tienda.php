@@ -14,6 +14,7 @@ function dc_config_inicial(): array {
         'envio_km_max' => 30,          // más lejos no se entrega
         'pedidos_pausados' => false,
         'pausa_mensaje' => '',
+        'paypal_tasa' => 0,            // pesos por dólar; 0 = TRM oficial del día
         // Datos que salen en la factura. Vacío = se usa el valor de siempre
         'fact_razon' => '', 'fact_nit' => '', 'fact_regimen' => '', 'fact_direccion' => '', 'fact_telefono' => '', 'fact_correo' => '', 'fact_nota' => '',
         'fact_res_numero' => '', 'fact_res_fecha' => '', 'fact_res_vence' => '', 'fact_res_prefijo' => '', 'fact_res_desde' => '', 'fact_res_hasta' => '',

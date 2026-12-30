@@ -14,22 +14,22 @@
             } catch (e) { location.href = '../index.php'; }
         })();
     </script>
-    <script src="js/admin_session.js?v=20261230e"></script>
-    <script src="js/admin_onboarding.js?v=20261230e"></script>
-    <script src="../static/js/auth_modal.js?v=20261230e"></script>
-    <link rel="stylesheet" href="../static/css/theme.css?v=20261230e">
-    <script src="../static/js/theme.js?v=20261230e"></script>
+    <script src="js/admin_session.js?v=20261230f"></script>
+    <script src="js/admin_onboarding.js?v=20261230f"></script>
+    <script src="../static/js/auth_modal.js?v=20261230f"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261230f">
+    <script src="../static/js/theme.js?v=20261230f"></script>
     <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230e">
-    <link rel="stylesheet" href="css/panel_menu.css?v=20261230e">
-    <link rel="stylesheet" href="css/panel_app.css?v=20261230e">
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230f">
+    <link rel="stylesheet" href="css/panel_menu.css?v=20261230f">
+    <link rel="stylesheet" href="css/panel_app.css?v=20261230f">
 </head>
 <body class="panel">
     <nav id="sidebar"></nav>
-    <script src="js/panel_menu.js?v=20261230e"></script>
+    <script src="js/panel_menu.js?v=20261230f"></script>
 
     <main id="mainContent"><div class="p-ancho">
         <div class="p-barra">
@@ -45,9 +45,9 @@
         </div>
     </div></main>
 
-    <script src="../static/js/admin_logout.js?v=20261230e"></script>
-    <script src="../static/js/csrf_client.js?v=20261230e"></script>
-    <script src="js/panel_app.js?v=20261230e"></script>
+    <script src="../static/js/admin_logout.js?v=20261230f"></script>
+    <script src="../static/js/csrf_client.js?v=20261230f"></script>
+    <script src="js/panel_app.js?v=20261230f"></script>
     <script>
         const { $, esc, pesos } = P;
         const URL_US = 'admin/admin_users_manage.php';
@@ -147,7 +147,7 @@
         window.exportarPagina = x => P.exportar(x, 'Usuarios', [{ nombre: 'Usuarios', cols: ['Nombre', 'Correo', 'Teléfono', 'Rol', 'Pedidos', 'Total comprado', 'Registro'], filas: visible.map(u => [u.nombre, u.correo, u.tel, ROL[u.rol][1], u.pedidos, u.comprado, P.dia(u.desde)]) }]);
         cargar().then(ok => { if (ok && location.hash === '#nuevo') formulario(null); });
     </script>
-    <script src="../static/js/session_guard.js?v=20261230e" defer></script>
-    <script src="../static/js/network_guard.js?v=20261230e" defer></script>
+    <script src="../static/js/session_guard.js?v=20261230f" defer></script>
+    <script src="../static/js/network_guard.js?v=20261230f" defer></script>
 </body>
 </html>
