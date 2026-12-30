@@ -2,7 +2,7 @@
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/../core/admin_auth.php';
 require_once __DIR__ . '/../core/conexion.php';
-require_once __DIR__ . '/../core/producto_caducidad.php';
+require_once __DIR__ . '/../core/pedido.php';
 require_once __DIR__ . '/../core/cache_respuesta.php';
 require_once __DIR__ . '/sales_utils.php';
 
@@ -17,90 +17,32 @@ $clientName = $input['client_name'] ?? 'Público General';
 $clientEmail = $input['client_email'] ?? null;
 $paymentMethod = $input['payment_method'] ?? 'cash';
 $items = $input['items'] ?? [];
-$total = floatval($input['total'] ?? 0);
 
 if (empty($items)) {
     echo json_encode(['ok' => false, 'message' => 'El carrito está vacío']);
     exit;
 }
 
-// Validar que ningún producto de la venta esté vencido
-foreach ($items as $item) {
-    $pid = isset($item['id']) ? intval($item['id']) : 0;
-    if ($pid > 0 && producto_caducidad_es_vencido($conexion, $pid)) {
-        echo json_encode(['ok' => false, 'message' => 'Uno de los productos está vencido y no puede venderse. Retíralo de la venta.', 'code' => 'product_expired', 'product_id' => $pid]);
-        exit;
-    }
-}
-
+// Precios y existencias salen de la base de datos, no del navegador
 try {
+    ensure_orders_schema($conexion);
+    $calc = dc_calcular_pedido($conexion, $items, 'punto');
+    $descuento = max(0, min((float)($input['discount'] ?? 0), $calc['subtotal']));
+    $total = $calc['subtotal'] - $descuento;
     $conexion->beginTransaction();
-
-    // 1. Crear Orden
-    // delivery_method = 'POS'
-    // status = 'COMPLETED'
-    $sqlOrder = "INSERT INTO orders (user_name, user_email, status, total, delivery_method, paypal_id) VALUES (?, ?, 'COMPLETED', ?, 'POS', ?)";
-    $stmtOrder = $conexion->prepare($sqlOrder);
-    // paypal_id usado aquí como referencia de pago (ej. 'CASH-TIMESTAMP')
-    $ref = strtoupper($paymentMethod) . '-' . time();
-    $stmtOrder->execute([$clientName, $clientEmail, $total, $ref]);
-    $orderId = $conexion->lastInsertId();
-    $stmtOrder->closeCursor();
-
-    // 2. Insertar Items y Actualizar Stock
-    $sqlItem = "INSERT INTO order_items (order_id, title, price, qty) VALUES (?, ?, ?, ?)";
-    $stmtItem = $conexion->prepare($sqlItem);
-
-    // Detectar columna ID de producto dinámicamente
-    $idCol = 'id_producto'; // Default
-    $stmtCols = $conexion->query("SELECT column_name FROM information_schema.columns WHERE table_name = 'producto'");
-    if ($stmtCols) {
-        $pCols = [];
-        while($r = $stmtCols->fetch(PDO::FETCH_ASSOC)) { $pCols[] = $r['column_name']; }
-        $stmtCols->closeCursor();
-        foreach (['id_producto','id','producto_id'] as $c) {
-            if (in_array($c, $pCols)) { $idCol = $c; break; }
-        }
-    }
-
-    $sqlStock = "UPDATE producto SET stock = stock - ? WHERE \"$idCol\" = ?";
-    $stmtStock = $conexion->prepare($sqlStock);
-
-    foreach ($items as $item) {
-        $qty = intval($item['qty']);
-        $price = floatval($item['price']);
-        $title = $item['title'];
-        $prodId = $item['id'];
-
-        // Guardar item
-        $stmtItem->execute([$orderId, $title, $price, $qty]);
-        
-        // Actualizar inventario
-        // Validar stock antes? (Opcional, la UI ya lo hace, pero el backend debería ser seguro)
-        // Por ahora confiamos en la transacción y check constraint (si existiera)
-        $stmtStock->execute([$qty, $prodId]);
-    }
-    $stmtItem->closeCursor();
-    $stmtStock->closeCursor();
-
-    // 3. Registrar Venta en tabla 'venta'/'sales' para reportes
-    // Asegurar que sales_utils.php está cargado y sync ejecutado si es necesario
-    if (function_exists('sync_sales_from_orders')) {
-        // Opcional: sync_sales_from_orders($conexion); // Puede ser pesado
-    }
-    
-    $resSale = record_sale_for_order($conexion, $orderId);
-    // Ignorar error si ya existe o no es crítico
-    
+    $st = $conexion->prepare("INSERT INTO orders_pg (user_name, user_email, status, total, delivery_method, pay_method, paypal_id) VALUES (?, ?, 'COMPLETED', ?, 'POS', ?, ?) RETURNING id");
+    $st->execute([$clientName, $clientEmail ?: null, $total, $paymentMethod, strtoupper($paymentMethod) . '-' . time()]);
+    $orderId = (int)$st->fetchColumn();
+    dc_guardar_lineas($conexion, $orderId, $calc);
+    if ($descuento > 0) $conexion->prepare("INSERT INTO order_items_pg (order_id, title, price, qty) VALUES (?, 'Descuento', ?, 1)")->execute([$orderId, -$descuento]);
+    record_sale_for_order($conexion, $orderId);
     $conexion->commit();
     cache_respuesta_invalidar();
     echo json_encode(['ok' => true, 'order_id' => $orderId, 'message' => 'Venta registrada']);
-
-} catch (Exception $e) {
-    if ($conexion->inTransaction()) {
-        $conexion->rollBack();
-    }
-    error_log("POS Checkout Error: " . $e->getMessage());
-    echo json_encode(['ok' => false, 'message' => 'Error en el servidor al registrar la venta']);
+} catch (DcPedidoError $e) {
+    echo json_encode(['message' => $e->getMessage()] + $e->respuesta());
+} catch (Throwable $e) {
+    if ($conexion->inTransaction()) $conexion->rollBack();
+    error_log('pos_checkout.php: ' . $e->getMessage());
+    echo json_encode(['ok' => false, 'message' => 'No se pudo registrar la venta']);
 }
-?>

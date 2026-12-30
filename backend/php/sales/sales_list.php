@@ -19,7 +19,7 @@ try {
     $query = "SELECT o.id, o.paypal_id, o.user_email as customer_email, o.user_name as customer_name, o.total, o.created_at,
               (SELECT COUNT(*) FROM order_items_pg WHERE order_id = o.id) as items_count
               FROM orders_pg o
-              WHERE o.status = 'COMPLETED'";
+              WHERE o.status IN ('COMPLETED','PAID')";
     
     $params = [];
 

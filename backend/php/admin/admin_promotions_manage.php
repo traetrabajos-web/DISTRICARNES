@@ -3,6 +3,8 @@ header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../core/admin_auth.php';
 require_once __DIR__ . '/../core/conexion.php';
+require_once __DIR__ . '/../core/cache_respuesta.php';
+require_once __DIR__ . '/../core/subir_imagen.php';
 
 // Crea la tabla de ofertas si no existe
 function ensure_offers_table(PDO $db): void {
@@ -48,7 +50,7 @@ function fetch_list(PDO $db, string $status = '', string $type = '', string $q =
   
   if ($status !== '') { $where[] = 'estado = ?'; $params[] = $status; }
   if ($type !== '') { $where[] = 'tipo = ?'; $params[] = $type; }
-  if ($q !== '') { $where[] = '(nombre LIKE ? OR descripcion LIKE ?)'; $params[] = '%' . $q . '%'; $params[] = '%' . $q . '%'; }
+  if ($q !== '') { $where[] = '(nombre ILIKE ? OR descripcion ILIKE ?)'; $params[] = '%' . $q . '%'; $params[] = '%' . $q . '%'; }
   
   if (!empty($where)) { $query .= ' WHERE ' . implode(' AND ', $where); }
   $query .= ' ORDER BY created_at DESC';
@@ -102,6 +104,25 @@ function fetch_stats(PDO $db): array {
   ];
 }
 
+// Mensaje de error si la promoción no se podría aplicar en la tienda; null si está bien
+function revisar_promocion(PDO $db, string $tipo, float $valor, ?string $ini, ?string $fin, string $estado, array $data): ?string {
+  if ($tipo === 'percentage' && ($valor <= 0 || $valor >= 100)) return 'El porcentaje debe estar entre 1 y 99.';
+  if ($tipo === 'fixed' && $valor <= 0) return 'Escribe cuánto dinero se descuenta.';
+  if (($ini && strtotime($ini) === false) || ($fin && strtotime($fin) === false)) return 'Revisa las fechas.';
+  if ($ini && $fin && strtotime($fin) <= strtotime($ini)) return 'La fecha de fin debe ser posterior a la de inicio.';
+  if ($estado === 'scheduled' && !$ini) return 'Para programarla, elige la fecha de inicio.';
+  $ids = $data['productos_json'] ?? $data['applicable_products'] ?? [];
+  if (is_string($ids)) $ids = json_decode($ids, true) ?: [];
+  $ids = array_values(array_filter(array_map('intval', (array)$ids)));
+  if (!$ids) return 'Elige al menos un producto.';
+  if ($tipo === 'fixed') {
+    $st = $db->prepare('SELECT nombre FROM producto WHERE id_producto IN (' . implode(',', $ids) . ') AND precio_venta <= ? LIMIT 1');
+    $st->execute([$valor]);
+    if ($n = $st->fetchColumn()) return 'El descuento es mayor o igual al precio de "' . $n . '". Baja el valor.';
+  }
+  return null;
+}
+
 function create_promotion(PDO $db, array $data): array {
   ensure_offers_table($db);
   ensure_offer_image_column($db);
@@ -111,10 +132,12 @@ function create_promotion(PDO $db, array $data): array {
   $type = $data['type'] ?? 'percentage';
   if (!in_array($type, ['percentage','fixed','bogo'], true)) $type = 'percentage';
   $discount = isset($data['value']) ? floatval($data['value']) : (isset($data['discount_value']) ? floatval($data['discount_value']) : 0);
-  $start = $data['start_date'] ?? $data['fecha_inicio'] ?? null;
-  $end = $data['end_date'] ?? $data['fecha_fin'] ?? null;
+  $start = ($data['start_date'] ?? $data['fecha_inicio'] ?? '') ?: null;
+  $end = ($data['end_date'] ?? $data['fecha_fin'] ?? '') ?: null;
   $limit = isset($data['usage_limit']) && $data['usage_limit'] !== '' ? intval($data['usage_limit']) : null;
-  $status = $data['status'] ?? 'inactive';
+  $status = in_array($data['status'] ?? '', ['active','inactive','scheduled'], true) ? $data['status'] : 'inactive';
+  if ($type === 'bogo') $discount = 0;
+  if ($error = revisar_promocion($db, $type, $discount, $start, $end, $status, $data)) return ['ok' => false, 'success' => false, 'message' => $error];
   // Manejar productos_json de diferentes formas
   $productsJson = null;
   if (isset($data['productos_json'])) {
@@ -150,10 +173,12 @@ function update_promotion(PDO $db, int $id, array $data): array {
   $type = $data['type'] ?? 'percentage';
   if (!in_array($type, ['percentage','fixed','bogo'], true)) $type = 'percentage';
   $discount = isset($data['value']) ? floatval($data['value']) : (isset($data['discount_value']) ? floatval($data['discount_value']) : 0);
-  $start = $data['start_date'] ?? $data['fecha_inicio'] ?? null;
-  $end = $data['end_date'] ?? $data['fecha_fin'] ?? null;
+  $start = ($data['start_date'] ?? $data['fecha_inicio'] ?? '') ?: null;
+  $end = ($data['end_date'] ?? $data['fecha_fin'] ?? '') ?: null;
   $limit = isset($data['usage_limit']) && $data['usage_limit'] !== '' ? intval($data['usage_limit']) : null;
-  $status = $data['status'] ?? 'inactive';
+  $status = in_array($data['status'] ?? '', ['active','inactive','scheduled'], true) ? $data['status'] : 'inactive';
+  if ($type === 'bogo') $discount = 0;
+  if ($error = revisar_promocion($db, $type, $discount, $start, $end, $status, $data)) return ['ok' => false, 'success' => false, 'message' => $error];
   // Manejar productos_json de diferentes formas
   $productsJson = null;
   if (isset($data['productos_json'])) {
@@ -176,32 +201,6 @@ function update_promotion(PDO $db, int $id, array $data): array {
   $ok = $stmt->execute([$name, $description, $type, $discount, $start, $end, $limit, $status, $productsJson, $image, $id]);
   $stmt->closeCursor();
   return ['ok' => $ok, 'success' => $ok, 'message' => $ok ? 'Promoción actualizada' : 'No se pudo actualizar la promoción'];
-}
-
-// Subir imagen de oferta
-function upload_offer_image(array $file, string $rootDir): array {
-  $result = ['ok' => false, 'path' => null, 'error' => null];
-  if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-    $result['error'] = 'Archivo de imagen no recibido';
-    return $result;
-  }
-  $size = (int)($file['size'] ?? 0);
-  if ($size <= 0) { $result['error'] = 'Archivo vacío'; return $result; }
-  if ($size > 5 * 1024 * 1024) { $result['error'] = 'La imagen supera 5MB'; return $result; }
-  $type = (string)($file['type'] ?? '');
-  if (strpos($type, 'image/') !== 0) { $result['error'] = 'Tipo de archivo no permitido'; return $result; }
-  $origName = basename((string)$file['name']);
-  $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
-  if (!$ext) {
-    $map = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
-    $ext = $map[$type] ?? 'jpg';
-  }
-  $safeName = uniqid('offer_', true) . '.' . $ext;
-  $uploadDir = $rootDir . DIRECTORY_SEPARATOR . 'static' . DIRECTORY_SEPARATOR . 'images' . DIRECTORY_SEPARATOR . 'offers';
-  if (!is_dir($uploadDir)) { @mkdir($uploadDir, 0777, true); }
-  $dest = $uploadDir . DIRECTORY_SEPARATOR . $safeName;
-  if (!@move_uploaded_file($file['tmp_name'], $dest)) { $result['error'] = 'No se pudo guardar la imagen'; return $result; }
-  $result['ok'] = true; $result['path'] = '/static/images/offers/' . $safeName; return $result;
 }
 
 function delete_promotion(PDO $db, int $id): array {
@@ -255,12 +254,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $action = $_POST['action'] ?? '';
+  register_shutdown_function('cache_respuesta_invalidar');
   if ($action === 'create') {
     // subir imagen si viene
     $data = $_POST;
     if (isset($_FILES['offerImage']) && is_array($_FILES['offerImage'])) {
-      $up = upload_offer_image($_FILES['offerImage'], dirname(__DIR__, 3));
+      $up = dc_subir_imagen($_FILES['offerImage'], 'offers', 'offer_');
       if ($up['ok']) { $data['image'] = $up['path']; }
+      elseif ($up['error']) { echo json_encode(['ok' => false, 'success' => false, 'message' => $up['error']]); exit; }
     }
     echo json_encode(create_promotion($conexion, $data));
     exit;
@@ -270,8 +271,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($id <= 0) { echo json_encode(['ok' => false, 'success' => false, 'message' => 'ID inválido']); exit; }
     $data = $_POST;
     if (isset($_FILES['offerImage']) && is_array($_FILES['offerImage'])) {
-      $up = upload_offer_image($_FILES['offerImage'], dirname(__DIR__, 3));
+      $up = dc_subir_imagen($_FILES['offerImage'], 'offers', 'offer_');
       if ($up['ok']) { $data['image'] = $up['path']; }
+      elseif ($up['error']) { echo json_encode(['ok' => false, 'success' => false, 'message' => $up['error']]); exit; }
     }
     echo json_encode(update_promotion($conexion, $id, $data));
     exit;

@@ -4,14 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="../static/js/loading_overlay.js?v=20261229"></script>
-    <script src="js/admin_session.js?v=20261229"></script>
-    <script src="js/admin_onboarding.js?v=20261229"></script>
-    <script src="../static/js/auth_modal.js?v=20261229"></script>
+    <script src="../static/js/loading_overlay.js?v=20261230"></script>
+    <script src="js/admin_session.js?v=20261230"></script>
+    <script src="js/admin_onboarding.js?v=20261230"></script>
+    <script src="../static/js/auth_modal.js?v=20261230"></script>
     <title>Mi Perfil - DistriCarnes Admin</title>
-    <link rel="stylesheet" href="../static/css/theme.css?v=20261229">
-    <link rel="stylesheet" href="./css/admin_theme.css?v=20261229">
-    <script src="../static/js/theme.js?v=20261229"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261230">
+    <link rel="stylesheet" href="./css/admin_theme.css?v=20261230">
+    <script src="../static/js/theme.js?v=20261230"></script>
     <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -455,7 +455,8 @@
             background: #dd6b20;
         }
     </style>
-    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261229">
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230">
+    <link rel="stylesheet" href="css/panel.css?v=20261230">
 </head>
 
 <body>
@@ -489,7 +490,7 @@
             <li class="nav-item">
                 <a href="./admin_categories.html" class="nav-link">
                     <i class="fas fa-tags"></i>
-                    <span>Categorias</span>
+                    <span>Categorías</span>
                 </a>
             </li>
             <li class="nav-item">
@@ -508,6 +509,12 @@
                 <a href="./admin_inventory.html" class="nav-link">
                     <i class="fas fa-warehouse"></i>
                     <span>Inventario</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="./admin_sales.html" class="nav-link">
+                    <i class="fas fa-cash-register"></i>
+                    <span>Ventas</span>
                 </a>
             </li>
             <li class="nav-item">
@@ -738,12 +745,10 @@
             document.getElementById('infoEmail').textContent = email;
             document.getElementById('infoRole').textContent = 'Administrador';
             
-            const memberSince = currentUser.fecha_creacion ? new Date(currentUser.fecha_creacion).toLocaleDateString('es-ES', {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric'
-            }) : 'No disponible';
-            document.getElementById('infoMemberSince').textContent = memberSince;
+            fetch('../backend/php/auth/get_user_by_email.php', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ email: currentUser.correo_electronico || currentUser.email || '' }) })
+                .then(r => r.json())
+                .then(d => { if (d.user && d.user.desde) document.getElementById('infoMemberSince').textContent = new Date(d.user.desde.replace(' ', 'T')).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }); })
+                .catch(() => {});
         }
 
         function getInitials(name) {
@@ -797,7 +802,7 @@
 
     </script>
 </body>
-<script src="../static/js/admin_logout.js?v=20261229"></script>
-<script src="../static/js/session_guard.js?v=20261229" defer></script>
-<script src="../static/js/network_guard.js?v=20261229" defer></script>
+<script src="../static/js/admin_logout.js?v=20261230"></script>
+<script src="../static/js/session_guard.js?v=20261230" defer></script>
+<script src="../static/js/network_guard.js?v=20261230" defer></script>
 </html>

@@ -12,6 +12,23 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $action = $_POST['action'] ?? '';
+
+// Corregir el stock tras un conteo físico
+if ($action === 'set_stock') {
+  $id = (int)($_POST['product_id'] ?? 0);
+  $nuevo = $_POST['stock'] ?? '';
+  if ($id <= 0 || !ctype_digit((string)$nuevo) || (int)$nuevo > 1000000) {
+    echo json_encode(['success' => false, 'message' => 'Escribe un número entero de 0 en adelante']);
+    exit;
+  }
+  $st = $conexion->prepare('UPDATE producto SET stock = ? WHERE id_producto = ?');
+  $st->execute([(int)$nuevo, $id]);
+  cache_respuesta_invalidar();
+  $ok = $st->rowCount() > 0;
+  echo json_encode(['success' => $ok, 'message' => $ok ? 'Stock actualizado' : 'Producto no encontrado', 'new_stock' => (int)$nuevo]);
+  exit;
+}
+
 if ($action !== 'restock') {
   echo json_encode(['success' => false, 'message' => 'Acción inválida']);
   exit;
@@ -91,6 +108,10 @@ $currentStock = (int)$row[$stockCol];
 $stmt->closeCursor();
 
 $newStock = $currentStock + $addQuantity;
+if ($newPrecioCompra !== '' && (!is_numeric($newPrecioCompra) || $newPrecioCompra < 0)) {
+  echo json_encode(['success' => false, 'message' => 'El precio de compra no es válido']);
+  exit;
+}
 
 // Registrar el lote nuevo (cada compra es un lote con su propia fecha)
 $loteFecha = $hasNewExpiry ? $newExpiry : (isset($row['fecha_caducidad']) && $row['fecha_caducidad'] !== null ? $row['fecha_caducidad'] : null);
@@ -99,11 +120,11 @@ $loteRegistrado = producto_lotes_registrar($conexion, $productId, $addQuantity, 
 
 // Actualizar stock (y opcionalmente fecha de caducidad + revertir vencido)
 if ($hasNewExpiry) {
-  $stmt2 = $conexion->prepare("UPDATE \"$table\" SET \"$stockCol\" = ?, fecha_caducidad = ?, estado_vencido = FALSE WHERE \"$idCol\" = ?");
-  $ok = $stmt2->execute([$newStock, $newExpiry, $productId]);
+  $stmt2 = $conexion->prepare("UPDATE \"$table\" SET \"$stockCol\" = \"$stockCol\" + ?, fecha_caducidad = ?, estado_vencido = FALSE WHERE \"$idCol\" = ?");
+  $ok = $stmt2->execute([$addQuantity, $newExpiry, $productId]);
 } else {
-  $stmt2 = $conexion->prepare("UPDATE \"$table\" SET \"$stockCol\" = ? WHERE \"$idCol\" = ?");
-  $ok = $stmt2->execute([$newStock, $productId]);
+  $stmt2 = $conexion->prepare("UPDATE \"$table\" SET \"$stockCol\" = \"$stockCol\" + ? WHERE \"$idCol\" = ?");
+  $ok = $stmt2->execute([$addQuantity, $productId]);
 }
 $stmt2->closeCursor();
 

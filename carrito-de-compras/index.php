@@ -174,7 +174,7 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <!-- Scripts del carrito CRUD -->
     <script src="../static/js/cart_utils.js?v=20261229"></script>
-    <script src="../static/js/cart_page.js?v=20261229"></script>
+    <script src="../static/js/cart_page.js?v=20261230"></script>
     <!-- Scripts del header -->
     <script src="../static/js/header_actions.js?v=20261229"></script>
     <script src="../static/js/auth_modal.js?v=<?= filemtime(__DIR__ . '/../static/js/auth_modal.js') ?>"></script>

@@ -28,7 +28,7 @@ if (!function_exists('table_exists_dashboard')) {
 
 function safe_sum_today_sales(PDO $db): float {
     if (!table_exists_dashboard($db, 'orders_pg')) return 0.0;
-  $sql = "SELECT SUM(total) AS suma FROM orders_pg WHERE status = 'COMPLETED' AND DATE(created_at) = CURRENT_DATE";
+  $sql = "SELECT SUM(total) AS suma FROM orders_pg WHERE status IN ('COMPLETED','PAID') AND DATE(created_at) = CURRENT_DATE";
   try {
       if ($res = $db->query($sql)) {
         $row = $res->fetch(PDO::FETCH_ASSOC);
@@ -42,7 +42,7 @@ function safe_sum_today_sales(PDO $db): float {
 function safe_orders_in_route(PDO $db): int {
     if (!table_exists_dashboard($db, 'orders_pg')) return 0;
   // Consideramos 'PROCESSING' como en ruta/preparación
-  $sql = "SELECT COUNT(*) AS cnt FROM orders_pg WHERE status = 'PROCESSING'";
+  $sql = "SELECT COUNT(*) AS cnt FROM orders_pg WHERE status IN ('PROCESSING')";
   try {
       if ($res = $db->query($sql)) {
         $row = $res->fetch(PDO::FETCH_ASSOC);
@@ -74,7 +74,7 @@ function safe_low_stock_count(PDO $db): int {
   $stockCol = detect_stock_column($db, $tbl);
   if (!$stockCol) return 0;
   // Excluir productos vencidos del conteo de stock bajo
-  $sql = "SELECT COUNT(*) AS cnt FROM \"$tbl\" WHERE \"$stockCol\" < 10 AND (estado_vencido IS NULL OR estado_vencido = FALSE)";
+  $sql = "SELECT COUNT(*) AS cnt FROM \"$tbl\" WHERE estado IS NOT FALSE AND \"$stockCol\" <= stock_minimo AND (estado_vencido IS NULL OR estado_vencido = FALSE)";
   try {
       if ($res = $db->query($sql)) {
         $row = $res->fetch(PDO::FETCH_ASSOC);

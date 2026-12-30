@@ -49,7 +49,7 @@ $schedule = $input['schedule'] ?? [];
 
 // Precios, ofertas, inventario, cupón y envío se calculan aquí, no en el navegador
 try {
-  $calc = dc_calcular_pedido($conexion, $items, (string)$delivery, isset($input['coupon']) ? (string)$input['coupon'] : null);
+  $calc = dc_calcular_pedido($conexion, $items, (string)$delivery, isset($input['coupon']) ? (string)$input['coupon'] : null, $address);
 } catch (DcPedidoError $e) {
   echo json_encode($e->respuesta());
   exit;

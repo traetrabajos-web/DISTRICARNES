@@ -3,65 +3,19 @@ document.addEventListener('DOMContentLoaded', () => {
     // Initial Load
     updateReports();
 
-    // Date range filter logic
+    // Las fechas solo se piden en "Personalizado"
     const dateRange = document.getElementById('dateRange');
-    const startDate = document.getElementById('startDate');
-    const endDate = document.getElementById('endDate');
+    const mostrarFechas = () => ['grupoInicio', 'grupoFin'].forEach(id => { document.getElementById(id).hidden = dateRange.value !== 'custom'; });
+    mostrarFechas();
+    dateRange.addEventListener('change', () => { mostrarFechas(); if (dateRange.value !== 'custom') updateReports(); });
 
-    // Set initial visibility
-    if (dateRange.value === 'custom') {
-        startDate.style.display = 'block';
-        endDate.style.display = 'block';
-    } else {
-        startDate.style.display = 'none';
-        endDate.style.display = 'none';
-    }
-
-    dateRange.addEventListener('change', function() {
-        if (this.value === 'custom') {
-            startDate.style.display = 'block';
-            endDate.style.display = 'block';
-        } else {
-            startDate.style.display = 'none';
-            endDate.style.display = 'none';
-            
-            // Set dates based on selection (optional client-side preview, 
-            // but backend handles the range logic too)
-            const today = new Date();
-            let start, end;
-            
-            switch(this.value) {
-                case 'today':
-                    start = end = today;
-                    break;
-                case 'week':
-                    start = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
-                    end = today;
-                    break;
-                case 'month':
-                    start = new Date(today.getFullYear(), today.getMonth(), 1);
-                    end = today;
-                    break;
-                case 'quarter':
-                    const quarter = Math.floor(today.getMonth() / 3);
-                    start = new Date(today.getFullYear(), quarter * 3, 1);
-                    end = today;
-                    break;
-                case 'year':
-                    start = new Date(today.getFullYear(), 0, 1);
-                    end = today;
-                    break;
-            }
-            
-            if (start && end) {
-                startDate.value = start.toISOString().split('T')[0];
-                endDate.value = end.toISOString().split('T')[0];
-            }
-        }
-        // Auto-update on range change? 
-        // Better to let user click "Actualizar" or "Generar Reporte" 
-        // but for better UX we can trigger it:
-        // updateReports(); 
+    // Mostrar solo el reporte elegido
+    const tipo = document.getElementById('reportType');
+    const canvasDe = { sales: ['salesChart', 'salesTrendChart'], products: ['productsChart', 'topProductsTable'], customers: ['customersChart'], inventory: ['inventoryChart'] };
+    tipo.addEventListener('change', () => {
+        document.querySelectorAll('.report-card').forEach(c => {
+            c.hidden = tipo.value !== 'all' && !canvasDe[tipo.value].some(id => c.querySelector('#' + id));
+        });
     });
 });
 
@@ -75,11 +29,7 @@ async function updateReports() {
     // Construct query params
     let params = new URLSearchParams({ range });
     if (range === 'custom') {
-        if (!start || !end) {
-            // Only alert if we are trying to update
-            // alert('Por favor selecciona fecha inicio y fin');
-            // return;
-        }
+        if (!start || !end) { Swal.fire('Elige las fechas', 'Indica la fecha de inicio y la de fin.', 'info'); return; }
         params.append('start', start);
         params.append('end', end);
     }
@@ -94,7 +44,7 @@ async function updateReports() {
 
     try {
         const url = `../backend/php/sales/get_reports.php?${params.toString()}`;
-        const { data } = await adminCacheFetchJson(url, { ttl: 20000 });
+        const data = await (await fetch(url, { cache: 'no-store' })).json();
 
         if (data.ok) {
                     updateSales(data.sales);
@@ -103,7 +53,7 @@ async function updateReports() {
                     updateInventory(data.inventory, data.sales.total);
                     updateTopTable(data.topTable);
                 } else {
-            console.error('Error fetching reports:', data);
+            Swal.fire('No se pudo cargar', data.error || 'Inténtalo de nuevo.', 'error');
         }
     } catch (err) {
         console.error('Network error:', err);
@@ -188,7 +138,7 @@ function updateProducts(data) {
             labels: data.catLabels,
             datasets: [{
                 data: data.catData,
-                backgroundColor: ['#c53030', '#4299e1', '#9f7aea', '#ed8936', '#48bb78', '#ecc94b'],
+                backgroundColor: ['#c53030', '#4299e1', '#9f7aea', '#ed8936', '#48bb78', '#ecc94b', '#319795', '#d53f8c', '#718096', '#744210', '#2c5282', '#9ae6b4'],
                 borderWidth: 0
             }]
         },
@@ -196,7 +146,7 @@ function updateProducts(data) {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-                legend: { position: 'right', labels: { color: dcColor('--dc-text-muted'), boxWidth: 10 } }
+                legend: { position: window.innerWidth < 600 ? 'bottom' : 'right', labels: { color: dcColor('--dc-text-muted'), boxWidth: 10 } }
             }
         }
     });
@@ -256,27 +206,21 @@ function updateInventory(data, salesTotal) {
     if (charts.inventory) charts.inventory.destroy();
     
     charts.inventory = new Chart(ctx, {
-        type: 'radar',
+        type: 'bar',
         data: {
-            labels: ['Alto (>20)', 'Medio (10-20)', 'Bajo (5-10)', 'Crítico (<5)', 'Reabastecido'],
+            labels: ['20 o más', '10 a 19', '5 a 9', 'Menos de 5'],
             datasets: [{
-                label: 'Estado Stock',
-                data: data.status,
-                borderColor: '#ed8936',
-                backgroundColor: 'rgba(237, 137, 54, 0.2)',
-                pointBackgroundColor: '#ed8936'
+                label: 'Productos',
+                data: data.status.slice(0, 4),
+                backgroundColor: ['#38a169', '#4299e1', '#ed8936', '#c53030']
             }]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
             scales: {
-                r: {
-                    ticks: { display: false },
-                    grid: { color: dcColor('--dc-border') },
-                    angleLines: { color: dcColor('--dc-border') },
-                    pointLabels: { color: dcColor('--dc-text-muted') }
-                }
+                x: { ticks: { color: dcColor('--dc-text-muted') }, grid: { display: false } },
+                y: { beginAtZero: true, ticks: { color: dcColor('--dc-text-muted'), precision: 0 }, grid: { color: dcColor('--dc-border') } }
             },
             plugins: { legend: { display: false } }
         }
@@ -296,7 +240,7 @@ function updateTopTable(rows) {
     rows.forEach(r => {
         const tr = document.createElement('tr');
         let trendHtml = '<span class="trend-indicator trend-neutral"><i class="fas fa-minus"></i> 0%</span>';
-        const t = typeof r.tendencia === 'number' ? r.tendencia : null;
+        const t = r.tendencia === null || r.tendencia === undefined ? null : Number(r.tendencia);
         if (t !== null) {
             if (t > 0) {
                 trendHtml = `<span class="trend-indicator trend-up"><i class="fas fa-arrow-up"></i> +${t}%</span>`;
@@ -308,8 +252,8 @@ function updateTopTable(rows) {
         }
         tr.innerHTML = `
             <td>${r.nombre}</td>
-            <td>${r.categoria || 'Sin Cat'}</td>
-            <td>${r.unidades}</td>
+            <td>${r.categoria || 'Sin categoría'}</td>
+            <td>${Number(r.unidades).toLocaleString('es-CO')} kg</td>
             <td>${formatCurrency(r.ingresos)}</td>
             <td>${trendHtml}</td>
             <td>${(r.stock ?? 0)}</td>
@@ -511,51 +455,6 @@ function exportReport(format) {
             Swal.fire('Error', 'No se pudo exportar el archivo.', 'error');
         }
     }
-}
-
-function scheduleReport() {
-    Swal.fire({
-        title: 'Programar Reporte',
-        html: `
-            <div style="text-align: left; margin-top: 10px;">
-                <label style="display:block; margin-bottom:5px;">Frecuencia:</label>
-                <select id="scheduleFreq" class="swal2-input" style="margin:0 0 15px 0; width:100%;">
-                    <option value="daily">Diario</option>
-                    <option value="weekly">Semanal</option>
-                    <option value="monthly">Mensual</option>
-                </select>
-                
-                <label style="display:block; margin-bottom:5px;">Formato:</label>
-                <select id="scheduleFormat" class="swal2-input" style="margin:0 0 15px 0; width:100%;">
-                    <option value="pdf">PDF</option>
-                    <option value="excel">Excel</option>
-                </select>
-                
-                <label style="display:block; margin-bottom:5px;">Enviar a:</label>
-                <input type="email" id="scheduleEmail" class="swal2-input" placeholder="correo@ejemplo.com" style="margin:0; width:100%;">
-            </div>
-        `,
-        showCancelButton: true,
-        confirmButtonText: 'Programar',
-        cancelButtonText: 'Cancelar',
-        confirmButtonColor: '#e53e3e',
-        preConfirm: () => {
-            return {
-                freq: document.getElementById('scheduleFreq').value,
-                format: document.getElementById('scheduleFormat').value,
-                email: document.getElementById('scheduleEmail').value
-            }
-        }
-    }).then((result) => {
-        if (result.isConfirmed) {
-            // Here you would typically send this to the backend
-            Swal.fire(
-                '¡Programado!',
-                `El reporte se enviará ${result.value.freq === 'daily' ? 'diariamente' : (result.value.freq === 'weekly' ? 'semanalmente' : 'mensualmente')} a ${result.value.email}`,
-                'success'
-            );
-        }
-    });
 }
 
 function toggleChartType() {

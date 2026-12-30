@@ -56,7 +56,7 @@ const DC_SQL_OFERTA_VIGENTE = "estado = 'active' AND (fecha_inicio IS NULL OR fe
 // Ofertas que se pueden comprar ahora mismo, una fila por producto.
 function dc_ofertas_vigentes(PDO $db): array {
     $out = [];
-    $st = $db->prepare('SELECT id_producto, nombre, descripcion, precio_venta, stock, imagen_producto FROM producto WHERE id_producto = ? AND stock > 0 AND (estado_vencido IS NULL OR estado_vencido = FALSE)');
+    $st = $db->prepare('SELECT id_producto, nombre, descripcion, precio_venta, stock, imagen_producto FROM producto WHERE id_producto = ? AND stock > 0 AND estado IS NOT FALSE AND (estado_vencido IS NULL OR estado_vencido = FALSE)');
     $porNombre = $db->prepare('SELECT id_producto FROM producto WHERE LOWER(nombre) = LOWER(?) LIMIT 1');
     foreach ($db->query('SELECT * FROM ofertas WHERE ' . DC_SQL_OFERTA_VIGENTE . ' ORDER BY created_at DESC')->fetchAll(PDO::FETCH_ASSOC) as $o) {
         $ids = dc_oferta_productos($o['productos_json']);
@@ -82,16 +82,19 @@ function dc_cupon(?string $codigo): ?array {
     return null;
 }
 
-require_once __DIR__ . '/../../../config/negocio.php';
-function dc_envio_gratis_desde(): float { return (float)DC_ENVIO_GRATIS_DESDE; }
+require_once __DIR__ . '/tienda.php';
 
 /**
- * @return array lineas, subtotal, descuento, envio, total, envio_gratis_desde, cupon
+ * El envío depende de la distancia a la tienda y de los kilos.
+ * Con $exigirPunto = false (cotización), si falta la ubicación el envío queda en null.
+ * @return array lineas, subtotal, descuento, envio, km, total, envio_gratis_desde, cupon
  * @throws DcPedidoError si algo del carrito no se puede vender
  */
-function dc_calcular_pedido(PDO $db, $items, string $delivery = 'domicilio', ?string $cupon = null): array {
+function dc_calcular_pedido(PDO $db, $items, string $delivery = 'domicilio', ?string $cupon = null, $direccion = null, bool $exigirPunto = true): array {
+    $cfg = dc_config($db);
+    if ($cfg['pedidos_pausados']) throw new DcPedidoError($cfg['pausa_mensaje'] ?: 'Por ahora no estamos recibiendo pedidos. Vuelve a intentarlo más tarde.', 'orders_paused');
     if (!is_array($items) || !$items) throw new DcPedidoError('No hay productos en tu carrito', 'empty_cart');
-    $st = $db->prepare('SELECT id_producto, nombre, precio_venta, stock, imagen_producto, estado_vencido, fecha_caducidad FROM producto WHERE id_producto = ? LIMIT 1');
+    $st = $db->prepare('SELECT id_producto, nombre, precio_venta, stock, imagen_producto, estado, estado_vencido, fecha_caducidad FROM producto WHERE id_producto = ? LIMIT 1');
     $so = $db->prepare('SELECT * FROM ofertas WHERE id = ? AND ' . DC_SQL_OFERTA_VIGENTE);
     $lineas = []; $porProducto = []; $subtotal = 0.0; $kilos = 0.0;
     foreach ($items as $it) {
@@ -112,6 +115,7 @@ function dc_calcular_pedido(PDO $db, $items, string $delivery = 'domicilio', ?st
         if (!$p) throw new DcPedidoError('"' . $titulo . '" ya no está disponible. Quítalo del carrito para continuar.', 'product_not_found', $ref);
         $vencido = in_array($p['estado_vencido'], [true, 't', '1', 1], true)
             || ($p['fecha_caducidad'] && $p['fecha_caducidad'] < date('Y-m-d'));
+        if (in_array($p['estado'], [false, 'f', '0', 0], true)) $vencido = true; // desactivado en el panel
         if ($vencido) throw new DcPedidoError('"' . $p['nombre'] . '" no está disponible para la venta. Quítalo del carrito para continuar.', 'product_expired', $ref);
 
         $precio = (float)$p['precio_venta']; $entrega = 1; $nombre = $p['nombre'];
@@ -133,21 +137,50 @@ function dc_calcular_pedido(PDO $db, $items, string $delivery = 'domicilio', ?st
     }
     $c = dc_cupon($cupon);
     $descuento = $c ? round($subtotal * $c['porcentaje'] / 100) : 0;
-    $desde = dc_envio_gratis_desde();
-    $gratis = $delivery === 'punto' || $subtotal >= $desde || ($c && $c['envio_gratis']);
-    $envio = $gratis ? 0.0 : (float)(getenv('SHIPPING_BASE') ?: 7000) + max(0, ceil($kilos) - 1) * (float)(getenv('SHIPPING_PER_ITEM') ?: 1000);
-    return ['lineas' => $lineas, 'subtotal' => $subtotal, 'descuento' => $descuento, 'envio' => $envio,
-        'total' => $subtotal - $descuento + $envio, 'envio_gratis_desde' => $desde, 'cupon' => $c];
+    $desde = (float)$cfg['envio_gratis_desde'];
+    $km = null; $envio = 0.0;
+    if ($delivery !== 'punto') {
+        $punto = dc_punto($direccion);
+        if ($punto) {
+            $km = dc_distancia_km(['lat' => $cfg['envio_lat'], 'lng' => $cfg['envio_lng']], $punto);
+            if ($cfg['envio_km_max'] > 0 && $km > $cfg['envio_km_max']) {
+                throw new DcPedidoError('Por ahora no llegamos a esa dirección: está a ' . number_format($km, 1, ',', '.') . ' km y entregamos hasta ' . (float)$cfg['envio_km_max'] . ' km.', 'too_far');
+            }
+        }
+        $gratis = ($desde > 0 && $subtotal >= $desde) || ($c && $c['envio_gratis']);
+        if (!$punto && $exigirPunto) throw new DcPedidoError('Marca en el mapa dónde entregamos tu pedido para calcular el envío.', 'location_required');
+        if (!$gratis) $envio = $punto ? dc_costo_envio($cfg, $km, $kilos) : null;
+    }
+    return ['lineas' => $lineas, 'subtotal' => $subtotal, 'descuento' => $descuento, 'envio' => $envio, 'km' => $km,
+        'total' => $subtotal - $descuento + (float)$envio, 'envio_gratis_desde' => $desde, 'cupon' => $c];
 }
 
 // Guarda las líneas y descuenta el inventario. Llamar dentro de una transacción.
 function dc_guardar_lineas(PDO $db, int $orderId, array $calc): void {
-    $ins = $db->prepare('INSERT INTO order_items_pg (order_id, title, price, qty, image) VALUES (?,?,?,?,?)');
+    $ins = $db->prepare('INSERT INTO order_items_pg (order_id, title, price, qty, image, producto_id, descontado) VALUES (?,?,?,?,?,?,?)');
     $upd = $db->prepare('UPDATE producto SET stock = stock - ? WHERE id_producto = ? AND stock >= ?');
     foreach ($calc['lineas'] as $l) {
-        $ins->execute([$orderId, $l['titulo'], $l['precio'], $l['cantidad'], $l['imagen']]);
+        $ins->execute([$orderId, $l['titulo'], $l['precio'], $l['cantidad'], $l['imagen'], $l['id_producto'], $l['descontar']]);
         $upd->execute([$l['descontar'], $l['id_producto'], $l['descontar']]);
         if ($upd->rowCount() < 1) throw new RuntimeException('Sin stock suficiente para el producto ' . $l['id_producto']);
     }
-    if ($calc['descuento'] > 0) $ins->execute([$orderId, 'Descuento ' . $calc['cupon']['codigo'], -$calc['descuento'], 1, null]);
+    if ($calc['descuento'] > 0) $ins->execute([$orderId, 'Descuento ' . $calc['cupon']['codigo'], -$calc['descuento'], 1, null, null, 0]);
+    $db->prepare('UPDATE orders_pg SET envio = ?, distancia_km = ? WHERE id = ?')->execute([$calc['envio'], $calc['km'], $orderId]);
+}
+
+/**
+ * Al cancelar un pedido sus productos vuelven al inventario; si se reactiva, se descuentan de nuevo.
+ * Los pedidos anteriores a este cambio no guardaron qué descontaron y no se tocan.
+ */
+function dc_inventario_por_estado(PDO $db, int $orderId, string $antes, string $ahora): void {
+    if (($antes === 'CANCELLED') === ($ahora === 'CANCELLED')) return;
+    $signo = $ahora === 'CANCELLED' ? 1 : -1;
+    $q = $db->prepare('SELECT producto_id, title, SUM(descontado) AS n FROM order_items_pg WHERE order_id = ? AND producto_id IS NOT NULL AND descontado > 0 GROUP BY producto_id, title');
+    $q->execute([$orderId]);
+    $u = $db->prepare('UPDATE producto SET stock = stock + ? WHERE id_producto = ? AND stock + ? >= 0');
+    foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $l) {
+        $n = $signo * (int)$l['n'];
+        $u->execute([$n, $l['producto_id'], $n]);
+        if ($signo < 0 && $u->rowCount() < 1) throw new DcPedidoError('No se puede reactivar: ya no hay suficiente "' . $l['title'] . '".', 'insufficient_stock');
+    }
 }

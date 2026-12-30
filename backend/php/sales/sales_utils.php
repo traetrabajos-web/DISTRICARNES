@@ -30,12 +30,11 @@ function ensure_table_schema(PDO $db, string $table): void {
   }
 }
 
+// La tabla `venta` de este proyecto es de un sistema anterior y no tiene order_id:
+// las ventas de pedidos se registran en `sales`.
 function choose_sales_table(PDO $db): string {
-  if (table_exists($db, 'venta')) { return 'venta'; }
-  if (table_exists($db, 'ventas')) { return 'ventas'; }
-  if (table_exists($db, 'sales')) { return 'sales'; }
-  ensure_table_schema($db, 'venta');
-  return 'venta';
+  ensure_table_schema($db, 'sales');
+  return 'sales';
 }
 
 function ensure_sales_table(PDO $db): void {

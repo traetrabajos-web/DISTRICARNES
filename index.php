@@ -771,8 +771,8 @@ include __DIR__ . '/includes/header.php';
         <div style="display:flex; gap:16px; align-items:stretch; flex-wrap:wrap;">
             <div class="map-wrapper" style="flex:1 1 480px; min-width:300px;">
                 <div id="districarnes-map" class="districarnes-map"
-                    data-lat="10.39697399240679"
-                    data-lng="-75.55148638476352"
+                    data-lat="<?php require_once __DIR__ . '/config/negocio.php'; echo DC_LAT; ?>"
+                    data-lng="<?php echo DC_LNG; ?>"
                     data-name="DistriCarnes - Hermanos Navarro"
                     data-address="Olaya Herrera #34-71A-60, Cartagena de Indias, Colombia"
                     data-phone="+573015210177"
@@ -796,7 +796,7 @@ include __DIR__ . '/includes/header.php';
                         rel="noopener noreferrer"
                         style="background:var(--dc-primary,#e8192c); color:#fff; padding:10px 14px; border-radius:999px; font-weight:700; text-decoration:none;">Ver
                         en Google Maps</a>
-                    <a href="https://www.google.com/maps/dir/?api=1&destination=10.39697399240679,-75.55148638476352"
+                    <a href="https://www.google.com/maps/dir/?api=1&destination=<?php echo DC_LAT . ',' . DC_LNG; ?>"
                         target="_blank" rel="noopener noreferrer"
                         style="background:var(--dc-surface-3,#2c2222); color:var(--dc-text,#fff); padding:10px 14px; border-radius:999px; font-weight:700; text-decoration:none;">Cómo
                         llegar</a>
@@ -1158,7 +1158,7 @@ include __DIR__ . '/includes/header.php';
     <script src="./static/js/header_actions.js?v=20261229"></script>
     <script src="./static/js/auth_modal.js?v=<?= filemtime(__DIR__ . '/static/js/auth_modal.js') ?>"></script>
     <script src="./static/js/index.js?v=20261229"></script>
-    <script src="./static/js/google-maps.js?v=20261229"></script>
+    <script src="./static/js/google-maps.js?v=20261230"></script>
     <script src="./static/js/chatbot.js?v=20261229"></script>
     <script>
         (function() {
@@ -1235,4 +1235,4 @@ include __DIR__ . '/includes/header.php';
     </script>
 </body>
 
-</html>
+</html>

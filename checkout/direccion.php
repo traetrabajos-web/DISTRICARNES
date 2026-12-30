@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="../static/css/base.css?v=20261229" />
     <link rel="stylesheet" href="../static/css/theme.css?v=20261229" />
     <link rel="stylesheet" href="../static/css/cart.css?v=20261229" />
-    <link rel="stylesheet" href="../static/css/Estilo_direccion_compra.css?v=20261229">
+    <link rel="stylesheet" href="../static/css/Estilo_direccion_compra.css?v=20261230">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.1/css/all.min.css"
         integrity="sha512-MV7K8+y+gLIBoVD59lQIYicR65iaqukzvf/nwasF0nqhPay5w/9lJmVM2hMDcnK1OnMGCdVK+iQrJ7lzPJQd1w=="
@@ -22,6 +22,7 @@
     <!-- SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="../static/js/csrf_client.js?v=20261229"></script>
+    <script src="../static/js/mapa_punto.js?v=20261230"></script>
     <script src="../static/js/theme.js?v=20261229"></script>
     <link rel="stylesheet" href="../static/css/ajustes.css?v=20261229">
 </head>
@@ -131,22 +132,18 @@
 
         <!-- Paso 3: Revisar dirección con mapa -->
         <section class="card step" id="stepMap">
-            <header>Revisa la dirección</header>
+            <header>Marca dónde entregamos</header>
             <div class="content">
-                <div class="map-box">
-                    <iframe id="mapFrame" width="100%" height="100%" style="border:0;" loading="lazy" allowfullscreen
-                        src="https://maps.google.com/maps?q=Cartagena%20De%20Indias&t=&z=13&ie=UTF8&iwloc=&output=embed"></iframe>
-                </div>
-                <div class="desc">Asegúrate de que el pin esté en el lugar correcto</div>
-                <div style="margin-top:8px;">
-                    <button class="btn" id="useMyLocation">Usar mi ubicación</button>
+                <div class="desc" id="mapaAyuda">Mueve el marcador hasta tu puerta. El valor del envío depende de esa distancia.</div>
+                <div class="map-box"><div id="mapaEntrega" style="width:100%;height:100%"></div></div>
+                <div class="envio-mapa">
+                    <button class="btn" type="button" id="useMyLocation"><i class="fas fa-location-crosshairs"></i> Usar mi ubicación</button>
+                    <strong id="envioMapa" aria-live="polite"></strong>
                 </div>
             </div>
             <div class="actions">
                 <button class="btn" id="backToStep2">Atrás</button>
-                <button class="btn" id="skipMap">Omitir</button>
-                <button class="btn btn-primary" id="toStep4">Guardar
-                    dirección</button>
+                <button class="btn btn-primary" id="toStep4">Entregar aquí</button>
             </div>
         </section>
 
@@ -493,39 +490,20 @@
                 const el = document.createElement('label');
                 el.className = 'address';
                 el.innerHTML = `
-            <input type="radio" name="address" id="${id}" ${addr.is_default || idx === 0 ? 'checked' : ''}/>
+            <input type="radio" name="address" id="${id}" ${idx === 0 ? 'checked' : ''}/>
             <div>
                 <strong>${esc(addr.street)}</strong>
                 <div>${esc(addr.city)}, ${esc(addr.dept)}${addr.zip ? (', ' + esc(addr.zip)) : ''}</div>
                 <div class="desc">${esc(addr.notes)}</div>
             </div>`;
-                el.addEventListener('change', () => {
-                    CheckoutState.address = {
-                        street: addr.street,
-                        city: addr.city,
-                        dept: addr.dept,
-                        zip: addr.zip || '',
-                        notes: addr.notes || '',
-                        lat: addr.lat || null,
-                        lng: addr.lng || null
-                    };
+                const elegir = () => {
+                    CheckoutState.address = { id: addr.id, street: addr.street, city: addr.city, dept: addr.dept, zip: addr.zip || '', notes: addr.notes || '', lat: addr.lat || null, lng: addr.lng || null };
                     document.getElementById('deliveryAddressPreview').textContent = `${addr.street} - ${addr.city}, ${addr.dept}`;
-                    refreshMap();
-                });
+                    recalcSummary();
+                };
+                el.addEventListener('change', elegir);
                 list.appendChild(el);
-                if ((addr.is_default || idx === 0) && idx === 0) {
-                    CheckoutState.address = {
-                        street: addr.street,
-                        city: addr.city,
-                        dept: addr.dept,
-                        zip: addr.zip || '',
-                        notes: addr.notes || '',
-                        lat: addr.lat || null,
-                        lng: addr.lng || null
-                    };
-                    document.getElementById('deliveryAddressPreview').textContent = `${addr.street} - ${addr.city}, ${addr.dept}`;
-                    refreshMap();
-                }
+                if (idx === 0) elegir(); // la predeterminada viene primero
             });
         }
         function hayDireccion() {
@@ -534,7 +512,9 @@
         }
 
         // Totales
+        let turnoResumen = 0;
         async function recalcSummary() {
+            const turno = ++turnoResumen;
             const items = getCart();
             const subtotal = items.reduce((sum, i) => {
                 const price = (typeof i.price === 'string') ? safeParsePrice(i.price) : Number(i.price || 0);
@@ -543,23 +523,25 @@
             }, 0);
             const promo = (function () { try { return JSON.parse(sessionStorage.getItem('cartPromo') || 'null'); } catch (e) { return null; } })();
             CheckoutState.coupon = promo ? (promo.code || null) : null;
-            let sub = subtotal, shipping = 0, discount = 0, total = subtotal, problema = '';
+            let porUbicar = false, km = null, sub = subtotal, shipping = 0, discount = 0, total = subtotal, problema = '';
             if (items.length) {
                 try {
                     const res = await fetch('/backend/php/orders/shipping_quote.php', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ items, delivery: CheckoutState.delivery, coupon: CheckoutState.coupon })
+                        body: JSON.stringify({ items, delivery: CheckoutState.delivery, coupon: CheckoutState.coupon, address: puntoEntrega() })
                     });
                     const q = await res.json();
                     if (q && q.ok) {
                         sub = Number(q.subtotal); shipping = Number(q.cost || 0);
                         discount = Number(q.discount || 0); total = Number(q.total);
+                        porUbicar = !!q.needs_location; km = q.km;
                     } else { problema = (q && q.error) || ''; }
                 } catch (e) { problema = 'No pudimos calcular el envío. Revisa tu conexión.'; }
             }
+            if (turno !== turnoResumen) return; // ya hay un cálculo más nuevo
             const poner = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
-            const envioTxt = !items.length || problema ? '—' : (shipping > 0 ? formatCurrency(shipping) : 'Gratis');
+            const envioTxt = !items.length || problema ? '—' : porUbicar ? 'Según la distancia' : (shipping > 0 ? formatCurrency(shipping) : 'Gratis');
             poner('itemsCount', String(items.length));
             poner('summarySubtotal', formatCurrency(sub));
             poner('summaryShipping', envioTxt);
@@ -568,17 +550,42 @@
             document.getElementById('summaryDiscountRow').style.display = discount > 0 ? '' : 'none';
             const freeMsg = document.getElementById('freeShippingMsgSummary');
             if (freeMsg) freeMsg.style.display = 'none';
-            poner('summaryTotal', formatCurrency(total));
+            poner('summaryTotal', formatCurrency(total) + (porUbicar ? ' + envío' : ''));
+            poner('envioMapa', problema || (porUbicar ? '' : 'Envío: ' + envioTxt + (km ? ' · ' + Number(km).toLocaleString('es-CO') + ' km' : '')));
+            CheckoutState.envioListo = !!items.length && !problema && !porUbicar;
             const aviso = document.getElementById('summaryProblem');
             aviso.textContent = problema; aviso.style.display = problema ? 'block' : 'none';
             CheckoutState.orderTotal = total;
         }
 
-        // Map URL según dirección
-        function refreshMap() {
-            const a = CheckoutState.address;
-            const q = encodeURIComponent(`${a.street}, ${a.city}, ${a.dept}`);
-            document.getElementById('mapFrame').src = `https://maps.google.com/maps?q=${q}&t=&z=14&ie=UTF8&iwloc=&output=embed`;
+        // Mapa de entrega
+        const puntoEntrega = () => CheckoutState.address.lat && CheckoutState.address.lng ? { lat: Number(CheckoutState.address.lat), lng: Number(CheckoutState.address.lng) } : null;
+        let mapa = null;
+        function moverPunto(p) {
+            CheckoutState.address.lat = p.lat; CheckoutState.address.lng = p.lng;
+            recalcSummary();
+        }
+        async function abrirMapa() {
+            showStep('stepMap');
+            const ayuda = document.getElementById('mapaAyuda');
+            let p = puntoEntrega(), zoom = 16;
+            const normal = 'Mueve el marcador hasta tu puerta. El valor del envío depende de esa distancia.';
+            ayuda.textContent = p ? normal : 'Buscando tu dirección…';
+            if (!p) {
+                let g = {};
+                try {
+                    const a = CheckoutState.address;
+                    g = await (await fetch('/backend/php/orders/geocodificar.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ street: a.street, city: a.city, dept: a.dept }) })).json();
+                } catch (e) { /* se muestra la zona de la tienda */ }
+                if (g.ok) { p = { lat: Number(g.lat), lng: Number(g.lng) }; zoom = g.exacto ? 16 : 13; }
+                ayuda.textContent = g.ok && g.exacto ? normal : 'No ubicamos la calle exacta. Mueve el marcador hasta tu puerta o usa tu ubicación.';
+                if (g.ok && g.exacto) moverPunto(p);
+                else p = p || g.tienda || { lat: 10.4, lng: -75.5 };
+            } else recalcSummary();
+            try {
+                if (mapa) { mapa.ajustar(); mapa.poner(p, zoom); }
+                else mapa = await dcMapaPunto(document.getElementById('mapaEntrega'), { punto: p, zoom, alMover: moverPunto });
+            } catch (e) { ayuda.textContent = 'No se pudo cargar el mapa. Usa el botón "Usar mi ubicación".'; }
         }
 
         // PayU (WebCheckout): crea la orden en el backend y redirige a la pasarela.
@@ -694,7 +701,6 @@
             updateProgressByStepId('stepDelivery');
             recalcSummary();
             loadAddresses();
-            refreshMap();
             // Escuchar cambios del carrito en tiempo real
             window.addEventListener('cart:updated', recalcSummary);
             window.addEventListener('storage', function(e) {
@@ -728,7 +734,7 @@
             document.querySelectorAll('#checkoutProgress .progress-step').forEach((li, i) => {
                 li.style.cursor = 'pointer';
                 li.addEventListener('click', () => {
-                    if (i <= CURRENT_STEP_IDX) showStep(STEP_ORDER[i]);
+                    if (i <= CURRENT_STEP_IDX) STEP_ORDER[i] === 'stepMap' ? abrirMapa() : showStep(STEP_ORDER[i]);
                 });
             });
 
@@ -783,9 +789,7 @@
                             dept,
                             zip,
                             notes,
-                            is_default: true,
-                            lat: CheckoutState.address.lat || null,
-                            lng: CheckoutState.address.lng || null
+                            is_default: true
                         })
                     });
                     const out = await res.json();
@@ -793,22 +797,20 @@
                         throw new Error((out && out.error) || 'No se pudo guardar el domicilio');
                     }
                 } catch (err) {
-                    console.warn(err);
+                    Swal.fire({ icon: 'error', title: 'No se guardó la dirección', text: isLoggedIn() ? err.message : 'Inicia sesión para guardar tu dirección.' });
+                    return;
                 }
                 CheckoutState.address = {
                     street,
                     city,
                     dept,
                     zip,
-                    notes,
-                    lat: CheckoutState.address.lat || null,
-                    lng: CheckoutState.address.lng || null
+                    notes, lat: null, lng: null
                 };
                 document.getElementById('deliveryAddressPreview').textContent = `${street} - ${city}, ${dept}`;
-                loadAddresses();
-                refreshMap();
+                await loadAddresses();
                 document.getElementById('newAddressForm').classList.add('hidden');
-                showStep('stepMap');
+                abrirMapa();
             });
             document.getElementById('toStep3').addEventListener('click', () => {
                 if (!hayDireccion()) {
@@ -817,7 +819,7 @@
                     Swal.fire({ icon: 'info', title: 'Agrega una dirección', text: 'Necesitamos saber dónde entregar tu pedido.' });
                     return;
                 }
-                showStep('stepMap');
+                abrirMapa();
             });
             // Volver a paso 2
             document.getElementById('backToStep2').addEventListener('click', () => {
@@ -825,27 +827,19 @@
             });
 
             // Paso 3
-            document.getElementById('skipMap').addEventListener('click', () => {
-                // Calcular fecha de entrega: hoy + 1 día (o el siguiente día hábil)
-                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-                const deliveryDate = new Date();
-                deliveryDate.setDate(deliveryDate.getDate() + 1); // Mañana
-                
-                // Si es domingo, pasar al lunes
-                if (deliveryDate.getDay() === 0) {
-                    deliveryDate.setDate(deliveryDate.getDate() + 1);
+            document.getElementById('toStep4').addEventListener('click', async () => {
+                await recalcSummary();
+                if (!puntoEntrega()) {
+                    Swal.fire({ icon: 'info', title: 'Marca el punto de entrega', text: 'Toca el mapa donde está tu casa.' });
+                    return;
                 }
-                
-                const dateStr = deliveryDate.toLocaleDateString('es-ES', options);
-                const capitalizedDate = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
-                
-                CheckoutState.schedule.fecha = capitalizedDate;
-                const label = document.getElementById('deliveryDateLabel');
-                if (label) label.textContent = capitalizedDate;
-
-                showStep('stepSchedule');
-            });
-            document.getElementById('toStep4').addEventListener('click', () => {
+                if (!CheckoutState.envioListo) {
+                    Swal.fire({ icon: 'info', title: 'No podemos continuar', text: document.getElementById('summaryProblem').textContent || 'No pudimos calcular el envío.' });
+                    return;
+                }
+                // Recordar el punto para el próximo pedido
+                const a = CheckoutState.address;
+                if (a.id) window.dcFetchJson('../backend/php/orders/address_upsert.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...a, is_default: true }) }).catch(() => {});
                 // Calcular fecha de entrega: hoy + 1 día (o el siguiente día hábil)
                 const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
                 const deliveryDate = new Date();
@@ -867,7 +861,7 @@
             });
             // Volver a paso 3
             document.getElementById('backToStep3').addEventListener('click', () => {
-                showStep('stepMap');
+                abrirMapa();
             });
             document.getElementById('useMyLocation').addEventListener('click', () => {
                 if (!navigator.geolocation) {
@@ -878,18 +872,14 @@
                     return;
                 }
                 navigator.geolocation.getCurrentPosition((pos) => {
-                    const {
-                        latitude,
-                        longitude
-                    } = pos.coords;
-                    CheckoutState.address.lat = latitude;
-                    CheckoutState.address.lng = longitude;
-                    document.getElementById('mapFrame').src = `https://maps.google.com/maps?q=${latitude},${longitude}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+                    const p = { lat: +pos.coords.latitude.toFixed(6), lng: +pos.coords.longitude.toFixed(6) };
+                    if (mapa) mapa.poner(p, 17);
+                    moverPunto(p);
                 }, (err) => {
                     Swal.fire({
                         icon: 'info',
                         title: 'No se pudo obtener ubicación',
-                        text: String(err.message || err)
+                        text: 'Permite la ubicación en tu navegador o mueve el marcador en el mapa.'
                     });
                 }, {
                     enableHighAccuracy: true,
@@ -929,7 +919,7 @@
                     if (r.value === 'payu') {
                         ensurePayU();
                     } else {
-                        document.getElementById('payuButtons').classList.add('hidden');
+                        document.getElementById('payuButtons')?.classList.add('hidden');
                     }
                     const nequiPanel = document.getElementById('nequiPanel');
                     if (nequiPanel) {

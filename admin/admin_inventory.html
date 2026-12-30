@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="../static/js/loading_overlay.js?v=20261229"></script>
-    <script src="js/admin_session.js?v=20261229"></script>
-    <script src="js/admin_onboarding.js?v=20261229"></script>
-    <script src="../static/js/admin_cache.js?v=20261229"></script>
-    <script src="../static/js/auth_modal.js?v=20261229"></script>
+    <script src="../static/js/loading_overlay.js?v=20261230"></script>
+    <script src="js/admin_session.js?v=20261230"></script>
+    <script src="js/admin_onboarding.js?v=20261230"></script>
+    <script src="../static/js/admin_cache.js?v=20261230"></script>
+    <script src="../static/js/auth_modal.js?v=20261230"></script>
     <title>Gestión de Inventario - DistriCarnes Admin</title>
-    <link rel="stylesheet" href="../static/css/theme.css?v=20261229">
-    <link rel="stylesheet" href="./css/admin_theme.css?v=20261229">
-    <script src="../static/js/theme.js?v=20261229"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261230">
+    <link rel="stylesheet" href="./css/admin_theme.css?v=20261230">
+    <script src="../static/js/theme.js?v=20261230"></script>
     <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -885,7 +885,8 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261229">
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230">
+    <link rel="stylesheet" href="css/panel.css?v=20261230">
 </head>
 <body>
     <!-- Sidebar -->
@@ -918,7 +919,7 @@
             <li class="nav-item">
                 <a href="./admin_categories.html" class="nav-link">
                     <i class="fas fa-tags"></i>
-                    <span>Categorias</span>
+                    <span>Categorías</span>
                 </a>
             </li>
             <li class="nav-item">
@@ -1047,7 +1048,7 @@
                     Alertas de Inventario
                 </h2>
                 <button class="btn btn-sm btn-secondary" onclick="dismissAllAlerts()">
-                    Marcar todas como leídas
+                    Ocultar por ahora
                 </button>
             </div>
             <div id="alertsContainer"></div>
@@ -1069,10 +1070,6 @@
             
             <select class="filter-select" id="categoryFilter">
                 <option value="">Todas las categorías</option>
-                <option value="carnes">Carnes</option>
-                <option value="pollo">Pollo</option>
-                <option value="cerdo">Cerdo</option>
-                <option value="embutidos">Embutidos</option>
             </select>
             
             <select class="filter-select" id="sortFilter">
@@ -1116,7 +1113,7 @@
                 
                 <div class="form-group">
                     <label for="productName">Producto</label>
-                    <input type="text" id="productName" name="product_name" readonly>
+                    <select id="productName" required></select>
                 </div>
                 
                 <div class="form-group">
@@ -1256,70 +1253,62 @@
             document.getElementById('restockModal').classList.add('show');
             document.getElementById('modalTitle').textContent = 'Reabastecer Inventario';
             document.getElementById('restockForm').reset();
+            elegirProducto('');
         }
 
+        // Llena la lista de productos y deja elegido el indicado
+        function elegirProducto(id) {
+            const sel = document.getElementById('productName');
+            const p = allProducts.find(x => String(x.id) === String(id));
+            sel.innerHTML = '<option value="">Elige un producto</option>' + [...allProducts].sort((a, b) => a.nombre.localeCompare(b.nombre))
+                .map(x => `<option value="${x.id}">${escapeHtml(x.nombre)}</option>`).join('');
+            sel.value = p ? String(p.id) : '';
+            document.getElementById('productId').value = p ? p.id : '';
+            document.getElementById('currentStock').value = p ? p.stock : '';
+            document.getElementById('newStock').value = p ? p.stock + (parseInt(document.getElementById('addQuantity').value) || 0) : '';
+        }
+        document.getElementById('productName').addEventListener('change', e => elegirProducto(e.target.value));
+
         function restockProduct(productId) {
-            // Cargar datos del producto desde la tarjeta
-            const card = document.querySelector(`[data-product-id="${productId}"]`);
-            if (card) {
-                const productName = card.querySelector('h3').textContent;
-                const currentStock = card.querySelector('.current-stock').textContent.split(' ')[0];
-                
-                document.getElementById('productId').value = productId;
-                document.getElementById('productName').value = productName;
-                document.getElementById('currentStock').value = currentStock;
-                document.getElementById('modalTitle').textContent = `Reabastecer: ${productName}`;
-            }
-            
+            document.getElementById('restockForm').reset();
+            document.getElementById('modalTitle').textContent = 'Reabastecer producto';
+            elegirProducto(productId);
             document.getElementById('restockModal').classList.add('show');
         }
 
-        function updateStock(productId) {
-            if (typeof Swal === 'undefined') {
-                const newStock = prompt('Nuevo stock:');
-                if (newStock && !isNaN(newStock) && newStock >= 0) {
-                    alert(`Stock actualizado para el producto ${productId}: ${newStock} unidades`);
-                    location.reload();
-                }
-                return;
-            }
-            
-            Swal.fire({
-                title: 'Actualizar stock',
+        // Corregir el stock tras un conteo físico
+        async function updateStock(productId) {
+            const p = allProducts.find(x => String(x.id) === String(productId));
+            const { value, isConfirmed } = await Swal.fire({
+                title: 'Corregir stock',
                 input: 'number',
-                inputLabel: 'Nuevo stock',
-                inputAttributes: { min: 0 },
-                inputPlaceholder: 'Ingresa el nuevo stock',
+                inputLabel: p ? p.nombre : 'Cantidad que hay ahora',
+                inputValue: p ? p.stock : '',
+                inputAttributes: { min: 0, step: 1 },
                 showCancelButton: true,
-                confirmButtonText: 'Aceptar',
+                confirmButtonText: 'Guardar',
                 cancelButtonText: 'Cancelar',
-                background: '#1a1a1a',
-                color: '#ffffff',
-                confirmButtonColor: '#e61515',
-                cancelButtonColor: '#333',
-            }).then((result) => {
-                if (!result.isConfirmed) return;
-                const newStock = Number(result.value);
-                if (isNaN(newStock) || newStock < 0) {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Valor inválido',
-                        text: 'Ingresa un número mayor o igual a 0',
-                        background: '#1a1a1a',
-                        color: '#ffffff',
-                        confirmButtonColor: '#e61515',
-                    });
-                    return;
-                }
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Stock actualizado',
-                    text: `Producto ${productId}: ${newStock} unidades`,
-                    background: '#1a1a1a',
-                    color: '#ffffff',
-                    confirmButtonColor: '#e61515',
-                }).then(() => location.reload());
+                inputValidator: v => /^\d+$/.test(String(v)) ? undefined : 'Escribe un número entero de 0 en adelante'
             });
+            if (!isConfirmed) return;
+            const fd = new FormData();
+            fd.append('action', 'set_stock'); fd.append('product_id', productId); fd.append('stock', value);
+            await enviarInventario(fd);
+        }
+
+        async function enviarInventario(fd) {
+            try {
+                const r = await (await fetch('../backend/php/admin/admin_inventory_manage.php', { method: 'POST', body: fd })).json();
+                if (!r.success) { Swal.fire('No se guardó', r.message || 'Inténtalo de nuevo', 'error'); return false; }
+                if (window.adminCacheClear) adminCacheClear();
+                closeModal();
+                await loadInventory();
+                Swal.fire({ icon: 'success', title: r.message, timer: 1600, showConfirmButton: false });
+                return true;
+            } catch (e) {
+                Swal.fire('Sin conexión', 'No se pudo comunicar con el servidor', 'error');
+                return false;
+            }
         }
 
         function dismissAllAlerts() {
@@ -1341,27 +1330,8 @@
         document.getElementById('restockForm').addEventListener('submit', function(e) {
             e.preventDefault();
             
-            const formData = new FormData(this);
-            
-            fetch('../backend/php/admin/admin_inventory_manage.php', {
-                method: 'POST',
-                body: formData
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    if (window.adminCacheClear) adminCacheClear();
-                    alert(data.message);
-                    closeModal();
-                    location.reload();
-                } else {
-                    alert('Error: ' + (data.message || 'No se pudo reabastecer el producto'));
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert('Error al procesar la solicitud');
-            });
+            if (!document.getElementById('productId').value) { Swal.fire('Elige un producto', '', 'info'); return; }
+            enviarInventario(new FormData(this));
         });
 
         // Close modal when clicking outside
@@ -1377,6 +1347,8 @@
             applyViewMode();
         });
 
+        sortFilter.addEventListener('change', () => sortGrid(allProducts));
+
         async function loadInventory(){
             try{
                 await fetchCategories();
@@ -1390,7 +1362,6 @@
                 renderAlerts(allProducts);
                 renderGrid(allProducts);
                 applyPagination();
-                sortFilter.addEventListener('change', () => sortGrid(allProducts));
             }catch(err){
                 console.error(err);
             }
@@ -1405,11 +1376,11 @@
                 categoria: (row.categoria || row.category || ''),
                 categoria_id: (row.categoria_id || row.id_categoria || row.category_id || null),
                 precio: Number(row.precio || row.price || row.precio_venta || row.valor_venta || row.precio_unitario || 0),
-                precio_compra: Number(row.precio_compra || row.valor_compra || row.costo_compra || row.precio_compra_lote || 0),
+                precio_compra: Number(Number(row.precio_abastecimiento) || row.precio_compra || row.valor_compra || row.costo_compra || row.precio_compra_lote || 0),
                 stock: Number(row.stock || row.existencias || 0),
                 stock_minimo: Number(row.stock_minimo || row.min_stock || row.stock_min || row.stock_minimo_lote || 0),
                 proveedor: (proveedorTxt ? String(proveedorTxt) : (proveedorId ? `ID ${proveedorId}` : 'N/A')),
-                ubicacion: (row.ubicacion || row.location || row.ubicacion_estante || row.localizacion || row.posicion || 'A1-B2'),
+                ubicacion: (row.ubicacion || row.location || row.ubicacion_estante || row.localizacion || row.posicion || ''),
                 imagen: (row.imagen || row.image || ''),
                 vencido: (row.vencido === true || row.vencido === 'true' || row.vencido === 1 || row.vencido === '1'),
                 fecha_caducidad: (row.fecha_caducidad || row.fecha_vencimiento || row.expiry_date || null),
@@ -1426,22 +1397,21 @@
         function getStockStatus(p){
             // Producto vencido: estado priorizado
             if (p.vencido) return {key: 'expired', label: 'Vencido'};
-            // Umbrales requeridos: "Stock Bajo" < 10, "Sin Stock" < 5
-            if (p.stock < 5) return {key: 'out-of-stock', label: 'Sin Stock'};
-            if (p.stock < 10) return {key: 'low-stock', label: 'Stock Bajo'};
+            if (p.stock <= 0) return {key: 'out-of-stock', label: 'Sin Stock'};
+            if (p.stock <= p.stock_minimo) return {key: 'low-stock', label: 'Stock Bajo'};
             return {key: 'in-stock', label: 'En Stock'};
         }
 
         function stockFillWidth(p){
-            const threshold = 10; // Usar 10 como referencia visual
+            const threshold = Math.max(1, p.stock_minimo * 3);
             const perc = Math.min(100, Math.round((p.stock / threshold) * 100));
             return isFinite(perc) ? perc : 0;
         }
 
         function renderStats(products){
             const total = products.length;
-            const low = products.filter(p => p.stock >= 5 && p.stock < 10).length;
-            const out = products.filter(p => p.stock < 5).length;
+            const low = products.filter(p => p.stock > 0 && p.stock <= p.stock_minimo).length;
+            const out = products.filter(p => p.stock <= 0).length;
             const totalValue = products.reduce((sum, p) => {
                 const price = p.precio_compra > 0 ? p.precio_compra : p.precio;
                 return sum + (price * p.stock);
@@ -1471,7 +1441,7 @@
         }
 
         function renderAlerts(products){
-            const alerts = products.filter(p => p.stock >= 5 && p.stock < 10);
+            const alerts = products.filter(p => p.stock <= p.stock_minimo);
             const expiring = [];
             const now = new Date();
             now.setHours(0,0,0,0);
@@ -1569,10 +1539,7 @@
                                 <span class="detail-label">Proveedor</span>
                                 <span class="detail-value">${escapeHtml(p.proveedor)}</span>
                             </div>
-                            <div class="detail-item">
-                                <span class="detail-label">Ubicación</span>
-                                <span class="detail-value">${escapeHtml(p.ubicacion)}</span>
-                            </div>
+${p.ubicacion ? `<div class="detail-item"><span class="detail-label">Ubicación</span><span class="detail-value">${escapeHtml(p.ubicacion)}</span></div>` : ''}
                             <div class="detail-item">
                                 <span class="detail-label">Caducidad</span>
                                 <span class="detail-value">${p.fecha_caducidad ? escapeHtml(p.fecha_caducidad) : 'No definida'}</span>
@@ -1584,9 +1551,9 @@
                             ${p.lotes.map(l => `
                                 <div class="lote-row ${l.vencido ? 'lote-vencido' : 'lote-vigente'}">
                                     <span class="lote-num">${escapeHtml(l.numero_lote || 'Sin nro.')}</span>
-                                    <span class="lote-qty">${l.cantidad} uds</span>
+                                    <span class="lote-qty">${Number(l.cantidad) > 0 ? l.cantidad + ' uds' : ''}</span>
                                     <span class="lote-exp">${escapeHtml(l.fecha_caducidad)}</span>
-                                    <span class="lote-price">${formatCurrency(l.precio_compra_lote)}</span>
+                                    <span class="lote-price">${Number(l.precio_compra_lote) >= 50 ? formatCurrency(l.precio_compra_lote) : ''}</span>
                                     <span class="lote-tag ${l.vencido ? 'vencido' : 'vigente'}">${l.vencido ? 'Vencido' : 'Vigente'}</span>
                                 </div>`).join('')}
                         </div>` : ''}
@@ -1602,13 +1569,12 @@
                         <div class="card-actions">
                             <button class="btn btn-sm btn-update" onclick="updateStock('${p.id}')">
                                 <i class="fas fa-edit"></i>
-                                Actualizar
+                                Corregir stock
                             </button>
-                            ${p.stock_minimo > 0 && p.stock <= p.stock_minimo ? `
                             <button class="btn btn-sm btn-restock" onclick="restockProduct('${p.id}')">
                                 <i class="fas fa-plus"></i>
                                 Reabastecer
-                            </button>` : ''}
+                            </button>
                         </div>
                     </div>`;
                 grid.appendChild(card);
@@ -1697,13 +1663,13 @@
             container.appendChild(makeBtn('>', () => { if(currentPage<totalPages){ currentPage++; applyPagination(); } }, false, nextDisabled));
         }
     </script>
-<script src="../js/auth.js?v=20261229"></script>
+<script src="../js/auth.js?v=20261230"></script>
 <style>
   /* Ocultar barras de scroll en formularios (manteniendo el scroll) */
   .no-scrollbar { overflow: auto; -ms-overflow-style: none; scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
 </style>
 </body>
-<script src="../static/js/session_guard.js?v=20261229" defer></script>
-<script src="../static/js/network_guard.js?v=20261229" defer></script>
+<script src="../static/js/session_guard.js?v=20261230" defer></script>
+<script src="../static/js/network_guard.js?v=20261230" defer></script>
 </html>

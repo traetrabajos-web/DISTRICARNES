@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="../static/js/loading_overlay.js?v=20261229"></script>
-    <script src="js/admin_session.js?v=20261229"></script>
-    <script src="js/admin_onboarding.js?v=20261229"></script>
-    <script src="../static/js/auth_modal.js?v=20261229"></script>
+    <script src="../static/js/loading_overlay.js?v=20261230"></script>
+    <script src="js/admin_session.js?v=20261230"></script>
+    <script src="js/admin_onboarding.js?v=20261230"></script>
+    <script src="../static/js/auth_modal.js?v=20261230"></script>
     <title>Gestión de Pedidos - DistriCarnes Admin</title>
-    <link rel="stylesheet" href="../static/css/theme.css?v=20261229">
-    <link rel="stylesheet" href="./css/admin_theme.css?v=20261229">
-    <script src="../static/js/theme.js?v=20261229"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261230">
+    <link rel="stylesheet" href="./css/admin_theme.css?v=20261230">
+    <script src="../static/js/theme.js?v=20261230"></script>
     <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.10.5/sweetalert2.min.js"></script>
@@ -757,7 +757,7 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261229">
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230">
 <style>
         #mainContent .orders-table .order-status { padding: 6px 8px; font-size: .74rem; letter-spacing: 0; }
         #mainContent .orders-table .proof-badge { font-size: .7rem; letter-spacing: 0; padding: 4px 8px; }
@@ -775,6 +775,7 @@
             #mainContent .search-box, #mainContent .search-input { min-width: 0; width: 100%; }
         }
     </style>
+    <link rel="stylesheet" href="css/panel.css?v=20261230">
 </head>
 <body>
     <!-- Sidebar -->
@@ -807,7 +808,7 @@
             <li class="nav-item">
                 <a href="./admin_categories.html" class="nav-link">
                     <i class="fas fa-tags"></i>
-                    <span>Categorias</span>
+                    <span>Categorías</span>
                 </a>
             </li>
             <li class="nav-item">
@@ -1145,7 +1146,7 @@
             const dailySales = (AdminOrdersCache||[]).reduce((sum,o)=>{
                 const d = new Date(o.created_at);
                 const st = String(o.status||'').toUpperCase();
-                if (d >= startOfToday && st === 'COMPLETED') { sum += Number(o.total||0); }
+                if (d >= startOfToday && (st === 'COMPLETED' || st === 'PAID')) { sum += Number(o.total||0); }
                 return sum;
             }, 0);
             const fmt = n => n.toLocaleString('es-CO');
@@ -1258,6 +1259,22 @@
             renderPage(p);
         }
 
+        // Valor del envío, distancia y enlace al punto que marcó el cliente
+        function pintarEnvio(order, subtotal) {
+            const v = order.envio !== null && order.envio !== undefined ? order.envio : Math.max(0, Number(order.total||0) - subtotal);
+            const km = order.distancia_km ? ` (${Number(order.distancia_km).toLocaleString('es-CO')} km)` : '';
+            document.getElementById('orderShipping').textContent = (v > 0 ? '$' + Number(v).toLocaleString('es-CO') : 'Gratis') + km;
+            const a = order.address || {};
+            const dir = document.getElementById('customerAddress');
+            if (a.notes) dir.append(' · ' + a.notes);
+            if (a.lat && a.lng) {
+                const l = document.createElement('a');
+                l.href = `https://www.google.com/maps/dir/?api=1&destination=${Number(a.lat)},${Number(a.lng)}`;
+                l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'Cómo llegar'; l.className = 'enlace-mapa';
+                dir.append(document.createElement('br'), l);
+            }
+        }
+
         async function updateOrderStatus(orderId) {
             const idNum = Number(orderId);
             const order = AdminOrdersCache.find(o => Number(o.id) === idNum);
@@ -1266,8 +1283,6 @@
                     icon: 'error',
                     title: 'Error',
                     text: 'Pedido no encontrado',
-                    background: '#1a1a1a',
-                    color: '#ffffff'
                 });
                 return;
             }
@@ -1286,11 +1301,12 @@
             
             const statusSelect = document.getElementById('orderStatusSelect');
             statusSelect.value = order.status ? order.status.toLowerCase() : 'pending';
+            statusSelect.disabled = false;
             
             document.getElementById('paymentMethod').textContent = (order.pay_method || '').toUpperCase() || (order.paypal_id ? 'PayPal' : 'Sin registrar');
             populatePaymentProof(order);
             document.getElementById('orderSubtotal').textContent = `$${subtotal.toLocaleString('es-CO')}`;
-            document.getElementById('orderShipping').textContent = Number(order.total||0) > subtotal ? '$' + (Number(order.total||0) - subtotal).toLocaleString('es-CO') : 'Gratis';
+            pintarEnvio(order, subtotal);
             document.getElementById('orderTotal').textContent = `$${Number(order.total||0).toLocaleString('es-CO')}`;
 
             const itemsList = document.getElementById('orderItemsList');
@@ -1344,8 +1360,6 @@
                 confirmButtonText: 'Sí, confirmar',
                 cancelButtonText: 'Cancelar',
                 confirmButtonColor: '#a855f7',
-                background: '#1a1a1a',
-                color: '#ffffff'
             });
             if (!confirmed.isConfirmed) return;
             try {
@@ -1365,8 +1379,6 @@
                     icon: 'success',
                     title: '¡Pago confirmado!',
                     text: 'El pedido quedó marcado como pagado.',
-                    background: '#1a1a1a',
-                    color: '#ffffff',
                     timer: 1500,
                     showConfirmButton: false
                 });
@@ -1378,8 +1390,6 @@
                     icon: 'error',
                     title: 'Error',
                     text: error.message || 'Error de red al confirmar el pago.',
-                    background: '#1a1a1a',
-                    color: '#ffffff'
                 });
             }
         }
@@ -1393,8 +1403,6 @@
                     icon: 'error',
                     title: 'Error',
                     text: 'ID de pedido no válido',
-                    background: '#1a1a1a',
-                    color: '#ffffff'
                 });
                 return;
             }
@@ -1409,7 +1417,7 @@
                 const resp = await response.json();
 
                 if (!resp || !resp.ok) {
-                    throw new Error(resp.message || 'No se pudo actualizar el estado');
+                    throw new Error(resp.error || resp.message || 'No se pudo actualizar el estado');
                 }
 
                 const idx = AdminOrdersCache.findIndex(o => Number(o.id) === Number(orderId));
@@ -1421,8 +1429,6 @@
                     icon: 'success',
                     title: '¡Actualizado!',
                     text: 'El estado del pedido ha sido cambiado.',
-                    background: '#1a1a1a',
-                    color: '#ffffff',
                     timer: 1500,
                     showConfirmButton: false
                 });
@@ -1436,8 +1442,6 @@
                     icon: 'error',
                     title: 'Error',
                     text: error.message || 'Error de red al actualizar estado.',
-                    background: '#1a1a1a',
-                    color: '#ffffff',
                 });
             }
         }
@@ -1488,7 +1492,7 @@
             document.getElementById('paymentMethod').textContent = (order.pay_method || '').toUpperCase() || (order.paypal_id ? 'PayPal' : 'Sin registrar');
             populatePaymentProof(order);
             document.getElementById('orderSubtotal').textContent = `$${subtotal.toLocaleString('es-CO')}`;
-            document.getElementById('orderShipping').textContent = Number(order.total||0) > subtotal ? '$' + (Number(order.total||0) - subtotal).toLocaleString('es-CO') : 'Gratis';
+            pintarEnvio(order, subtotal);
             document.getElementById('orderTotal').textContent = `$${Number(order.total||0).toLocaleString('es-CO')}`;
 
             const itemsList = document.getElementById('orderItemsList');
@@ -1519,6 +1523,9 @@
                 AdminOrdersCache = data.orders || [];
                 applyFiltersSort();
                 updateStats();
+                // Enlace desde una notificación: abrir ese pedido
+                const pedido = new URLSearchParams(location.search).get('orderId');
+                if (pedido && AdminOrdersCache.some(o => String(o.id) === pedido)) viewOrder(pedido);
             }catch(e){ console.error('Error cargando pedidos', e); rowsContainer.innerHTML = '<div class="empty-state"><h3>Error cargando pedidos</h3></div>'; }
         })();
 
@@ -1538,6 +1545,6 @@
         }, POLL_MS);
     </script>
 </body>
-<script src="../static/js/session_guard.js?v=20261229" defer></script>
-<script src="../static/js/network_guard.js?v=20261229" defer></script>
+<script src="../static/js/session_guard.js?v=20261230" defer></script>
+<script src="../static/js/network_guard.js?v=20261230" defer></script>
 </html>

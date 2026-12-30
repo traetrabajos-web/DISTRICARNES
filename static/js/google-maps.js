@@ -1,9 +1,12 @@
 (function () {
     'use strict';
 
+    // El punto viene de config/negocio.php
+    var caja = document.getElementById('districarnes-map');
+    var punto = { lat: Number(caja && caja.dataset.lat) || 10.40695, lng: Number(caja && caja.dataset.lng) || -75.48415 };
     var DISTRICARNES_LOCATION = {
-        lat: 10.39697399240679,
-        lng: -75.55148638476352,
+        lat: punto.lat,
+        lng: punto.lng,
         name: 'DistriCarnes - Hermanos Navarro',
         address: 'Olaya Herrera #34-71A-60, Cartagena de Indias, Colombia',
         phone: '+57 301 5210177',
@@ -11,7 +14,7 @@
     };
 
     var MAP_CONTAINER_ID = 'districarnes-map';
-    var FALLBACK_IFRAME_SRC = 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3976.6586502248737!2d-75.55148638476352!3d10.39697399240679!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x8ef624e4b578f21f%3A0xa6156aaebc72a220!2sDistriCarnes!5e0!3m2!1es-419!2sco!4v1688330717498!5m2!1es-419!2sco';
+    var FALLBACK_IFRAME_SRC = 'https://maps.google.com/maps?q=' + punto.lat + ',' + punto.lng + '&z=16&output=embed';
 
     var mapInstance = null;
     var markerInstance = null;

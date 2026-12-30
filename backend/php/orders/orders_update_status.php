@@ -5,6 +5,8 @@ require_once __DIR__ . '/../core/admin_auth.php';
 require_once __DIR__ . '/../core/conexion.php';
 require_once __DIR__ . '/../core/orders_schema.php';
 require_once __DIR__ . '/../core/csrf.php';
+require_once __DIR__ . '/../core/pedido.php';
+require_once __DIR__ . '/../core/cache_respuesta.php';
 require_once __DIR__ . '/../sales/sales_utils.php';
 
 $raw = file_get_contents('php://input');
@@ -32,15 +34,24 @@ if (!in_array($statusNorm, ['PENDING','PROCESSING','PAID','COMPLETED','CANCELLED
 // Asegurar esquema antes de cualquier operación
 ensure_orders_schema($conexion);
 
-if ($statusNorm === 'PAID') {
-  // Confirmar pago: se conserva el estado operativo (PENDING) pero el pago queda confirmado
-  $stmt = $conexion->prepare("UPDATE orders_pg SET payment_confirmed = TRUE, payment_confirmed_at = CURRENT_TIMESTAMP, status = ? WHERE id = ?");
-  $stmt->execute([$statusNorm, $orderId]);
-} else {
-  $stmt = $conexion->prepare("UPDATE orders_pg SET status = ? WHERE id = ?");
-  $stmt->execute([$statusNorm, $orderId]);
+try {
+  $conexion->beginTransaction();
+  $st = $conexion->prepare('SELECT status FROM orders_pg WHERE id = ? FOR UPDATE');
+  $st->execute([$orderId]);
+  $antes = $st->fetchColumn();
+  if ($antes === false) throw new DcPedidoError('El pedido no existe', 'not_found');
+  dc_inventario_por_estado($conexion, $orderId, strtoupper((string)$antes), $statusNorm);
+  $conexion->prepare('UPDATE orders_pg SET status = ? WHERE id = ?')->execute([$statusNorm, $orderId]);
+  if ($statusNorm === 'PAID') {
+    $conexion->prepare('UPDATE orders_pg SET payment_confirmed = TRUE, payment_confirmed_at = CURRENT_TIMESTAMP WHERE id = ?')->execute([$orderId]);
+  }
+  $conexion->commit();
+} catch (DcPedidoError $e) {
+  if ($conexion->inTransaction()) $conexion->rollBack();
+  echo json_encode($e->respuesta());
+  exit;
 }
-$ok = $stmt->rowCount() > 0;
+$ok = true;
 
 $sale = null;
 if ($ok && $statusNorm === 'COMPLETED') {
@@ -67,7 +78,7 @@ if ($ok && $statusNorm === 'COMPLETED') {
             $conexion,
             'order',
             "Pedido actualizado #$orderId",
-            "Estado cambiado a: " . strtolower($statusNorm),
+            'Ahora está ' . (['PENDING'=>'pendiente','PROCESSING'=>'en proceso','PAID'=>'pagado','CANCELLED'=>'cancelado'][$statusNorm] ?? strtolower($statusNorm)),
             $orderId
         );
         cache_respuesta_invalidar();

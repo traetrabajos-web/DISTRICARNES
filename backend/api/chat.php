@@ -52,7 +52,7 @@ if (!empty($words)) {
     $conds[] = 'LOWER(nombre) LIKE ?';
     $params[] = '%' . $w . '%';
   }
-  $sql = 'SELECT id_producto, nombre, precio_venta, stock FROM producto WHERE (estado_vencido IS NULL OR estado_vencido = FALSE) AND ' . implode(' AND ', $conds) . ' ORDER BY precio_venta ASC LIMIT 6';
+  $sql = 'SELECT id_producto, nombre, precio_venta, stock FROM producto WHERE estado IS NOT FALSE AND (estado_vencido IS NULL OR estado_vencido = FALSE) AND ' . implode(' AND ', $conds) . ' ORDER BY precio_venta ASC LIMIT 6';
   try {
     $stmt = $conexion->prepare($sql);
     $stmt->execute($params);

@@ -173,8 +173,8 @@ require_once __DIR__ . '/backend/php/core/conexion.php';
     $exclVencidos = producto_caducidad_filtro_excluir($conexion);
 
     $allProducts = [];
-    $sqlProductos = "SELECT * FROM producto";
-    if ($exclVencidos !== '') { $sqlProductos .= ' WHERE ' . $exclVencidos; }
+    $sqlProductos = "SELECT * FROM producto WHERE estado IS NOT FALSE";
+    if ($exclVencidos !== '') { $sqlProductos .= ' AND ' . $exclVencidos; }
     $sqlProductos .= " ORDER BY id_producto DESC";
     if ($res = $conexion->query($sqlProductos)) {
         while ($r = $res->fetch(PDO::FETCH_ASSOC)) {

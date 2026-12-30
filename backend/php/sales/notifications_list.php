@@ -31,11 +31,11 @@ function format_order_event(array $row): array {
     } else if ($status === 'PROCESSING') {
         $type = 'order';
         $title = "Pedido en proceso #$id";
-        $message = "El pedido está siendo preparado/envíado";
+        $message = "El pedido está siendo preparado o enviado";
     } else if ($status === 'COMPLETED') {
         $type = 'sale';
         $title = "Orden completada #$id";
-        $message = "Venta registrada: $" . number_format($total, 2);
+        $message = "Venta registrada: $" . number_format($total, 0, ',', '.');
     } else if ($status === 'CANCELLED') {
         $type = 'order';
         $title = "Pedido cancelado #$id";
@@ -150,26 +150,19 @@ try {
         );
         if ($stockCol) {
             $stmt = $conexion->prepare(
-                "SELECT COUNT(*) AS cnt FROM producto WHERE \"$stockCol\" < 10 AND (estado_vencido IS NULL OR estado_vencido = FALSE)"
+                "SELECT nombre, stock FROM producto WHERE estado IS NOT FALSE AND \"$stockCol\" <= stock_minimo AND (estado_vencido IS NULL OR estado_vencido = FALSE) ORDER BY stock, nombre"
             );
             $stmt->execute();
-            $row = $stmt->fetch(PDO::FETCH_ASSOC);
-            $cnt = isset($row['cnt']) ? intval($row['cnt']) : 0;
-            if ($cnt > 0) {
-                $stmtUpd = $conexion->prepare("SELECT id FROM notificaciones_admin WHERE type = 'inventory' AND title = 'Alerta de stock bajo' ORDER BY created_at DESC LIMIT 1");
-                $stmtUpd->execute();
-                $existsInv = $stmtUpd->fetch();
-                $stmtUpd->closeCursor();
-                if (!$existsInv) {
-                    record_notificacion(
-                        $conexion,
-                        'inventory',
-                        'Alerta de stock bajo',
-                        "$cnt productos con stock crítico (<10)",
-                        null
-                    );
-                    cache_respuesta_invalidar();
-                }
+            $bajos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            // Una sola alerta, siempre con los productos de ahora
+            if (!$bajos) {
+                $conexion->exec("DELETE FROM notificaciones_admin WHERE type = 'inventory'");
+            } else {
+                $lista = implode(', ', array_map(fn($p) => $p['nombre'] . ' (' . (int)$p['stock'] . ')', array_slice($bajos, 0, 4)));
+                $msg = $lista . (count($bajos) > 4 ? ' y ' . (count($bajos) - 4) . ' más' : '');
+                $u = $conexion->prepare("UPDATE notificaciones_admin SET created_at = CASE WHEN message = ? THEN created_at ELSE CURRENT_TIMESTAMP END, message = ? WHERE type = 'inventory' AND title = 'Alerta de stock bajo'");
+                $u->execute([$msg, $msg]);
+                if ($u->rowCount() < 1) record_notificacion($conexion, 'inventory', 'Alerta de stock bajo', $msg, null);
             }
         }
     }
@@ -192,7 +185,7 @@ try {
             'order_id' => $row['order_id'] ? intval($row['order_id']) : null,
             'created_at' => $row['created_at'],
             'leida' => (bool)$row['leida'],
-            'link' => ($row['order_id'] ? "./admin_orders.html?orderId=" . intval($row['order_id']) : './admin_orders.html')
+            'link' => $row['order_id'] ? './admin_orders.html?orderId=' . intval($row['order_id']) : (['user' => './admin_users.html', 'inventory' => './admin_inventory.html'][$row['type']] ?? './admin_orders.html')
         ];
     }
     $stmt->closeCursor();

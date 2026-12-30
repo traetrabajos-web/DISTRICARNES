@@ -44,38 +44,45 @@ if (!$idCol) {
   exit;
 }
 
-if ($action === 'toggle_status') {
-  $userId = $_POST['user_id'] ?? null;
-  if (!$userId) { echo json_encode(['success' => false, 'message' => 'ID faltante']); exit; }
-  // Usamos columna rol para alternar entre 'trabajo' y 'admin'
-  $roleCol = in_array('rol', $columns, true) ? 'rol' : null;
-  if (!$roleCol) { echo json_encode(['success' => false, 'message' => 'Columna rol no encontrada']); exit; }
-  
-  $stmt = $conexion->prepare("SELECT \"$roleCol\" FROM \"$table\" WHERE \"$idCol\" = ? LIMIT 1");
-  $stmt->execute([$userId]);
-  $row = $stmt->fetch(PDO::FETCH_ASSOC);
-  $stmt->closeCursor();
-  
-  if (!$row) { echo json_encode(['success' => false, 'message' => 'Usuario no encontrado']); exit; }
-  $current = strtolower((string)$row[$roleCol]);
-  $new = ($current === 'admin') ? 'trabajo' : 'admin';
-  
-  $stmt2 = $conexion->prepare("UPDATE \"$table\" SET \"$roleCol\" = ? WHERE \"$idCol\" = ?");
-  $ok = $stmt2->execute([$new, $userId]);
-  $stmt2->closeCursor();
-  
-  echo json_encode(['success' => $ok, 'message' => $ok ? 'Rol actualizado' : 'No se pudo actualizar el rol']);
-  exit;
+$yo = (int)($_SESSION['user_id'] ?? 0);
+$responder = function (bool $ok, string $msg) { echo json_encode(['success' => $ok, 'message' => $msg]); exit; };
+// ¿Quedaría la tienda sin ningún administrador?
+$esUltimoAdmin = function (int $id) use ($conexion): bool {
+  $st = $conexion->prepare("SELECT (SELECT rol FROM usuario WHERE id_usuario = ?) = 'admin' AND (SELECT COUNT(*) FROM usuario WHERE rol = 'admin') = 1");
+  $st->execute([$id]);
+  return (bool)$st->fetchColumn();
+};
+
+if ($action === 'set_role') {
+  $id = (int)($_POST['user_id'] ?? 0);
+  $rol = ['user' => 'trabajo', 'staff' => 'admin', 'empleado' => 'empleado'][$_POST['user_type'] ?? ''] ?? null;
+  if ($id <= 0 || !$rol) $responder(false, 'Datos incompletos');
+  if ($id === $yo && $rol !== 'admin') $responder(false, 'No puedes quitarte a ti mismo el acceso de administrador.');
+  if ($rol !== 'admin' && $esUltimoAdmin($id)) $responder(false, 'Es el único administrador. Nombra otro antes de cambiarlo.');
+  $st = $conexion->prepare('UPDATE usuario SET rol = ? WHERE id_usuario = ?');
+  $st->execute([$rol, $id]);
+  $responder($st->rowCount() > 0, $st->rowCount() > 0 ? 'Rol actualizado' : 'Usuario no encontrado');
 }
 
 if ($action === 'delete') {
-  $userId = $_POST['user_id'] ?? null;
-  if (!$userId) { echo json_encode(['success' => false, 'message' => 'ID faltante']); exit; }
-  $stmt = $conexion->prepare("DELETE FROM \"$table\" WHERE \"$idCol\" = ?");
-  $ok = $stmt->execute([$userId]);
-  $stmt->closeCursor();
-  echo json_encode(['success' => $ok, 'message' => $ok ? 'Usuario eliminado' : 'No se pudo eliminar el usuario']);
-  exit;
+  $id = (int)($_POST['user_id'] ?? 0);
+  if ($id <= 0) $responder(false, 'ID faltante');
+  if ($id === $yo) $responder(false, 'No puedes eliminar tu propia cuenta.');
+  if ($esUltimoAdmin($id)) $responder(false, 'Es el único administrador y no se puede eliminar.');
+  try {
+    $conexion->beginTransaction();
+    foreach (['password_resets' => 'user_id', 'notificacion' => 'id_usuario'] as $t => $c) {
+      $conexion->prepare("DELETE FROM $t WHERE $c = ?")->execute([$id]);
+    }
+    $st = $conexion->prepare('DELETE FROM usuario WHERE id_usuario = ?');
+    $st->execute([$id]);
+    $conexion->commit();
+    $responder($st->rowCount() > 0, $st->rowCount() > 0 ? 'Usuario eliminado' : 'Usuario no encontrado');
+  } catch (PDOException $e) {
+    if ($conexion->inTransaction()) $conexion->rollBack();
+    error_log('admin_users_manage.php (eliminar): ' . $e->getMessage());
+    $responder(false, 'Este usuario tiene ventas registradas y no se puede eliminar.');
+  }
 }
 
 if ($action === 'create' || $action === 'update') {
@@ -89,6 +96,22 @@ if ($action === 'create' || $action === 'update') {
   $userType = $_POST['user_type'] ?? 'user';
   $password = $_POST['password'] ?? '';
   $generatedPassword = '';
+
+  $email = trim($email);
+  $revisarId = (int)($_POST['user_id'] ?? 0);
+  if ($name === '') $responder(false, 'Escribe el nombre.');
+  if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $responder(false, 'El correo no es válido.');
+  if ($password !== '' && strlen($password) < 8) $responder(false, 'La contraseña debe tener al menos 8 caracteres.');
+  foreach (['correo_electronico' => [$email, 'Ya existe un usuario con ese correo.'], 'cedula' => [trim($cedula), 'Ya existe un usuario con esa cédula.']] as $c => [$v, $msg]) {
+    if ($v === '') continue;
+    $st = $conexion->prepare("SELECT 1 FROM usuario WHERE LOWER($c) = LOWER(?) AND id_usuario <> ?");
+    $st->execute([$v, $action === 'update' ? $revisarId : 0]);
+    if ($st->fetch()) $responder(false, $msg);
+  }
+  if ($action === 'update' && $userType !== 'staff') {
+    if ($revisarId === $yo) $responder(false, 'No puedes quitarte a ti mismo el acceso de administrador.');
+    if ($esUltimoAdmin($revisarId)) $responder(false, 'Es el único administrador. Nombra otro antes de cambiarlo.');
+  }
 
   // Auto-generar contraseña si no se proporciona (solo en creación)
   if ($action === 'create' && $password === '') {
@@ -155,7 +178,7 @@ if ($action === 'create' || $action === 'update') {
             $data['cedula'] = $cedula;
         } else {
             // Generar cédula temporal si no viene en el POST
-            $data['cedula'] = 'TEMP-' . time();
+            $data['cedula'] = 'TEMP-' . time() . random_int(100, 999);
         }
     }
 
@@ -163,6 +186,9 @@ if ($action === 'create' || $action === 'update') {
     if (in_array('created_at', $columns, true)) {
         $data['created_at'] = date('Y-m-d H:i:s');
     }
+
+    // Un administrador respalda esta cuenta: no necesita verificar el correo para comprar
+    if (in_array('email_verified', $columns, true)) $data['email_verified'] = 'true';
 
     if (empty($data)) { echo json_encode(['success' => false, 'message' => 'No hay campos válidos']); exit; }
     

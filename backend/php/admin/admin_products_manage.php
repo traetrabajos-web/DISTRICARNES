@@ -5,6 +5,7 @@ require_once __DIR__ . '/../core/admin_auth.php';
 require_once __DIR__ . '/../core/conexion.php';
 require_once __DIR__ . '/../core/producto_lotes.php';
 require_once __DIR__ . '/../core/cache_respuesta.php';
+require_once __DIR__ . '/../core/subir_imagen.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
   echo json_encode(['success' => false, 'message' => 'Método no permitido']);
@@ -32,7 +33,18 @@ function findIdColumn(array $cols): ?string {
   return null;
 }
 
+// Borra la foto anterior solo si ningún otro producto la usa
+function dc_borrar_imagen(PDO $db, string $t, string $col, string $ruta, string $archivo, int $excepto = 0): void {
+  $q = $db->prepare("SELECT COUNT(*) FROM \"$t\" WHERE \"$col\" = ? AND id_producto <> ?");
+  $q->execute([$ruta, $excepto]);
+  if ((int)$q->fetchColumn() === 0 && strpos($ruta, '..') === false && strpos($ruta, 'static/images/products/') !== false) @unlink($archivo);
+}
+
 $table = 'producto';
+// Mínimo antes de avisar "stock bajo"
+if (!in_array('stock_minimo', getColumns($conexion, $table), true)) {
+  try { $conexion->exec('ALTER TABLE producto ADD COLUMN IF NOT EXISTS stock_minimo INT NOT NULL DEFAULT 10'); } catch (Throwable $e) { error_log('stock_minimo: ' . $e->getMessage()); }
+}
 $columns = getColumns($conexion, $table);
 $idCol = findIdColumn($columns);
 if (!$idCol) {
@@ -122,6 +134,7 @@ if ($action === 'toggle') {
       exit;
   }
   $stmt2->closeCursor();
+  cache_respuesta_invalidar();
 
   echo json_encode(['success' => $ok, 'message' => $ok ? 'Estado actualizado' : 'No se pudo actualizar el estado']);
   // $conexion->close();
@@ -153,15 +166,23 @@ if ($action === 'delete') {
   }
 
   $stmt = $conexion->prepare("DELETE FROM \"$table\" WHERE \"$idCol\" = ?");
-  $ok = $stmt->execute([$productId]);
+  try {
+    $stmt->execute([$productId]);
+  } catch (PDOException $e) {
+    error_log('admin_products_manage.php (eliminar): ' . $e->getMessage());
+    echo json_encode(['success' => false, 'message' => 'Este producto tiene ventas registradas y no se puede eliminar. Desactívalo para que no aparezca en la tienda.']);
+    exit;
+  }
+  $ok = $stmt->rowCount() > 0;
   $stmt->closeCursor();
+  if ($ok) { cache_respuesta_invalidar(); }
 
   // Si se eliminó el registro, intentar borrar el archivo de imagen
   if ($ok && $oldImage) {
     $rootDir = dirname(__DIR__, 3);
     // Convertir ruta web a ruta filesystem
     $fsPath = $rootDir . DIRECTORY_SEPARATOR . ltrim(str_replace('/', DIRECTORY_SEPARATOR, $oldImage), DIRECTORY_SEPARATOR);
-    @unlink($fsPath);
+    dc_borrar_imagen($conexion, $table, $imageCol, $oldImage, $fsPath);
   }
 
   echo json_encode(['success' => $ok, 'message' => $ok ? 'Producto eliminado' : 'No se pudo eliminar el producto']);
@@ -171,41 +192,25 @@ if ($action === 'delete') {
 
 // Crear / Actualizar producto
 if ($action === 'create' || $action === 'update') {
-  // Helper para subir imagen con validaciones
-  function upload_product_image(array $file, string $rootDir): array {
-    $result = ['ok' => false, 'path' => null, 'error' => null];
-    if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-      $result['error'] = 'Archivo de imagen no recibido';
-      return $result;
-    }
-    $size = (int)($file['size'] ?? 0);
-    if ($size <= 0) { $result['error'] = 'Archivo vacío'; return $result; }
-    if ($size > 5 * 1024 * 1024) { $result['error'] = 'La imagen supera 5MB'; return $result; }
-    $type = (string)($file['type'] ?? '');
-    if (strpos($type, 'image/') !== 0) { $result['error'] = 'Tipo de archivo no permitido'; return $result; }
-    $origName = basename((string)$file['name']);
-    $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
-    if (!$ext) {
-      // Intentar deducir por MIME
-      $map = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
-      $ext = $map[$type] ?? 'jpg';
-    }
-    $safeName = uniqid('prod_', true) . '.' . $ext;
-    $uploadDir = $rootDir . DIRECTORY_SEPARATOR . 'static' . DIRECTORY_SEPARATOR . 'images' . DIRECTORY_SEPARATOR . 'products';
-    if (!is_dir($uploadDir)) { @mkdir($uploadDir, 0777, true); }
-    $dest = $uploadDir . DIRECTORY_SEPARATOR . $safeName;
-    if (!@move_uploaded_file($file['tmp_name'], $dest)) { $result['error'] = 'No se pudo guardar la imagen'; return $result; }
-    $result['ok'] = true; $result['path'] = '/static/images/products/' . $safeName; return $result;
-  }
+  // Validar antes de guardar, con mensajes claros
+  $num = fn($k) => isset($_POST[$k]) && $_POST[$k] !== '' ? $_POST[$k] : null;
+  $error = null;
+  if (trim((string)($_POST['productName'] ?? '')) === '') $error = 'Escribe el nombre del producto.';
+  elseif (!is_numeric($num('productPrice')) || $num('productPrice') <= 0) $error = 'El precio debe ser mayor a 0.';
+  elseif (!is_numeric($num('productStock')) || $num('productStock') < 0) $error = 'El stock no puede ser negativo.';
+  elseif ($num('purchasePrice') !== null && (!is_numeric($num('purchasePrice')) || $num('purchasePrice') < 0)) $error = 'El precio de compra no puede ser negativo.';
+  elseif ($num('productExpiry') !== null && !DateTime::createFromFormat('!Y-m-d', $num('productExpiry'))) $error = 'La fecha de caducidad no es válida.';
+  elseif ($num('productCategory') === null) $error = 'Elige una categoría.';
+  if ($error) { echo json_encode(['success' => false, 'message' => $error]); exit; }
 
   $fields = [
     'nombre' => $_POST['productName'] ?? null,
     'precio' => isset($_POST['productPrice']) ? (float)$_POST['productPrice'] : null,
     'stock' => isset($_POST['productStock']) ? (int)$_POST['productStock'] : null,
-    'stock_minimo' => isset($_POST['stock_minimo']) ? (int)$_POST['stock_minimo'] : null,
-    'fecha_vencimiento' => $_POST['productExpiry'] ?? null,
-    'lote' => ($_POST['batchNumber'] ?? null),
-    'precio_compra' => isset($_POST['purchasePrice']) ? (float)$_POST['purchasePrice'] : null,
+    'stock_minimo' => $num('stock_minimo') !== null ? max(0, (int)$num('stock_minimo')) : null,
+    'fecha_vencimiento' => $num('productExpiry'),
+    'lote' => ($_POST['batchNumber'] ?? '') ?: null,
+    'precio_compra' => $num('purchasePrice') !== null ? (float)$num('purchasePrice') : ($action === 'create' ? 0.0 : null),
     'descripcion' => $_POST['productDescription'] ?? ($_POST['descripcion'] ?? null),
     'subcategoria' => $_POST['subcategoria'] ?? null,
     'codigo' => $_POST['productCode'] ?? null,
@@ -233,13 +238,6 @@ if ($action === 'create' || $action === 'update') {
       } catch (Exception $e) {
           // Ignorar error de verificación de tipo
       }
-  }
-
-  // Asegurar un mínimo de 5 unidades para stock_minimo
-  if (!isset($fields['stock_minimo']) || $fields['stock_minimo'] === null) {
-    $fields['stock_minimo'] = 5;
-  } else {
-    $fields['stock_minimo'] = max(5, (int)$fields['stock_minimo']);
   }
 
   // Mapear categoría enviada desde el formulario a la columna correcta
@@ -296,7 +294,7 @@ if ($action === 'create' || $action === 'update') {
   foreach ($batchCandidates as $bc) {
     if (isset($fields[$bc]) && $fields[$bc] !== null && $fields[$bc] !== '') { $hasBatchValue = true; break; }
   }
-  if ($existingBatchCol && !$hasBatchValue) {
+  if ($action === 'create' && $existingBatchCol && !$hasBatchValue) {
     // Ej: L20241012-ABC123
     $rand = bin2hex(random_bytes(3));
     $autoBatch = 'L' . date('Ymd') . '-' . strtoupper(substr($rand, 0, 6));
@@ -361,8 +359,7 @@ if ($action === 'create' || $action === 'update') {
 
   // En creación: manejar nueva imagen directamente
   if ($action === 'create' && $imageCol && isset($_FILES['productImage']) && is_array($_FILES['productImage'])) {
-    $rootDir = dirname(__DIR__, 3); // DISTRICARNES
-    $up = upload_product_image($_FILES['productImage'], $rootDir);
+    $up = dc_subir_imagen($_FILES['productImage'], 'products', 'prod_');
     if ($up['ok']) { $fields[$imageCol] = $up['path']; }
     elseif ($up['error']) { echo json_encode(['success' => false, 'message' => $up['error']]); exit; }
   }
@@ -432,14 +429,14 @@ if ($action === 'create' || $action === 'update') {
       }
       $stmtPrev->closeCursor();
       $rootDir = dirname(__DIR__, 3);
-      $up = upload_product_image($_FILES['productImage'], $rootDir);
+      $up = dc_subir_imagen($_FILES['productImage'], 'products', 'prod_');
       if ($up['ok']) {
         $newRel = $up['path'];
         $fields[$imageCol] = $newRel;
         $filtered[$imageCol] = $newRel;
         if ($prev) {
           $fsPrev = $rootDir . DIRECTORY_SEPARATOR . ltrim(str_replace('/', DIRECTORY_SEPARATOR, $prev), DIRECTORY_SEPARATOR);
-          @unlink($fsPrev);
+          dc_borrar_imagen($conexion, $table, $imageCol, $prev, $fsPrev, (int)$productId);
         }
       } elseif ($up['error'] && ($_FILES['productImage']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
         echo json_encode(['success' => false, 'message' => $up['error']]); exit;
@@ -457,7 +454,13 @@ if ($action === 'create' || $action === 'update') {
     $stmt = $conexion->prepare($sql);
     $values = array_values($filtered);
     $values[] = $productId;
-    $ok = $stmt->execute($values);
+    try {
+      $ok = $stmt->execute($values);
+    } catch (PDOException $e) {
+      error_log('admin_products_manage.php (actualizar): ' . $e->getMessage());
+      echo json_encode(['success' => false, 'message' => 'No se pudo guardar el producto. Revisa los datos.']);
+      exit;
+    }
     $stmt->closeCursor();
     if ($ok) { cache_respuesta_invalidar(); }
     echo json_encode(['success' => $ok, 'message' => $ok ? 'Producto actualizado' : 'No se pudo actualizar el producto']);

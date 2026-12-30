@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="../static/js/loading_overlay.js?v=20261229"></script>
-    <script src="js/admin_session.js?v=20261229"></script>
-    <script src="js/admin_onboarding.js?v=20261229"></script>
-    <script src="../static/js/auth_modal.js?v=20261229"></script>
+    <script src="../static/js/loading_overlay.js?v=20261230"></script>
+    <script src="js/admin_session.js?v=20261230"></script>
+    <script src="js/admin_onboarding.js?v=20261230"></script>
+    <script src="../static/js/auth_modal.js?v=20261230"></script>
     <title>Gestión de Promociones - DistriCarnes Admin</title>
-    <link rel="stylesheet" href="../static/css/theme.css?v=20261229">
-    <link rel="stylesheet" href="./css/admin_theme.css?v=20261229">
-    <script src="../static/js/theme.js?v=20261229"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261230">
+    <link rel="stylesheet" href="./css/admin_theme.css?v=20261230">
+    <script src="../static/js/theme.js?v=20261230"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="shortcut icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico" type="image/x-icon">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -788,7 +788,8 @@
             }
         })();
     </script>
-    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261229">
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230">
+    <link rel="stylesheet" href="css/panel.css?v=20261230">
 </head>
 <body>
     <!-- Sidebar -->
@@ -821,7 +822,7 @@
             <li class="nav-item">
                 <a href="./admin_categories.html" class="nav-link">
                     <i class="fas fa-tags"></i>
-                    <span>Categorias</span>
+                    <span>Categorías</span>
                 </a>
             </li>
             <li class="nav-item">
@@ -840,6 +841,12 @@
                 <a href="./admin_inventory.html" class="nav-link">
                     <i class="fas fa-warehouse"></i>
                     <span>Inventario</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="./admin_sales.html" class="nav-link">
+                    <i class="fas fa-cash-register"></i>
+                    <span>Ventas</span>
                 </a>
             </li>
             <li class="nav-item">
@@ -872,12 +879,12 @@
     <!-- Main Content -->
     <main class="main-content" id="mainContent">
         <!-- Header -->
-        <header class="header" style="background-color: #000000;">
+        <header class="header">
             <div class="header-left">
                 <button class="menu-toggle" id="menuToggle">
                     <i class="fas fa-bars"></i>
                 </button>
-                <h1 style="color: #ff0000;">Gestión de Promociones</h1>
+                <h1>Gestión de Promociones</h1>
             </div>
             
             <div class="header-right">
@@ -893,7 +900,7 @@
         <div class="content">
             <div class="page-title">
                 <i class="fas fa-tags"></i>
-                <span>Promociones Activas</span>
+                <span>Promociones</span>
             </div>
 
             <!-- Estadísticas de las promociones -->
@@ -924,7 +931,7 @@
                         <i class="fas fa-chart-line"></i>
                     </div>
                     <div class="stat-value" id="statAverageDiscount">0%</div>
-                    <div class="stat-label">Descuento Promedio</div>
+                    <div class="stat-label">Descuento promedio (%)</div>
                 </div>
             </div>
 
@@ -963,88 +970,6 @@
         </div>
     </main>
 
-    <!-- Add/Edit Promotion Modal -->
-    <div id="promotionModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title" id="modalTitle">Nueva Promoción</h2>
-                <button class="close" onclick="closeModal()">
-                    <i class="fas fa-times"></i>
-                </button>
-            </div>
-            <div class="modal-body">
-                <form id="promotionForm">
-                    <div class="form-group">
-                        <label class="form-label">Nombre de la Promoción</label>
-                        <input type="text" class="form-control" id="promotionName" required>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label class="form-label">Descripción</label>
-                        <textarea class="form-control" id="promotionDescription" rows="3" required></textarea>
-                    </div>
-                    
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label class="form-label">Tipo de Promoción</label>
-                            <select class="form-control" id="promotionType" required>
-                                <option value="">Seleccionar tipo</option>
-                                <option value="percentage">Descuento Porcentual</option>
-                                <option value="fixed">Descuento Fijo</option>
-                                <option value="bogo">2x1 / Combo</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Valor del Descuento</label>
-                            <input type="number" class="form-control" id="promotionValue" min="0" required>
-                        </div>
-                    </div>
-                    
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label class="form-label">Fecha de Inicio</label>
-                            <input type="datetime-local" class="form-control" id="startDate" required>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Fecha de Fin</label>
-                            <input type="datetime-local" class="form-control" id="endDate" required>
-                        </div>
-                    </div>
-                    
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label class="form-label">Límite de Usos</label>
-                            <input type="number" class="form-control" id="usageLimit" min="0" placeholder="0 = Sin límite">
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Estado</label>
-                            <select class="form-control" id="promotionStatus" required>
-                                <option value="active">Activa</option>
-                                <option value="inactive">Inactiva</option>
-                                <option value="scheduled">Programada</option>
-                            </select>
-                        </div>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label class="form-label">Productos Aplicables</label>
-                        <select class="form-control" id="applicableProducts" multiple>
-                            <option value="all">Todos los productos</option>
-                            <option value="1">Lomo Fino de Res</option>
-                            <option value="2">Chuleta de Cerdo</option>
-                            <option value="3">Pollo Entero</option>
-                            <option value="4">Costillas de Res</option>
-                        </select>
-                    </div>
-                </form>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
-                <button type="submit" class="btn btn-primary" form="promotionForm">Guardar Promoción</button>
-            </div>
-        </div>
-    </div>
-
     <script>
         // Check for success message in sessionStorage
         document.addEventListener('DOMContentLoaded', function() {
@@ -1057,8 +982,6 @@
                     timer: 3000,
                     timerProgressBar: true,
                     showConfirmButton: false,
-                    background: '#1a1a1a',
-                    color: '#ffffff'
                 });
                 sessionStorage.removeItem('promotionSuccess');
             }
@@ -1101,24 +1024,6 @@
             });
         })();
 
-        // Search functionality
-        const searchInput = document.getElementById('searchInput');
-        searchInput.addEventListener('input', function() {
-            const searchTerm = this.value.toLowerCase();
-            const promotionCards = document.querySelectorAll('.promotion-card');
-            
-            promotionCards.forEach(card => {
-                const title = card.querySelector('.promotion-title').textContent.toLowerCase();
-                const description = card.querySelector('.promotion-description').textContent.toLowerCase();
-                
-                if (title.includes(searchTerm) || description.includes(searchTerm)) {
-                    card.style.display = 'block';
-                } else {
-                    card.style.display = 'none';
-                }
-            });
-        });
-
         // Filter functionality
         const statusFilter = document.getElementById('statusFilter');
         const typeFilter = document.getElementById('typeFilter');
@@ -1140,163 +1045,6 @@
         // Initialize View Mode
         applyViewMode();
 
-        function applyFilters() {
-            const statusValue = statusFilter.value;
-            const typeValue = typeFilter.value;
-            const promotionCards = document.querySelectorAll('.promotion-card');
-            
-            promotionCards.forEach(card => {
-                let showCard = true;
-                
-                // Status filter
-                if (statusValue) {
-                    const statusElement = card.querySelector('.promotion-status');
-                    const cardStatus = statusElement.classList.contains('status-' + statusValue);
-                    if (!cardStatus) showCard = false;
-                }
-                
-                // Type filter (simplified for demo)
-                if (typeValue && showCard) {
-                    // This would need to be implemented based on actual data
-                }
-                
-                card.style.display = showCard ? 'block' : 'none';
-            });
-        }
-
-        statusFilter.addEventListener('change', applyFilters);
-        typeFilter.addEventListener('change', applyFilters);
-
-        // Modal functions
-        function openAddModal() {
-            document.getElementById('modalTitle').textContent = 'Nueva Promoción';
-            document.getElementById('promotionForm').reset();
-            document.getElementById('promotionModal').style.display = 'block';
-        }
-
-        function editPromotion(id) {
-            document.getElementById('modalTitle').textContent = 'Editar Promoción';
-            // Here you would load the promotion data
-            document.getElementById('promotionModal').style.display = 'block';
-        }
-
-        function closeModal() {
-            document.getElementById('promotionModal').style.display = 'none';
-        }
-
-        // Close modal when clicking outside
-        window.addEventListener('click', function(event) {
-            const modal = document.getElementById('promotionModal');
-            if (event.target === modal) {
-                closeModal();
-            }
-        });
-
-        // Form submission
-        document.getElementById('promotionForm').addEventListener('submit', function(e) {
-            e.preventDefault();
-            
-            const formData = new FormData();
-            formData.append('action', 'create');
-            formData.append('nombre', document.getElementById('promotionName').value);
-            formData.append('descripcion', document.getElementById('promotionDescription').value);
-            formData.append('tipo', document.getElementById('promotionType').value);
-            formData.append('valor', document.getElementById('promotionValue').value);
-            formData.append('fecha_inicio', document.getElementById('startDate').value);
-            formData.append('fecha_fin', document.getElementById('endDate').value);
-            formData.append('limite_usos', document.getElementById('usageLimit').value);
-            formData.append('estado', document.getElementById('promotionStatus').value);
-            // Productos aplicables (como JSON)
-            try {
-                const apSel = document.getElementById('applicableProducts');
-                const selected = Array.from(apSel.selectedOptions || []).map(o => o.value);
-                formData.append('productos_json', JSON.stringify(selected));
-            } catch(err) { /* noop */ }
-            
-            fetch('../backend/php/admin/admin_promotions_manage.php', {
-                method: 'POST',
-                body: formData
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    closeModal();
-                    sessionStorage.setItem('promotionSuccess', data.message);
-                    location.reload();
-                } else {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error',
-                        text: data.message || 'Error al guardar la promoción',
-                        background: '#1a1a1a',
-                        color: '#ffffff'
-                    });
-                }
-            })
-            .catch(error => {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error',
-                    text: 'Error de conexión',
-                    background: '#1a1a1a',
-                    color: '#ffffff'
-                });
-            });
-        });
-
-        // Delete promotion
-        function deletePromotion(id) {
-            Swal.fire({
-                title: '¿Estás seguro?',
-                text: 'Esta acción no se puede deshacer',
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#dc3545',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Sí, eliminar',
-                cancelButtonText: 'Cancelar',
-                background: '#1a1a1a',
-                color: '#ffffff'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    fetch('../backend/php/admin/admin_promotions_manage.php', {
-                        method: 'POST',
-                        body: JSON.stringify({
-                            action: 'delete',
-                            promotion_id: id
-                        }),
-                        headers: {
-                            'Content-Type': 'application/json'
-                        }
-                    })
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.success) {
-                            Swal.fire({
-                                icon: 'success',
-                                title: '¡Eliminada!',
-                                text: 'La promoción ha sido eliminada',
-                                timer: 2000,
-                                timerProgressBar: true,
-                                showConfirmButton: false,
-                                background: '#1a1a1a',
-                                color: '#ffffff'
-                            });
-                            // Remove the card from DOM
-                            setTimeout(() => location.reload(), 2000);
-                        } else {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error',
-                                text: data.message || 'Error al eliminar la promoción',
-                                background: '#1a1a1a',
-                                color: '#ffffff'
-                            });
-                        }
-                    });
-                }
-            });
-        }
     </script>
     <script>
     (function(){
@@ -1359,6 +1107,10 @@
         img.style.display = 'none';
       };
 
+      const fechaCorta = f => f ? new Date(String(f).replace(' ', 'T')).toLocaleString('es-CO', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Sin fecha';
+      // Una promoción activa sin productos no se ve en la tienda: avisarlo
+      const avisoPromo = p => p.status === 'active' && !ensureArray(p.products).length && p.type !== 'bogo' ? '<div class="promo-aviso">No aparece en la tienda: edítala y elige sus productos.</div>' : '';
+
       function renderPromotions(list){
         const grid = document.getElementById('promotionsGrid');
         if(!grid) return;
@@ -1379,15 +1131,15 @@
               ${imgHtml}
               <div class="promotion-header">
                 <div>
-                  <div class="promotion-title">${p.title || 'Promoción'}</div>
-                  <div class="promotion-description">${p.description || ''}</div>
+                  <div class="promotion-title">${esc(p.title || 'Promoción')}</div>
+                  <div class="promotion-description">${esc(p.description)}</div>${avisoPromo(p)}
                 </div>
                 <span class="promotion-status ${stClass}">${stLabel}</span>
               </div>
               <div class="promotion-details">
                 <div class="detail-item">
                   <div class="detail-label">Tipo</div>
-                  <div class="detail-value">${(p.type || '').toString().toLowerCase()}</div>
+                  <div class="detail-value">${({ percentage: 'Porcentaje', fixed: 'Descuento en pesos', bogo: '2x1' })[p.type] || esc(p.type)}</div>
                 </div>
                 <div class="detail-item">
                   <div class="detail-label">Descuento</div>
@@ -1395,11 +1147,11 @@
                 </div>
                 <div class="detail-item">
                   <div class="detail-label">Inicio</div>
-                  <div class="detail-value">${p.start_date || '-'}</div>
+                  <div class="detail-value">${fechaCorta(p.start_date)}</div>
                 </div>
                 <div class="detail-item">
                   <div class="detail-label">Fin</div>
-                  <div class="detail-value">${p.end_date || '-'}</div>
+                  <div class="detail-value">${fechaCorta(p.end_date)}</div>
                 </div>
               </div>
               <div class="promotion-actions">
@@ -1438,170 +1190,72 @@
         } catch(e){ console.error(e); }
       }
 
-      window.openAddModal = async function(){
-        // Cargar productos para el selector
-        let productsList = [];
-        try {
-          const productsRes = await fetchJSON('../backend/php/catalog/get_products.php');
-          productsList = productsRes?.products || [];
-        } catch(e) {
-          console.error('Error loading products', e);
-        }
-        
-        const productsOptions = productsList.map(p => 
-          `<option value="${p.id_producto || p.id}">${p.nombre || 'Producto'}</option>`
-        ).join('');
-        
-        const { value: formValues } = await Swal.fire({
-          title: '<span style="color:#fff">Nueva Promoción</span>',
-          background: '#2d2d2d',
-          width: '600px',
-          html: `
-            <input id="sw-title" class="form-control" placeholder="Título de la promoción" style="color:#888; margin-bottom:10px;">
-            <textarea id="sw-desc" class="form-control" placeholder="Descripción" style="margin-top:10px; color:#888; min-height:60px;"></textarea>
-            <div class="form-row" style="margin-top:10px; display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-              <select id="sw-type" class="form-control" style="color:#888;">
-                <option value="" disabled selected hidden>Tipo de descuento</option>
-                <option value="percentage">Porcentaje</option>
-                <option value="fixed">Monto Fijo</option>
-                <option value="bogo">2x1</option>
-              </select>
-              <input id="sw-discount" type="number" min="0" step="0.01" class="form-control" placeholder="Valor del descuento" style="color:#888;">
-            </div>
-            <div class="form-row" style="margin-top:10px; display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-              <input id="sw-start" type="datetime-local" class="form-control" placeholder="Fecha y hora inicio" style="color:#888;">
-              <input id="sw-end" type="datetime-local" class="form-control" placeholder="Fecha y hora fin" style="color:#888;">
-            </div>
-            <select id="sw-status" class="form-control" style="margin-top:10px; color:#888;">
-              <option value="" disabled selected hidden>Estado</option>
-              <option value="inactive">Inactiva</option>
-              <option value="active">Activa</option>
-              <option value="scheduled">Programada</option>
-            </select>
-            <div style="margin-top:10px">
-              <label class="form-label" style="color:#ccc; display:block; margin-bottom:5px;">Productos aplicables (mantén Ctrl/Cmd para seleccionar múltiples)</label>
-              <select id="sw-products" multiple class="form-control" style="color:#888; min-height:120px;">
-                ${productsOptions}
-              </select>
-              <small style="color:#888; font-size:11px; display:block; margin-top:5px;">Selecciona los productos que aplicarán esta promoción</small>
-            </div>
-            <div style="margin-top:10px">
-              <label class="form-label" for="sw-image" style="color:#ccc; display:block; margin-bottom:5px;">Imagen de la promoción (opcional)</label>
-              <input id="sw-image" type="file" accept="image/*" class="form-control" style="color:#888;">
-            </div>
-          `,
-          focusConfirm: false,
-          showCancelButton: true,
-          confirmButtonText: 'Guardar',
-          cancelButtonText: 'Cancelar',
-          preConfirm: () => {
-            const productsSelect = document.getElementById('sw-products');
-            const selectedProducts = Array.from(productsSelect.selectedOptions).map(opt => opt.value);
-            return {
-              action: 'create',
-              title: document.getElementById('sw-title').value.trim(),
-              description: document.getElementById('sw-desc').value.trim(),
-              type: document.getElementById('sw-type').value,
-              discount_value: document.getElementById('sw-discount').value,
-              fecha_inicio: document.getElementById('sw-start').value,
-              fecha_fin: document.getElementById('sw-end').value,
-              status: document.getElementById('sw-status').value,
-              productos_json: JSON.stringify(selectedProducts),
-              offerImage: document.getElementById('sw-image') && document.getElementById('sw-image').files ? document.getElementById('sw-image').files[0] || null : null,
-            };
-          }
-        });
-        if(formValues && formValues.title){
-          const res = await postForm('../backend/php/admin/admin_promotions_manage.php', formValues);
-          if(res.ok){ Swal.fire('Guardado', 'Promoción creada', 'success'); loadStats(); loadList(); }
-          else { Swal.fire('Error', res.message || 'No se pudo crear', 'error'); }
-        }
-      };
+      const esc = t => { const d = document.createElement('div'); d.textContent = t ?? ''; return d.innerHTML; };
+      const paraInput = f => f ? String(f).replace(' ', 'T').slice(0, 16) : '';
 
-      window.openEditPromotion = async function(id){
-        const p = (currentList || []).find(x => x.id === id);
-        if(!p){ Swal.fire('Error', 'Promoción no encontrada', 'error'); return; }
-        
-        // Cargar productos para el selector
-        let productsList = [];
-        try {
-          const productsRes = await fetchJSON('../backend/php/catalog/get_products.php');
-          productsList = productsRes?.products || [];
-        } catch(e) {
-          console.error('Error loading products', e);
-        }
-        
-        // Obtener productos actuales de la promoción
-        const currentProducts = ensureArray(p.products || p.productos_json || []);
-        
-        const productsOptions = productsList.map(prod => {
-          const isSelected = currentProducts.includes(String(prod.id_producto || prod.id));
-          return `<option value="${prod.id_producto || prod.id}" ${isSelected ? 'selected' : ''}>${prod.nombre || 'Producto'}</option>`;
-        }).join('');
-        
-        const { value: formValues } = await Swal.fire({
-          title: '<span style="color:#fff">Editar Promoción</span>',
-          background: '#2d2d2d',
-          width: '600px',
+      // Un solo formulario para crear y editar; se queda abierto si hay algo por corregir
+      async function formularioPromocion(p) {
+        let productos = [];
+        try { productos = (await fetchJSON('../backend/php/catalog/get_products.php'))?.products || []; } catch (e) { console.error(e); }
+        const elegidos = ensureArray(p?.products).map(String);
+        const op = (v, t, sel) => `<option value="${v}" ${v === sel ? 'selected' : ''}>${t}</option>`;
+        const tipo = p?.type || 'percentage', estado = p?.status || 'active';
+        const r = await Swal.fire({
+          title: p ? 'Editar promoción' : 'Nueva promoción',
+          width: 620,
+          customClass: { htmlContainer: 'form-promo' },
           html: `
-            <input id="sw-title" class="form-control" placeholder="Título" value="${p.title || ''}" style="color:#888; margin-bottom:10px;">
-            <textarea id="sw-desc" class="form-control" placeholder="Descripción" style="margin-top:10px; color:#888; min-height:60px;">${p.description || ''}</textarea>
-            <div class="form-row" style="margin-top:10px; display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-              <select id="sw-type" class="form-control" style="color:#888;">
-                <option value="percentage" ${p.type==='percentage'?'selected':''}>Porcentaje</option>
-                <option value="fixed" ${p.type==='fixed'?'selected':''}>Monto Fijo</option>
-                <option value="bogo" ${p.type==='bogo'?'selected':''}>2x1</option>
-              </select>
-              <input id="sw-discount" type="number" min="0" step="0.01" class="form-control" placeholder="Descuento" value="${p.discount_value || 0}" style="color:#888;">
+            <label>Título<input id="sw-title" class="form-control" maxlength="120" value="${esc(p?.title).replace(/"/g, '&quot;')}"></label>
+            <label>Descripción<textarea id="sw-desc" class="form-control" rows="2">${esc(p?.description)}</textarea></label>
+            <div class="dos">
+              <label>Tipo<select id="sw-type" class="form-control">${op('percentage', 'Porcentaje', tipo)}${op('fixed', 'Descuento en pesos', tipo)}${op('bogo', '2x1', tipo)}</select></label>
+              <label id="sw-valor-caja"><span id="sw-valor-txt"></span><input id="sw-discount" type="number" min="1" step="1" class="form-control" value="${p?.discount_value || ''}"></label>
             </div>
-            <div class="form-row" style="margin-top:10px; display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-              <input id="sw-start" type="datetime-local" class="form-control" value="${p.start_date ? p.start_date.replace(' ', 'T') : ''}" style="color:#888;">
-              <input id="sw-end" type="datetime-local" class="form-control" value="${p.end_date ? p.end_date.replace(' ', 'T') : ''}" style="color:#888;">
+            <div class="dos">
+              <label>Empieza (opcional)<input id="sw-start" type="datetime-local" class="form-control" value="${paraInput(p?.start_date)}"></label>
+              <label>Termina (opcional)<input id="sw-end" type="datetime-local" class="form-control" value="${paraInput(p?.end_date)}"></label>
             </div>
-            <select id="sw-status" class="form-control" style="margin-top:10px; color:#888;">
-              <option value="inactive" ${p.status==='inactive'?'selected':''}>Inactiva</option>
-              <option value="active" ${p.status==='active'?'selected':''}>Activa</option>
-              <option value="scheduled" ${p.status==='scheduled'?'selected':''}>Programada</option>
-            </select>
-            <div style="margin-top:10px">
-              <label class="form-label" style="color:#ccc; display:block; margin-bottom:5px;">Productos aplicables (mantén Ctrl/Cmd para seleccionar múltiples)</label>
-              <select id="sw-products" multiple class="form-control" style="color:#888; min-height:120px;">
-                ${productsOptions}
-              </select>
-              <small style="color:#888; font-size:11px; display:block; margin-top:5px;">Selecciona los productos que aplicarán esta promoción</small>
-            </div>
-            <div style="margin-top:10px">
-              <label class="form-label" for="sw-image" style="color:#ccc; display:block; margin-bottom:5px;">Cambiar imagen (opcional)</label>
-              <input id="sw-image" type="file" accept="image/*" class="form-control" style="color:#888;">
-            </div>
-          `,
-          focusConfirm: false,
-          showCancelButton: true,
-          confirmButtonText: 'Actualizar',
-          cancelButtonText: 'Cancelar',
-          preConfirm: () => {
-            const productsSelect = document.getElementById('sw-products');
-            const selectedProducts = Array.from(productsSelect.selectedOptions).map(opt => opt.value);
-            return {
-              action: 'update',
-              id: id,
-              title: document.getElementById('sw-title').value.trim(),
-              description: document.getElementById('sw-desc').value.trim(),
-              type: document.getElementById('sw-type').value,
-              discount_value: document.getElementById('sw-discount').value,
-              fecha_inicio: document.getElementById('sw-start').value,
-              fecha_fin: document.getElementById('sw-end').value,
-              status: document.getElementById('sw-status').value,
-              productos_json: JSON.stringify(selectedProducts),
-              offerImage: document.getElementById('sw-image') && document.getElementById('sw-image').files ? document.getElementById('sw-image').files[0] || null : null,
+            <label>Estado<select id="sw-status" class="form-control">${op('active', 'Activa', estado)}${op('scheduled', 'Programada (empieza en su fecha)', estado)}${op('inactive', 'Inactiva', estado)}</select></label>
+            <fieldset><legend>Productos</legend><div class="lista-productos">${productos.map(x => {
+              const id = String(x.id_producto || x.id);
+              return `<label><input type="checkbox" name="sw-prod" value="${id}" ${elegidos.includes(id) ? 'checked' : ''}> <span>${esc(x.nombre)}</span> <small>${fmtCurrency(x.precio_venta)}</small></label>`;
+            }).join('')}</div></fieldset>
+            <label>${p ? 'Cambiar imagen (opcional)' : 'Imagen (opcional)'}<input id="sw-image" type="file" accept="image/jpeg,image/png,image/webp" class="form-control"></label>`,
+          focusConfirm: false, showCancelButton: true, confirmButtonText: 'Guardar', cancelButtonText: 'Cancelar',
+          showLoaderOnConfirm: true, allowOutsideClick: () => !Swal.isLoading(),
+          didOpen: () => {
+            const t = document.getElementById('sw-type');
+            const ajustar = () => {
+              document.getElementById('sw-valor-caja').style.visibility = t.value === 'bogo' ? 'hidden' : '';
+              document.getElementById('sw-valor-txt').textContent = t.value === 'fixed' ? 'Pesos que se descuentan' : 'Porcentaje de descuento';
             };
+            t.addEventListener('change', ajustar); ajustar();
+          },
+          preConfirm: async () => {
+            const v = id => document.getElementById(id).value.trim();
+            const ids = [...document.querySelectorAll('[name="sw-prod"]:checked')].map(x => x.value);
+            if (!v('sw-title')) return Swal.showValidationMessage('Escribe el título');
+            if (!ids.length) return Swal.showValidationMessage('Elige al menos un producto');
+            const datos = {
+              action: p ? 'update' : 'create', title: v('sw-title'), description: v('sw-desc'), type: v('sw-type'),
+              discount_value: v('sw-discount') || 0, fecha_inicio: v('sw-start'), fecha_fin: v('sw-end'), status: v('sw-status'),
+              productos_json: JSON.stringify(ids)
+            };
+            if (p) datos.id = p.id;
+            const img = document.getElementById('sw-image').files[0];
+            if (img) datos.offerImage = img;
+            try {
+              const res = await postForm('../backend/php/admin/admin_promotions_manage.php', datos);
+              return res.ok ? res : Swal.showValidationMessage(res.message || 'No se pudo guardar');
+            } catch (e) { return Swal.showValidationMessage('No se pudo comunicar con el servidor'); }
           }
         });
-        if(formValues && formValues.title){
-          const res = await postForm('../backend/php/admin/admin_promotions_manage.php', formValues);
-          if(res.ok){ Swal.fire('Actualizado', 'Promoción actualizada', 'success'); loadStats(); loadList(); }
-          else { Swal.fire('Error', res.message || 'No se pudo actualizar', 'error'); }
-        }
+        if (r.isConfirmed) { Swal.fire({ icon: 'success', title: r.value.message, timer: 1500, showConfirmButton: false }); loadStats(); loadList(); }
+      }
+      window.openAddModal = () => formularioPromocion(null);
+      window.openEditPromotion = id => {
+        const p = (currentList || []).find(x => x.id === id);
+        if (p) formularioPromocion(p);
       };
 
       window.togglePromotion = async function(id){
@@ -1614,18 +1268,14 @@
         
         const result = await Swal.fire({
             title: `¿${actionLabel} promoción?`,
-            text: `¿Deseas cambiar el estado a ${nextStatusLabel} o editar la promoción?`,
+            text: isNowActive ? 'Dejará de verse en la tienda.' : 'Se verá en la tienda según sus fechas.',
             icon: 'question',
             showCancelButton: true,
-            showDenyButton: true,
             confirmButtonColor: isNowActive ? '#dc3545' : '#28a745',
             denyButtonColor: '#3085d6',
             cancelButtonColor: '#6c757d',
             confirmButtonText: `Sí, ${actionLabel.toLowerCase()}`,
-            denyButtonText: 'Editar',
             cancelButtonText: 'Cancelar',
-            background: '#2d2d2d',
-            color: '#ffffff'
         });
 
         if (result.isConfirmed) {
@@ -1637,8 +1287,6 @@
                     icon: 'success',
                     timer: 1500,
                     showConfirmButton: false,
-                    background: '#2d2d2d',
-                    color: '#ffffff'
                 });
                 loadStats(); 
                 loadList(); 
@@ -1648,12 +1296,8 @@
                     title: 'Error',
                     text: res.message || 'No se pudo cambiar el estado',
                     icon: 'error',
-                    background: '#2d2d2d',
-                    color: '#ffffff'
                 }); 
             }
-        } else if (result.isDenied) {
-            openEditPromotion(id);
         }
       };
 
@@ -1682,6 +1326,6 @@
     })();
     </script>
 </body>
-<script src="../static/js/session_guard.js?v=20261229" defer></script>
-<script src="../static/js/network_guard.js?v=20261229" defer></script>
+<script src="../static/js/session_guard.js?v=20261230" defer></script>
+<script src="../static/js/network_guard.js?v=20261230" defer></script>
 </html>

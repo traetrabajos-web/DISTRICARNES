@@ -14,7 +14,7 @@ try {
     if ($sessionEmail === '' || strtolower($sessionEmail) !== strtolower($email)) {
         echo json_encode(['success' => false, 'message' => 'Acceso no autorizado.']); exit;
     }
-    $stmt = $conexion->prepare("SELECT id_usuario, nombres_completos, correo_electronico, rol, usuario_foto FROM usuario WHERE correo_electronico = ? LIMIT 1");
+    $stmt = $conexion->prepare("SELECT id_usuario, nombres_completos, correo_electronico, rol, usuario_foto, created_at FROM usuario WHERE correo_electronico = ? LIMIT 1");
     $stmt->execute([$email]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$user) {
@@ -27,7 +27,8 @@ try {
             'nombre' => $user['nombres_completos'],
             'email' => $user['correo_electronico'],
             'rol' => $user['rol'],
-            'foto' => $user['usuario_foto']
+            'foto' => $user['usuario_foto'],
+            'desde' => $user['created_at']
         ]
     ]);
 } catch (Exception $e) {

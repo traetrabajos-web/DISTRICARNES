@@ -26,8 +26,8 @@ $colsRes = $conexion->query("SELECT column_name FROM information_schema.columns 
 if ($colsRes) {
   while ($cRow = $colsRes->fetch(PDO::FETCH_ASSOC)) {
     $field = $cRow['column_name'];
-    if (in_array($field, ['categoria_id','id_categoria','category_id'], true)) { $catIdCol = $field; }
-    if (in_array($field, ['id_producto','id','ID','codigo','producto_id'], true)) { $idCol = $field; }
+    if ($field === 'id_categoria' || (!$catIdCol && in_array($field, ['categoria_id','category_id'], true))) { $catIdCol = $field; }
+    if ($field === 'id_producto') { $idCol = $field; }
   }
   $colsRes->closeCursor();
 }
@@ -35,10 +35,7 @@ if ($colsRes) {
 if ($categoria_id && $catIdCol) {
   $where[] = "`$catIdCol` = " . $conexion->quote($categoria_id);
 } elseif ($categoria) {
-  $where[] = "(categoria LIKE " . $conexion->quote('%'.$categoria.'%') . " OR categoria = " . $conexion->quote($categoria) . ")";
-}
-if ($subcategoria) {
-  $where[] = "(subcategoria LIKE " . $conexion->quote('%'.$subcategoria.'%') . " OR subcategoria = " . $conexion->quote($subcategoria) . ")";
+  $where[] = "id_categoria IN (SELECT id_categoria FROM categorias WHERE nombre_categoria ILIKE " . $conexion->quote('%'.$categoria.'%') . ")";
 }
 if ($q) {
   // Búsqueda por nombre, descripción o código de barras/lote
@@ -46,8 +43,8 @@ if ($q) {
   $exactTerm = $conexion->quote($q);
   
   $searchConds = [];
-  $searchConds[] = "nombre LIKE $term";
-  $searchConds[] = "descripcion LIKE $term";
+  $searchConds[] = "nombre ILIKE $term";
+  $searchConds[] = "descripcion ILIKE $term";
   
   // Buscar en columnas de código si existen
   $codeCols = ['codigo_barra', 'barcode', 'codigo', 'code', 'lote'];
@@ -82,8 +79,12 @@ if (!$incluirVencidos) {
   $exclVencidos = producto_caducidad_filtro_excluir($conexion);
   if ($exclVencidos !== '') {
     $sql .= (empty($where) ? ' WHERE ' : ' AND ') . $exclVencidos;
+    $where[] = $exclVencidos;
   }
 }
+
+// Los desactivados en el panel no aparecen en la tienda
+if (!$incluirVencidos) $sql .= (empty($where) ? ' WHERE ' : ' AND ') . 'estado IS NOT FALSE';
 
 // Fix backticks for PostgreSQL (Postgres uses double quotes for identifiers, but MySQL uses backticks)
 // Better to replace backticks with double quotes or remove them if no spaces/keywords

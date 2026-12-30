@@ -185,19 +185,19 @@
     let subtotal = items.reduce((sum, i) => sum + (Number(i.price || 0) * Number(i.qty || 1)), 0);
     // El servidor calcula precios, oferta, cupón y envío: es lo mismo que se cobrará
     const promo = getPromo();
-    let shipping = 0, discount = 0, total = subtotal, problema = '';
+    let porUbicar = false, shipping = 0, discount = 0, total = subtotal, problema = '';
     if (items.length) {
       try {
         const res = await fetch('/backend/php/orders/shipping_quote.php', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ items, delivery: 'domicilio', coupon: promo ? promo.code : null })
+          body: JSON.stringify({ items, delivery: 'domicilio', usar_guardada: true, coupon: promo ? promo.code : null })
         });
         const out = await res.json();
-        if (out && out.free_from) FREE_SHIP_THRESHOLD = Number(out.free_from);
+        if (out && out.free_from !== undefined) FREE_SHIP_THRESHOLD = Number(out.free_from);
         if (out && out.ok) {
           subtotal = Number(out.subtotal); shipping = Number(out.cost || 0);
-          discount = Number(out.discount || 0); total = Number(out.total);
+          discount = Number(out.discount || 0); total = Number(out.total); porUbicar = !!out.needs_location;
         } else if (out) { problema = out.error || ''; }
       } catch (e) { problema = 'No pudimos calcular el envío. Revisa tu conexión.'; }
     }
@@ -206,11 +206,11 @@
     if (aviso) { aviso.textContent = problema; aviso.style.display = problema ? 'block' : 'none'; }
     const irPagar = document.getElementById('btnCheckout');
     if (irPagar) irPagar.disabled = !items.length || !!problema;
-    const freeByThreshold = items.length > 0 && subtotal >= FREE_SHIP_THRESHOLD;
+    const freeByThreshold = items.length > 0 && FREE_SHIP_THRESHOLD > 0 && subtotal >= FREE_SHIP_THRESHOLD;
 
     document.getElementById('subtotal').textContent = formatCurrency(subtotal);
     const shippingEl = document.getElementById('shipping');
-    if (shippingEl) shippingEl.textContent = !items.length ? '—' : (shipping > 0 ? formatCurrency(shipping) : 'Gratis');
+    if (shippingEl) shippingEl.textContent = !items.length ? '—' : porUbicar ? 'Según la distancia' : (shipping > 0 ? formatCurrency(shipping) : 'Gratis');
     const freeShipMsg = document.getElementById('freeShippingMsg');
     if (freeShipMsg) {
       if (freeByThreshold || (items.length && promo && promo.freeShipping)) {
@@ -230,7 +230,7 @@
         discountRow.style.display = 'none';
       }
     }
-    document.getElementById('total').textContent = formatCurrency(total);
+    document.getElementById('total').textContent = formatCurrency(total) + (porUbicar ? ' + envío' : '');
 
     // Progreso hacia envío gratis
     const fill = document.getElementById('shippingBarFill');
@@ -239,6 +239,9 @@
       if (items.length === 0) {
         fill.style.width = '0%';
         msg.textContent = 'Agrega productos a tu carrito.';
+      } else if (!FREE_SHIP_THRESHOLD) {
+        fill.style.width = '0%';
+        msg.textContent = 'El envío se calcula según la distancia y los kilos.';
       } else if (freeByThreshold) {
         fill.style.width = '100%';
         msg.innerHTML = '¡Felicidades! Tienes <b>envío gratis</b>.';

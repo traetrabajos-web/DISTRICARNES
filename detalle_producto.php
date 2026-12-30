@@ -20,7 +20,8 @@ if ($id_producto > 0) {
 // Indicar si el producto está vencido (no se puede vender)
 $producto_vencido = false;
 if ($producto) {
-    $producto_vencido = producto_caducidad_es_vencido_registro($producto);
+    // Vencido o desactivado en el panel: no se puede comprar
+    $producto_vencido = producto_caducidad_es_vencido_registro($producto) || in_array($producto['estado'] ?? true, [false, 'f', '0', 0], true);
 }
 
 // === LÓGICA DE RESEÑAS ===
@@ -242,7 +243,7 @@ $relatedProducts = [];
 // Buscar productos de la misma categoría (basado en nombre o id_categoria si existiera)
 // Usamos el nombre para derivar categoría
 $exclVencidosRel = producto_caducidad_filtro_excluir($conexion);
-$relatedSql = "SELECT * FROM producto WHERE id_producto != ?";
+$relatedSql = "SELECT * FROM producto WHERE estado IS NOT FALSE AND id_producto != ?";
 if ($exclVencidosRel !== '') {
     $relatedSql .= " AND " . $exclVencidosRel;
 }
@@ -255,7 +256,7 @@ $relatedProducts = $relatedStmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Si hay pocos, rellenar con cualquiera
 if (count($relatedProducts) < 4) {
-    $moreSql = "SELECT * FROM producto WHERE id_producto != ?";
+    $moreSql = "SELECT * FROM producto WHERE estado IS NOT FALSE AND id_producto != ?";
     if ($exclVencidosRel !== '') {
         $moreSql .= " AND " . $exclVencidosRel;
     }

@@ -1,69 +1,46 @@
 <?php
+// Crear, renombrar y eliminar categorías.
 header('Content-Type: application/json; charset=utf-8');
-
 require_once __DIR__ . '/../core/admin_auth.php';
 require_once __DIR__ . '/../core/conexion.php';
+require_once __DIR__ . '/../core/cache_respuesta.php';
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-  echo json_encode(['ok' => false, 'message' => 'Método no permitido']);
-  exit;
+function salir(bool $ok, string $msg): void { echo json_encode(['ok' => $ok, 'success' => $ok, 'message' => $msg]); exit; }
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') salir(false, 'Método no permitido');
+
+$accion = $_POST['action'] ?? '';
+$id = (int)($_POST['id'] ?? 0);
+$nombre = trim((string)($_POST['nombre'] ?? ''));
+
+try {
+    if ($accion === 'create' || $accion === 'update') {
+        if ($nombre === '') salir(false, 'Escribe el nombre de la categoría');
+        if (mb_strlen($nombre) > 50) salir(false, 'El nombre es muy largo (máximo 50 letras)');
+        $st = $conexion->prepare('SELECT 1 FROM categorias WHERE LOWER(TRIM(nombre_categoria)) = LOWER(?) AND id_categoria <> ?');
+        $st->execute([$nombre, $id]);
+        if ($st->fetch()) salir(false, 'Ya existe una categoría con ese nombre');
+        if ($accion === 'create') {
+            $conexion->prepare('INSERT INTO categorias (nombre_categoria) VALUES (?)')->execute([$nombre]);
+        } else {
+            $st = $conexion->prepare('UPDATE categorias SET nombre_categoria = ? WHERE id_categoria = ?');
+            $st->execute([$nombre, $id]);
+            if ($st->rowCount() < 1) salir(false, 'La categoría ya no existe');
+        }
+        cache_respuesta_invalidar();
+        salir(true, $accion === 'create' ? 'Categoría creada' : 'Categoría actualizada');
+    }
+    if ($accion === 'delete') {
+        $st = $conexion->prepare('SELECT COUNT(*) FROM producto WHERE id_categoria = ?');
+        $st->execute([$id]);
+        $n = (int)$st->fetchColumn();
+        if ($n > 0) salir(false, "Tiene $n producto" . ($n === 1 ? '' : 's') . '. Pásalos a otra categoría antes de eliminarla.');
+        $st = $conexion->prepare('DELETE FROM categorias WHERE id_categoria = ?');
+        $st->execute([$id]);
+        cache_respuesta_invalidar();
+        salir($st->rowCount() > 0, $st->rowCount() > 0 ? 'Categoría eliminada' : 'La categoría ya no existe');
+    }
+    salir(false, 'Acción no válida');
+} catch (Throwable $e) {
+    error_log('admin_categories_manage.php: ' . $e->getMessage());
+    salir(false, 'No se pudo guardar el cambio');
 }
-
-$action = $_POST['action'] ?? '';
-
-function getColumns(PDO $db, string $table): array {
-  $cols = [];
-  $stmt = $db->prepare("SELECT column_name FROM information_schema.columns WHERE table_name = ?");
-  $stmt->execute([$table]);
-  while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) { $cols[] = $row['column_name']; }
-  $stmt->closeCursor();
-  return $cols;
-}
-
-$table = 'categorias';
-$columns = getColumns($conexion, $table);
-if (empty($columns)) {
-  echo json_encode(['ok' => false, 'message' => 'Tabla categorias no encontrada']);
-  exit;
-}
-
-// Detectar columnas comunes
-$idCol = null;
-foreach (['id', 'id_categoria', 'categoria_id'] as $c) { if (in_array($c, $columns, true)) { $idCol = $c; break; } }
-$nameCol = in_array('nombre', $columns, true) ? 'nombre' : (in_array('name', $columns, true) ? 'name' : null);
-if (!$nameCol) { echo json_encode(['ok' => false, 'message' => 'Columna nombre no encontrada']); exit; }
-
-if ($action === 'create') {
-  $nombre = trim((string)($_POST['nombre'] ?? ''));
-  if ($nombre === '') { echo json_encode(['ok' => false, 'message' => 'Nombre de categoría requerido']); exit; }
-
-  // Verificar duplicados (case-insensitive)
-  $nombreEsc = $conexion->quote($nombre);
-  // Postgres lower() works fine.
-  $sqlCheck = "SELECT 1 FROM \"$table\" WHERE LOWER(TRIM(\"$nameCol\")) = LOWER(TRIM($nombreEsc)) LIMIT 1";
-  
-  try {
-      $res = $conexion->query($sqlCheck);
-      if ($res && $res->fetch()) { 
-          echo json_encode(['ok' => false, 'message' => 'La categoría ya existe']); 
-          $res->closeCursor(); 
-          exit; 
-      }
-      if ($res) $res->closeCursor();
-  } catch (PDOException $e) {
-      // ignore or handle
-  }
-
-  // Insertar
-  // Postgres uses double quotes for identifiers
-  $stmt = $conexion->prepare("INSERT INTO \"$table\" (\"$nameCol\") VALUES (?)");
-  $ok = $stmt->execute([$nombre]);
-  $stmt->closeCursor();
-  echo json_encode(['ok' => $ok, 'message' => $ok ? 'Categoría creada' : 'No se pudo crear la categoría']);
-  // $conexion->close();
-  exit;
-}
-
-echo json_encode(['ok' => false, 'message' => 'Acción no soportada']);
-// $conexion->close();
-?>

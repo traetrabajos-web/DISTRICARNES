@@ -61,6 +61,8 @@ if (!function_exists('ensure_orders_schema')) {
             'payment_proof'    => 'TEXT NULL',
             'payment_confirmed'=> 'BOOLEAN NOT NULL DEFAULT FALSE',
             'payment_confirmed_at' => 'TIMESTAMP NULL',
+            'envio'            => 'NUMERIC(12,2) NULL',
+            'distancia_km'     => 'NUMERIC(6,1) NULL',
             'created_at'       => 'TIMESTAMP DEFAULT CURRENT_TIMESTAMP',
         ];
 
@@ -94,6 +96,9 @@ if (!function_exists('ensure_orders_schema')) {
         } catch (Throwable $e) {
             error_log('orders_schema.php qty: ' . $e->getMessage());
         }
+
+        // Qué producto y cuántas unidades se descontaron, para devolverlas si se cancela
+        try { $db->exec('ALTER TABLE order_items_pg ADD COLUMN IF NOT EXISTS producto_id INT NULL, ADD COLUMN IF NOT EXISTS descontado INT NOT NULL DEFAULT 0'); } catch (Throwable $e) { error_log('orders_schema.php items: ' . $e->getMessage()); }
 
         // Índices para acelerar consultas frecuentes
         try { $db->exec("CREATE INDEX IF NOT EXISTS idx_orders_pg_status ON orders_pg(status)"); } catch (Throwable $_) {}

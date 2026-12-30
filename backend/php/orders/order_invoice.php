@@ -18,7 +18,7 @@ function money_es($n) {
 $order = null;
 $items = [];
 try {
-  $stmt = $conexion->prepare('SELECT id, paypal_id, user_email, user_name, status, total, delivery_method, pay_method, address_json, schedule_json, created_at, factus_invoice_id, factus_number, factus_status, factus_pdf_url FROM orders_pg WHERE id = ?');
+  $stmt = $conexion->prepare('SELECT id, paypal_id, user_email, user_name, status, total, delivery_method, pay_method, envio, distancia_km, address_json, schedule_json, created_at, factus_invoice_id, factus_number, factus_status, factus_pdf_url FROM orders_pg WHERE id = ?');
   $stmt->execute([$orderId]);
   $order = $stmt->fetch(PDO::FETCH_ASSOC);
   if ($order) {
@@ -35,7 +35,7 @@ try {
       $conexion->exec("ALTER TABLE orders_pg ADD COLUMN IF NOT EXISTS factus_status VARCHAR(32) NULL");
       $conexion->exec("ALTER TABLE orders_pg ADD COLUMN IF NOT EXISTS factus_pdf_url TEXT NULL");
       // Reintentar consulta
-      $stmt = $conexion->prepare('SELECT id, paypal_id, user_email, user_name, status, total, delivery_method, pay_method, address_json, schedule_json, created_at, factus_invoice_id, factus_number, factus_status, factus_pdf_url FROM orders_pg WHERE id = ?');
+      $stmt = $conexion->prepare('SELECT id, paypal_id, user_email, user_name, status, total, delivery_method, pay_method, envio, distancia_km, address_json, schedule_json, created_at, factus_invoice_id, factus_number, factus_status, factus_pdf_url FROM orders_pg WHERE id = ?');
       $stmt->execute([$orderId]);
       $order = $stmt->fetch(PDO::FETCH_ASSOC);
       if ($order) {

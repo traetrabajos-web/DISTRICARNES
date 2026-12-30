@@ -9,6 +9,8 @@ if (!function_exists('producto_caducidad_asegurar_esquema')) {
   function producto_caducidad_asegurar_esquema(PDO $db): void {
     try {
       $db->exec("ALTER TABLE producto ADD COLUMN IF NOT EXISTS estado_vencido BOOLEAN NOT NULL DEFAULT FALSE");
+      // Cada producto avisa "stock bajo" en su propio mínimo
+      $db->exec("ALTER TABLE producto ADD COLUMN IF NOT EXISTS stock_minimo INT NOT NULL DEFAULT 10");
     } catch (Throwable $e) {}
   }
 }

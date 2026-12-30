@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="../static/js/loading_overlay.js?v=20261229"></script>
-    <script src="js/admin_session.js?v=20261229"></script>
-    <script src="js/admin_onboarding.js?v=20261229"></script>
-    <script src="../static/js/auth_modal.js?v=20261229"></script>
+    <script src="../static/js/loading_overlay.js?v=20261230"></script>
+    <script src="js/admin_session.js?v=20261230"></script>
+    <script src="js/admin_onboarding.js?v=20261230"></script>
+    <script src="../static/js/auth_modal.js?v=20261230"></script>
     <title>Gestión de Ventas - DistriCarnes Admin</title>
-    <link rel="stylesheet" href="../static/css/theme.css?v=20261229">
-    <link rel="stylesheet" href="./css/admin_theme.css?v=20261229">
-    <script src="../static/js/theme.js?v=20261229"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261230">
+    <link rel="stylesheet" href="./css/admin_theme.css?v=20261230">
+    <script src="../static/js/theme.js?v=20261230"></script>
     <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
@@ -63,7 +63,8 @@
             } catch(e) { window.location.href = '../index.php'; }
         })();
     </script>
-    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261229">
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230">
+    <link rel="stylesheet" href="css/panel.css?v=20261230">
 </head>
 <body>
     <!-- Sidebar -->
@@ -77,7 +78,7 @@
             <li class="nav-item"><a href="./admin_dashboard.html" class="nav-link"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a></li>
             <li class="nav-item"><a href="./admin_users.html" class="nav-link"><i class="fas fa-users"></i><span>Usuarios</span></a></li>
             <li class="nav-item"><a href="./admin_products.html" class="nav-link"><i class="fas fa-box"></i><span>Productos</span></a></li>
-            <li class="nav-item"><a href="./admin_categories.html" class="nav-link"><i class="fas fa-tags"></i><span>Categorias</span></a></li>
+            <li class="nav-item"><a href="./admin_categories.html" class="nav-link"><i class="fas fa-tags"></i><span>Categorías</span></a></li>
             <li class="nav-item"><a href="./admin_orders.html" class="nav-link"><i class="fas fa-shopping-cart"></i><span>Pedidos</span></a></li>
             <li class="nav-item"><a href="./admin_invoices.html" class="nav-link"><i class="fas fa-file-invoice"></i><span>Facturas</span></a></li>
             <li class="nav-item"><a href="./admin_inventory.html" class="nav-link"><i class="fas fa-warehouse"></i><span>Inventario</span></a></li>
@@ -108,13 +109,15 @@
         <div class="filter-bar">
             <select class="filter-select" id="dateFilter">
                 <option value="today">Hoy</option>
-                <option value="week" selected>Esta Semana</option>
+                <option value="week" selected>Últimos 7 días</option>
                 <option value="month">Este Mes</option>
             </select>
             <input class="filter-input" id="searchInput" placeholder="Buscar por cliente o pedido">
             <select class="filter-select" id="statusFilter">
                 <option value="">Todos</option>
+                <option value="completed">Completado</option>
                 <option value="paid">Pagado</option>
+                <option value="processing">En proceso</option>
                 <option value="pending">Pendiente</option>
                 <option value="canceled">Cancelado</option>
             </select>
@@ -123,11 +126,6 @@
         <div class="sales-table-container">
             <div class="table-header">
                 <span class="table-title">Ventas Recientes</span>
-                <div class="export-buttons">
-                    <button class="btn" onclick="exportSalesExcel()"><i class="fas fa-file-excel"></i></button>
-                    <button class="btn" onclick="exportSalesCSV()"><i class="fas fa-file-csv"></i></button>
-                    <button class="btn" onclick="exportSalesPDF()"><i class="fas fa-file-pdf"></i></button>
-                </div>
             </div>
             <table id="salesTable">
                 <thead>
@@ -238,7 +236,7 @@
                 doc.text(`Fecha: ${new Date().toLocaleDateString()} - ${rows.length} registros`, 14, 26);
                 doc.autoTable({
                     head: [['ID','Fecha','Cliente','Productos','Total','Estado']],
-                    body: rows.map(s => [s.id, (s.created_at||'').slice(0,10), s.customer_name || '', s.items_count || 0, Number(s.total || 0).toFixed(2), statusLabel(s.status)]),
+                    body: rows.map(s => [s.id, (s.created_at||'').slice(0,10), s.customer_name || '', s.items_count || 0, formatMoney(s.total), statusLabel(s.status)]),
                     startY: 32,
                     theme: 'grid'
                 });
@@ -248,7 +246,7 @@
         }
 
         function statusLabel(st){
-            const map = { COMPLETED:'Completado', PENDING:'Pendiente', PROCESSING:'En proceso', PREPARANDO:'En proceso', SHIPPED:'Enviado', DELIVERED:'Entregado', CANCELLED:'Cancelado' };
+            const map = { COMPLETED:'Completado', PAID:'Pagado', PENDING:'Pendiente', PROCESSING:'En proceso', PREPARANDO:'En proceso', SHIPPED:'Enviado', DELIVERED:'Entregado', CANCELLED:'Cancelado' };
             return map[String(st||'').toUpperCase()] || st || '-';
         }
 
@@ -299,7 +297,7 @@
             try{
                 const {from, to} = computeRange(dateFilter.value);
                 // Map de estado visual a estado real
-                const statusMap = { 'paid': 'COMPLETED', 'pending': 'PENDING', 'canceled': 'CANCELLED', '': '' };
+                const statusMap = { 'paid': 'PAID', 'completed': 'COMPLETED', 'processing': 'PROCESSING', 'pending': 'PENDING', 'canceled': 'CANCELLED', '': '' };
                 const status = statusMap[statusFilter.value] || '';
                 let url = `../backend/php/orders/orders_list.php`;
                 const qs = [];
@@ -327,7 +325,7 @@
             const slice = filtered.slice(start, start + PAGE_SIZE);
             salesBody.innerHTML = slice.map(s => {
                 const st = String(s.status||'').toUpperCase();
-                const color = { COMPLETED:'#22c55e', DELIVERED:'#22c55e', PENDING:'#f59e0b', PROCESSING:'#3b82f6', PREPARANDO:'#3b82f6', SHIPPED:'#8b5cf6', ENVIADO:'#8b5cf6', CANCELLED:'#ef4444' }[st] || '#9ca3af';
+                const color = { COMPLETED:'#22c55e', PAID:'#22c55e', DELIVERED:'#22c55e', PENDING:'#f59e0b', PROCESSING:'#3b82f6', PREPARANDO:'#3b82f6', SHIPPED:'#8b5cf6', ENVIADO:'#8b5cf6', CANCELLED:'#ef4444' }[st] || '#9ca3af';
                 return `
                 <tr>
                     <td>${s.created_at ? new Date(s.created_at).toLocaleDateString('es-CO') : '-'}</td>
@@ -368,12 +366,12 @@
         // Inicial
         loadSales();
     </script>
-    <script src="../js/auth.js?v=20261229"></script>
+    <script src="../js/auth.js?v=20261230"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
 </body>
-<script src="../static/js/session_guard.js?v=20261229" defer></script>
-<script src="../static/js/network_guard.js?v=20261229" defer></script>
+<script src="../static/js/session_guard.js?v=20261230" defer></script>
+<script src="../static/js/network_guard.js?v=20261230" defer></script>
 </html>

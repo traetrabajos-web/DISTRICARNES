@@ -31,11 +31,25 @@ if (!$start) {
         $startDate = date('Y-m-d', strtotime('-1 week'));
     } elseif ($range === 'month') {
         $startDate = date('Y-m-01');
+    } elseif ($range === 'quarter') {
+        $startDate = date('Y-') . str_pad((string)(intdiv((int)date('n') - 1, 3) * 3 + 1), 2, '0', STR_PAD_LEFT) . '-01';
     } elseif ($range === 'year') {
         $startDate = date('Y-01-01');
     } else {
         $startDate = date('Y-m-d', strtotime('-1 week'));
     }
+}
+
+// Fechas válidas y en orden
+foreach (['startDate', 'endDate'] as $v) {
+    if (!DateTime::createFromFormat('!Y-m-d', (string)$$v)) { echo json_encode(['ok' => false, 'error' => 'Fecha no válida']); exit; }
+}
+if ($endDate < $startDate) { [$startDate, $endDate] = [$endDate, $startDate]; }
+
+function dia_es(DateTimeInterface $d, bool $largo): string {
+    $dias = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+    $meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    return $largo ? $d->format('j') . ' ' . $meses[(int)$d->format('n') - 1] : $dias[(int)$d->format('w')] . ' ' . $d->format('j');
 }
 
 // Helper para detectar columnas
@@ -106,14 +120,14 @@ try {
         $found = false;
         foreach ($salesRows as $r) {
             if ($r['fecha'] === $d) {
-                $labels[] = $dt->format('D d');
+                $labels[] = dia_es($dt, $startDate < date('Y-m-d', strtotime($endDate . ' -14 days')));
                 $dataPoints[] = $r['total'];
                 $found = true;
                 break;
             }
         }
         if (!$found) {
-            $labels[] = $dt->format('D d');
+            $labels[] = dia_es($dt, $startDate < date('Y-m-d', strtotime($endDate . ' -14 days')));
             $dataPoints[] = 0;
         }
     }
@@ -127,7 +141,7 @@ try {
     ];
 
 } catch (Exception $e) {
-    $salesData = ['error' => $e->getMessage(), 'labels' => [], 'data' => [], 'total' => 0, 'orders' => 0, 'avg' => 0];
+    $salesData = ['error' => 'No disponible', 'labels' => [], 'data' => [], 'total' => 0, 'orders' => 0, 'avg' => 0];
 }
 
 // 2. PRODUCTOS
@@ -192,7 +206,7 @@ try {
         // Excluir productos vencidos del conteo de stock bajo
         $expFilter = "(estado_vencido IS NULL OR estado_vencido = FALSE)";
         if ($stockMinCol) {
-            $stmt = $conexion->query("SELECT COUNT(*) as low FROM producto WHERE \"$stockCol\" <= \"$stockMinCol\" AND $expFilter");
+            $stmt = $conexion->query("SELECT COUNT(*) as low FROM producto WHERE estado IS NOT FALSE AND \"$stockCol\" <= \"$stockMinCol\" AND $expFilter");
             $lowStock = $stmt->fetch(PDO::FETCH_ASSOC)['low'];
         } else {
             $stmt = $conexion->query("SELECT COUNT(*) as low FROM producto WHERE \"$stockCol\" <= 5 AND $expFilter");
@@ -207,7 +221,7 @@ try {
         SELECT oi.title as nombre, SUM(oi.qty) as sold
         FROM order_items_pg oi
         JOIN orders_pg o ON o.id = oi.order_id
-        WHERE o.created_at BETWEEN :start AND :end AND o.status != 'CANCELLED'
+        WHERE o.created_at BETWEEN :start AND :end AND o.status != 'CANCELLED' AND oi.price > 0
         GROUP BY oi.title
         ORDER BY sold DESC
         LIMIT 1
@@ -225,7 +239,7 @@ try {
     ];
 
 } catch (Exception $e) {
-    $productsData = ['error' => $e->getMessage(), 'catLabels' => [], 'catData' => [], 'totalCats' => 0, 'lowStock' => 0, 'topProduct' => 'N/A', 'topSold' => 0];
+    $productsData = ['error' => 'No disponible', 'catLabels' => [], 'catData' => [], 'totalCats' => 0, 'lowStock' => 0, 'topProduct' => 'N/A', 'topSold' => 0];
 }
 
 // 3. CLIENTES
@@ -257,7 +271,7 @@ try {
         'retention' => $retention
     ];
 } catch (Exception $e) {
-    $customersData = ['error' => $e->getMessage(), 'new' => 0, 'recurring' => 0, 'vip' => 0, 'retention' => 0];
+    $customersData = ['error' => 'No disponible', 'new' => 0, 'recurring' => 0, 'vip' => 0, 'retention' => 0];
 }
 
 // 4. INVENTARIO
@@ -267,7 +281,7 @@ try {
     $stockCol = colExists($conexion, 'producto', 'stock') ? 'stock' : (colExists($conexion, 'producto', 'existencias') ? 'existencias' : 'cantidad');
     
     // Valor total (precio_compra_lote o precio_compra * stock)
-    $buyPriceCol = colExists($conexion, 'producto', 'precio_compra_lote') ? 'precio_compra_lote' : (colExists($conexion, 'producto', 'precio_compra') ? 'precio_compra' : 'precio');
+    $buyPriceCol = colExists($conexion, 'producto', 'precio_abastecimiento') ? 'precio_abastecimiento' : (colExists($conexion, 'producto', 'precio_compra') ? 'precio_compra' : 'precio');
     
     $stmt = $conexion->query("SELECT SUM(\"$buyPriceCol\" * \"$stockCol\") as total_val, COUNT(*) as total_items FROM producto");
     $invRow = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -294,7 +308,7 @@ try {
         ]
     ];
 } catch (Exception $e) {
-    $inventoryData = ['error' => $e->getMessage(), 'value' => 0, 'items' => 0, 'status' => [0,0,0,0,0]];
+    $inventoryData = ['error' => 'No disponible', 'value' => 0, 'items' => 0, 'status' => [0,0,0,0,0]];
 }
 
     // 5. TOP PRODUCTOS TABLA
@@ -345,7 +359,7 @@ try {
         if ($catTableFound && $catIdFound && $catNameFound) {
             // Construir el JOIN correctamente
             $joinCategoria = "LEFT JOIN $catTableFound cat ON cat.\"$catIdFound\" = p.\"$prodCatCol\"";
-            $categoriaSelect = "COALESCE(MAX(cat.\"$catNameFound\"), 'Sin Cat')";
+            $categoriaSelect = "COALESCE(cat.\"$catNameFound\", 'Sin categoría')";
         } elseif (tableExists($conexion, 'categoria')) {
             // Forzar uso de tabla 'categoria' que existe en la estructura
             $joinCategoria = "LEFT JOIN categoria cat ON cat.categoria_id = p.id_categoria";
@@ -356,21 +370,21 @@ try {
             $joinCategoria = "";
         }
 
-        $stockSelect = $stockColTop ? "MAX(p.\"$stockColTop\")" : "0";
+        $stockSelect = $stockColTop ? "p.\"$stockColTop\"" : "0";
 
         $sql = "
             WITH cur AS (
                 SELECT oi.title, SUM(oi.qty) AS unidades, SUM(oi.price * oi.qty) AS ingresos
                 FROM order_items_pg oi
                 JOIN orders_pg o ON o.id = oi.order_id
-                WHERE o.created_at BETWEEN :start AND :end AND o.status != 'CANCELLED'
+                WHERE o.created_at BETWEEN :start AND :end AND o.status != 'CANCELLED' AND oi.price > 0
                 GROUP BY oi.title
             ),
             prev AS (
                 SELECT oi.title, SUM(oi.qty) AS unidades
                 FROM order_items_pg oi
                 JOIN orders_pg o ON o.id = oi.order_id
-                WHERE o.created_at BETWEEN :pstart AND :pend AND o.status != 'CANCELLED'
+                WHERE o.created_at BETWEEN :pstart AND :pend AND o.status != 'CANCELLED' AND oi.price > 0
                 GROUP BY oi.title
             )
             SELECT 
@@ -385,17 +399,12 @@ try {
                 END AS tendencia
             FROM cur
             LEFT JOIN prev ON LOWER(TRIM(prev.title)) = LOWER(TRIM(cur.title))
-            LEFT JOIN producto p 
-                ON 
-                -- Igualdad directa (normalizada)
-                LOWER(translate(trim(p.\"$prodNameCol\"), 'áéíóúÁÉÍÓÚñÑ', 'aeiouAEIOUnN')) = 
-                LOWER(translate(trim(cur.title), 'áéíóúÁÉÍÓÚñÑ', 'aeiouAEIOUnN'))
-                -- Coincidencia parcial: producto contiene el título
-                OR LOWER(translate(p.\"$prodNameCol\", 'áéíóúÁÉÍÓÚñÑ', 'aeiouAEIOUnN')) 
-                    LIKE '%' || LOWER(translate(trim(cur.title), 'áéíóúÁÉÍÓÚñÑ', 'aeiouAEIOUnN')) || '%'
-                -- Coincidencia parcial: título contiene el producto
-                OR LOWER(translate(trim(cur.title), 'áéíóúÁÉÍÓÚñÑ', 'aeiouAEIOUnN')) 
-                    LIKE '%' || LOWER(translate(p.\"$prodNameCol\", 'áéíóúÁÉÍÓÚñÑ', 'aeiouAEIOUnN')) || '%'
+            LEFT JOIN LATERAL (
+                SELECT * FROM producto x
+                WHERE LOWER(TRIM(x.\"$prodNameCol\")) = LOWER(TRIM(REGEXP_REPLACE(cur.title, '\\s*\\([^)]*\\)\\s*$', '')))
+                   OR LOWER(TRIM(x.\"$prodNameCol\")) = LOWER(TRIM(cur.title))
+                LIMIT 1
+            ) p ON TRUE
             $joinCategoria
             ORDER BY cur.ingresos DESC
             LIMIT 5
@@ -421,7 +430,7 @@ try {
                      NULL as tendencia
                 FROM order_items_pg oi
                 JOIN orders_pg o ON o.id = oi.order_id
-                WHERE o.created_at BETWEEN :start AND :end AND o.status != 'CANCELLED'
+                WHERE o.created_at BETWEEN :start AND :end AND o.status != 'CANCELLED' AND oi.price > 0
                 GROUP BY oi.title
                 ORDER BY ingresos DESC
                 LIMIT 5
@@ -443,7 +452,7 @@ try {
                      NULL as tendencia
                 FROM order_items_pg oi
                 JOIN orders_pg o ON o.id = oi.order_id
-                WHERE o.created_at BETWEEN :start AND :end AND o.status != 'CANCELLED'
+                WHERE o.created_at BETWEEN :start AND :end AND o.status != 'CANCELLED' AND oi.price > 0
                 GROUP BY oi.title
                 ORDER BY ingresos DESC
                 LIMIT 5
