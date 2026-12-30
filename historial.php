@@ -147,20 +147,20 @@ include __DIR__ . '/includes/header.php';
                     }
                     function orderStatus(st){
                         const map = {
-                            PENDING:'Pendiente', PENDIENTE:'Pendiente',
+                            PENDING:'Pendiente', PENDIENTE:'Pendiente', PAID:'Pagado',
                             PROCESSING:'En proceso', PREPARANDO:'En proceso',
-                            SHIPPED:'Enviado', ENVIADO:'Enviado',
+                            SHIPPED:'En camino', ENVIADO:'En camino',
                             DELIVERED:'Entregado', ENTREGADO:'Entregado',
                             COMPLETED:'Completado', COMPLETADO:'Completado',
                             CANCELLED:'Cancelado', CANCELADO:'Cancelado'
                         };
-                        const colors = { Pendiente:'#f59e0b', 'En proceso':'#3b82f6', Enviado:'#8b5cf6', Entregado:'#22c55e', Completado:'#22c55e', Cancelado:'#ef4444' };
+                        const colors = { Pendiente:'#f59e0b', 'En proceso':'#3b82f6', 'En camino':'#8b5cf6', Pagado:'#8b5cf6', Entregado:'#22c55e', Completado:'#22c55e', Cancelado:'#ef4444' };
                         const key = map[String(st||'').toUpperCase()] || st || 'Desconocido';
                         return [key, colors[key] || '#9ca3af'];
                     }
                     function statusTimeline(st){
                         const norm = {
-                            PENDING:'PENDING', PENDIENTE:'PENDING',
+                            PENDING:'PENDING', PENDIENTE:'PENDING', PAID:'PENDING',
                             PROCESSING:'PROCESSING', PREPARANDO:'PROCESSING',
                             SHIPPED:'SHIPPED', ENVIADO:'SHIPPED',
                             DELIVERED:'DELIVERED', ENTREGADO:'DELIVERED',
@@ -219,6 +219,7 @@ include __DIR__ . '/includes/header.php';
               </div>
             `).join('')}
           </div>
+          ${order.repartidor ? `<p style="margin:8px 0 0;font-weight:600;">${String(order.repartidor).replace(/[<>&"]/g, '')} va en camino con tu pedido</p>` : ''}
           ${statusTimeline(order.status)}
           <div class="card-footer" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
             <div><strong>Total:</strong> ${formatCOP(order.total)}</div>

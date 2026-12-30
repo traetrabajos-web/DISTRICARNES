@@ -4,6 +4,9 @@ require_once __DIR__ . '/config/bootstrap.php';
 require_once __DIR__ . '/backend/php/core/conexion.php';
 require_once __DIR__ . '/backend/php/core/producto_caducidad.php';
 
+require_once __DIR__ . '/backend/php/core/csrf.php';
+dc_csrf_token();
+
 // Marcar automáticamente productos vencidos
 producto_caducidad_aplicar($conexion);
 
@@ -61,78 +64,39 @@ $mensaje_resena = '';
 $tipo_mensaje = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'agregar_resena') {
+    require_once __DIR__ . '/backend/php/core/sesion.php';
+    require_once __DIR__ . '/backend/php/core/csrf.php';
+    require_once __DIR__ . '/backend/php/core/esquema_panel.php';
+    $tipo_mensaje = 'error';
     try {
-        // Verificar si la tabla existe
-        $tableExists = $conexion->query("SELECT 1 FROM information_schema.tables WHERE table_name = 'resenas'")->fetch();
-
-        if (!$tableExists) {
-            // Crear tabla si no existe
-            $conexion->exec("
-                CREATE TABLE IF NOT EXISTS resenas (
-                    id_resena SERIAL PRIMARY KEY,
-                    id_producto INTEGER NOT NULL REFERENCES producto(id_producto) ON DELETE CASCADE,
-                    id_usuario INTEGER NOT NULL,
-                    calificacion INTEGER NOT NULL CHECK (calificacion >= 1 AND calificacion <= 5),
-                    titulo VARCHAR(100),
-                    comentario TEXT,
-                    estado BOOLEAN DEFAULT true,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )
-            ");
-            $conexion->exec("CREATE INDEX IF NOT EXISTS idx_resenas_producto ON resenas(id_producto)");
-            $conexion->exec("CREATE INDEX IF NOT EXISTS idx_resenas_usuario ON resenas(id_usuario)");
+        // Quién opina lo dice la sesión del servidor, nunca un dato que mande el navegador
+        $autor = dc_usuario_actual($conexion);
+        $calificacion = intval($_POST['calificacion'] ?? 0);
+        $titulo = mb_substr(trim((string)($_POST['titulo'] ?? '')), 0, 100);
+        $comentario = mb_substr(trim((string)($_POST['comentario'] ?? '')), 0, 1500);
+        if (!$autor) $mensaje_resena = 'Debes iniciar sesión para dejar una reseña.';
+        elseif (!hash_equals(dc_csrf_token(), (string)($_POST['token'] ?? ''))) $mensaje_resena = 'La página estuvo abierta mucho tiempo. Vuelve a enviar tu reseña.';
+        elseif ($calificacion < 1 || $calificacion > 5) $mensaje_resena = 'Por favor selecciona una calificación.';
+        elseif ($comentario === '') $mensaje_resena = 'Escribe tu opinión.';
+        elseif (!$producto || !dc_esquema_panel($conexion)) $mensaje_resena = 'Error al guardar la reseña. Intenta de nuevo.';
+        else {
+            // Una por persona y producto: si ya opinó, se reemplaza y vuelve a revisión
+            $conexion->beginTransaction();
+            $conexion->prepare('SELECT 1 FROM usuario WHERE id_usuario = ? FOR UPDATE')->execute([$autor['id']]);
+            $conexion->prepare('DELETE FROM resenas WHERE id_producto = ? AND id_usuario = ?')->execute([$id_producto, $autor['id']]);
+            $conexion->prepare('INSERT INTO resenas (id_producto, id_usuario, calificacion, titulo, comentario, estado, revisada) VALUES (?, ?, ?, ?, ?, FALSE, FALSE)')
+                ->execute([$id_producto, $autor['id'], $calificacion, $titulo !== '' ? $titulo : null, $comentario]);
+            $conexion->commit();
+            $mensaje_resena = '¡Gracias! Publicaremos tu reseña cuando la revisemos.';
+            $tipo_mensaje = 'success';
+            $reseñas = array_values(array_filter($reseñas, fn($r) => (int)$r['id_usuario'] !== $autor['id']));
+            $total_reseñas = count($reseñas);
+            $promedio_calificacion = $total_reseñas ? round(array_sum(array_column($reseñas, 'calificacion')) / $total_reseñas, 1) : 0;
         }
-
-        // Obtener usuario de la sesión
-        $id_usuario = null;
-        if (isset($_SESSION['id_usuario'])) {
-            $id_usuario = intval($_SESSION['id_usuario']);
-        } elseif (isset($_POST['id_usuario'])) {
-            $id_usuario = intval($_POST['id_usuario']);
-        }
-
-        if ($id_usuario && $id_producto > 0) {
-            $calificacion = intval($_POST['calificacion']);
-            $titulo = trim($_POST['titulo'] ?? '');
-            $comentario = trim($_POST['comentario'] ?? '');
-
-            if ($calificacion >= 1 && $calificacion <= 5) {
-                $insertStmt = $conexion->prepare("
-                    INSERT INTO resenas (id_producto, id_usuario, calificacion, titulo, comentario)
-                    VALUES (?, ?, ?, ?, ?)
-                ");
-                $insertStmt->execute([$id_producto, $id_usuario, $calificacion, $titulo, $comentario]);
-                $mensaje_resena = '¡Gracias! Tu reseña ha sido publicada.';
-                $tipo_mensaje = 'success';
-
-                // Recargar reseñas
-                $reseñasStmt = $conexion->prepare("
-                    SELECT r.*, u.nombres_completos as usuario_nombre 
-                    FROM resenas r 
-                    LEFT JOIN usuario u ON r.id_usuario = u.id_usuario 
-                    WHERE r.id_producto = ? AND r.estado = true 
-                    ORDER BY r.created_at DESC
-                ");
-                $reseñasStmt->execute([$id_producto]);
-                $reseñas = $reseñasStmt->fetchAll(PDO::FETCH_ASSOC);
-
-                if (count($reseñas) > 0) {
-                    $total_calificacion = array_sum(array_column($reseñas, 'calificacion'));
-                    $promedio_calificacion = round($total_calificacion / count($reseñas), 1);
-                    $total_reseñas = count($reseñas);
-                }
-            } else {
-                $mensaje_resena = 'Por favor selecciona una calificación.';
-                $tipo_mensaje = 'error';
-            }
-        } else {
-            $mensaje_resena = 'Debes iniciar sesión para dejar una reseña.';
-            $tipo_mensaje = 'error';
-        }
-    } catch (PDOException $e) {
+    } catch (Throwable $e) {
+        if ($conexion->inTransaction()) $conexion->rollBack();
+        error_log('reseña: ' . $e->getMessage());
         $mensaje_resena = 'Error al guardar la reseña. Intenta de nuevo.';
-        $tipo_mensaje = 'error';
     }
 }
 
@@ -1302,7 +1266,7 @@ if (count($relatedProducts) < 4) {
                         <div class="review-header">
                             <div class="review-user">
                                 <div class="review-avatar">
-                                    <?php echo strtoupper(substr($resena['usuario_nombre'] ?? 'U', 0, 1)); ?>
+                                    <?php echo htmlspecialchars(mb_strtoupper(mb_substr($resena['usuario_nombre'] ?? 'U', 0, 1))); ?>
                                 </div>
                                 <div>
                                     <div class="review-user-name"><?php echo htmlspecialchars($resena['usuario_nombre'] ?? 'Usuario'); ?></div>
@@ -1323,6 +1287,9 @@ if (count($relatedProducts) < 4) {
                             <div class="review-title"><?php echo htmlspecialchars($resena['titulo']); ?></div>
                         <?php endif; ?>
                         <div class="review-comment"><?php echo nl2br(htmlspecialchars($resena['comentario'] ?? 'Sin comentario')); ?></div>
+                        <?php if (!empty($resena['respuesta'])): ?>
+                            <div class="review-comment" style="margin-top:12px; padding:12px 14px; border-radius:8px; background:var(--dc-surface-2);"><strong>Respuesta de DistriCarnes</strong><br><?php echo nl2br(htmlspecialchars($resena['respuesta'])); ?></div>
+                        <?php endif; ?>
                     </div>
                 <?php endforeach; ?>
             <?php else: ?>
@@ -1355,7 +1322,7 @@ if (count($relatedProducts) < 4) {
 
             <form method="POST" id="resenaForm">
                 <input type="hidden" name="action" value="agregar_resena">
-                <input type="hidden" name="id_usuario" id="resenaIdUsuario" value="0">
+                <input type="hidden" name="token" value="<?php require_once __DIR__ . '/backend/php/core/csrf.php'; echo htmlspecialchars(dc_csrf_token()); ?>">
 
                 <div class="form-group">
                     <label class="form-label">Calificación *</label>
@@ -1380,7 +1347,7 @@ if (count($relatedProducts) < 4) {
                 </div>
 
                 <button type="submit" class="btn-submit-review">
-                    <i class="fas fa-paper-plane"></i> Publicar Reseña
+                    <i class="fas fa-paper-plane"></i> Enviar reseña
                 </button>
             </form>
         </div>
@@ -1538,9 +1505,6 @@ if (count($relatedProducts) < 4) {
                         if (reviewFormContainer) reviewFormContainer.style.display = 'block';
                         if (loginPromptDiv) loginPromptDiv.style.display = 'none';
 
-                        // Llenar el input oculto con el ID del usuario
-                        const idInput = document.getElementById('resenaIdUsuario');
-                        if (idInput) idInput.value = userId;
                     } else {
                         // No hay usuario válido
                         if (reviewFormContainer) reviewFormContainer.style.display = 'none';

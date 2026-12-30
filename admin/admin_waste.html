@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mermas - DistriCarnes Admin</title>
+    <script>
+        // Solo quien trabaja en la tienda; admin_session.js revisa además qué secciones puede abrir
+        (function () {
+            try {
+                var d = JSON.parse(localStorage.getItem('userData') || sessionStorage.getItem('currentSession') || 'null');
+                var u = d && d.user ? d.user : d;
+                if (!u || (u.rol !== 'admin' && u.rol !== 'empleado')) location.href = '../index.php';
+            } catch (e) { location.href = '../index.php'; }
+        })();
+    </script>
+    <script src="js/admin_session.js?v=20261230h"></script>
+    <script src="js/admin_onboarding.js?v=20261230h"></script>
+    <script src="../static/js/auth_modal.js?v=20261230h"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261230h">
+    <script src="../static/js/theme.js?v=20261230h"></script>
+    <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230h">
+    <link rel="stylesheet" href="css/panel_menu.css?v=20261230h">
+    <link rel="stylesheet" href="css/panel_app.css?v=20261230h">
+</head>
+<body class="panel">
+    <nav id="sidebar"></nav>
+    <script src="js/panel_menu.js?v=20261230h"></script>
+
+    <main id="mainContent"><div class="p-ancho">
+        <div class="p-barra">
+            <button type="button" class="p-btn solo plano menu-toggle" id="menuToggle" aria-label="Mostrar u ocultar el menú"><i class="fas fa-bars"></i></button>
+            <h1>Mermas</h1>
+            <span class="p-nota" id="nota"></span>
+            <div class="p-derecha"><details class="p-menu-exp" data-exportar></details><button type="button" class="p-btn fuerte" id="nueva"><i class="fas fa-plus"></i> <span class="txt">Registrar merma</span></button><span class="dc-theme-target"></span></div>
+        </div>
+        <div class="p-filtros" style="padding:0 0 16px"><select class="p-sel" id="fecha" aria-label="Período"><option value="hoy">Hoy</option><option value="semana">Últimos 7 días</option><option value="mes" selected>Este mes</option><option value="mespasado">Mes pasado</option><option value="fechas">Elegir fechas</option></select><span class="p-fechas" id="fechas" hidden><input type="date" class="p-sel" id="desde" aria-label="Desde"> a <input type="date" class="p-sel" id="hasta" aria-label="Hasta"></span></div>
+        <div class="p-cifras" id="cifras"></div>
+        <div class="p-rejilla">
+            <section class="p-caja"><div class="p-cabeza"><h2>Por qué se pierde</h2></div><ul class="p-reparto" id="motivos"></ul></section>
+            <section class="p-caja"><div class="p-cabeza"><h2>Productos con más pérdida</h2></div><ul class="p-reparto" id="peores"></ul></section>
+        </div>
+        <section class="p-caja"><div class="p-filtros"><label class="p-buscar"><span class="sr">Buscar producto, nota o persona</span><i class="fas fa-magnifying-glass" aria-hidden="true"></i><input type="search" id="buscar" placeholder="Buscar producto, nota o persona" autocomplete="off"></label></div><div id="tabla"></div></section>
+    </div></main>
+
+    <script src="../static/js/admin_logout.js?v=20261230h"></script>
+    <script src="../static/js/csrf_client.js?v=20261230h"></script>
+    <script src="js/panel_app.js?v=20261230h"></script>
+    <script>
+        const { $, esc, pesos } = P, URL_M = 'admin/admin_waste_manage.php';
+        let mermas = [], productos = [], visible = [];
+        const MOT = { vencido: 'Se venció', danado: 'Se dañó', corte: 'Pérdida al cortar', faltante: 'Faltó en el conteo', consumo: 'Consumo o degustación', otro: 'Otro motivo' };
+        const costo = m => m.cantidad * m.costo_unitario;
+        const tabla = P.tabla($('tabla'), {
+            orden: '-fecha', vacio: ['No hay mermas en este período', 'Regístralas aquí para saber cuánto te cuestan.'],
+            cols: [
+                { k: 'producto', t: 'Producto', orden: m => m.producto, mov: 'ancho sinrotulo', celda: m => `<strong>${esc(m.producto)}</strong>${m.nota ? `<small>${esc(m.nota)}</small>` : ''}` },
+                { k: 'motivo', t: 'Motivo', orden: m => MOT[m.motivo], mov: 'sinrotulo', celda: m => MOT[m.motivo] || esc(m.motivo) },
+                { k: 'kg', t: 'Kilos', orden: m => m.cantidad, cls: 'num', mov: 'sinrotulo', celda: m => `${P.num(m.cantidad)} kg` },
+                { k: 'costo', t: 'Costó', orden: costo, cls: 'num', mov: 'izq sinrotulo', celda: m => m.anulada ? '<span class="p-est gris">Anulada</span>' : `<strong>${pesos(costo(m))}</strong>` },
+                { k: 'fecha', t: 'Fecha', orden: m => P.es(m.created_at).getTime(), mov: 'der sinrotulo', celda: m => `${P.cuando(m.created_at)}<small>${esc(m.registrado_por || '')}</small>` },
+                { k: 'acc', t: '', cls: 'acc', celda: m => m.anulada ? '' : `<div><button type="button" class="p-btn mini" data-anular="${m.id}">Anular</button></div>` }
+            ]
+        });
+        const reparto = (l, vacio) => { const max = Math.max(1, ...l.map(x => x[1])); return l.map(([t, v, s]) => `<li><div><span>${esc(t)}</span><b>${pesos(v)}</b></div><div class="p-barrita"><i style="width:${Math.max(2, v / max * 100)}%"></i></div><span class="p-sub">${s}</span></li>`).join('') || `<li class="p-vacio">${vacio}</li>`; };
+        const juntar = (l, clave) => Object.entries(l.reduce((o, m) => { const k = clave(m); (o[k] ??= [0, 0])[0] += costo(m); o[k][1] += m.cantidad; return o; }, {})).map(([k, [c, n]]) => [k, c, `${P.num(n)} kg`]).sort((a, b) => b[1] - a[1]);
+        function pintar(misma) { const q = P.sinTildes($('buscar').value).trim(); visible = mermas.filter(m => !q || P.sinTildes(`${m.producto} ${m.nota || ''} ${m.registrado_por || ''} ${MOT[m.motivo]}`).includes(q)); tabla.poner(visible, misma); }
+        $('buscar').addEventListener('input', () => pintar());
+
+        function rango() { const v = $('fecha').value; $('fechas').hidden = v !== 'fechas'; const [d, h] = P.rango(v, $('desde').value, $('hasta').value); return d ? `desde=${d}&hasta=${h}` : null; }
+        ['fecha', 'desde', 'hasta'].forEach(i => $(i).addEventListener('change', () => { if (rango()) cargar(); }));
+        async function cargar(misma) {
+            try {
+                const r = await P.leer(`${URL_M}?${rango()}`); mermas = r.mermas.map(m => ({ ...m, registrado_por: P.nombre(m.registrado_por), cantidad: Number(m.cantidad), costo_unitario: Number(m.costo_unitario) })); productos = r.productos;
+                const v = mermas.filter(m => !m.anulada), t = v.reduce((s, m) => s + costo(m), 0), ven = productos.filter(p => p.vencido && Number(p.stock) > 0);
+                $('cifras').innerHTML = `
+                    <div class="${t ? 'alerta' : ''}"><span>Dinero perdido</span><strong>${pesos(t)}</strong><small>A precio de compra</small></div>
+                    <div><span>Kilos perdidos</span><strong>${P.num(v.reduce((s, m) => s + m.cantidad, 0))}</strong><small>En ${v.length} ${v.length === 1 ? 'registro' : 'registros'}</small></div>
+                    <div><span>Frente a lo vendido</span><strong>${r.vendido ? (t / r.vendido * 100).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + '%' : 'Sin ventas'}</strong><small>${r.vendido ? 'De ' + pesos(r.vendido) : 'En este período'}</small></div>
+                    <button type="button" data-ven class="${ven.length ? 'alerta' : ''}"><span>Vencidos en bodega</span><strong>${ven.length}</strong><small>${ven.length ? 'Regístralos como merma' : 'Nada por retirar'}</small></button>`;
+                $('motivos').innerHTML = reparto(juntar(v, m => MOT[m.motivo]), 'Sin mermas en este período.'); $('peores').innerHTML = reparto(juntar(v, m => m.producto).slice(0, 5), 'Sin mermas en este período.'); pintar(misma);
+            } catch (e) { console.error(e); tabla.falla(() => cargar(), e.aviso); }
+        }
+        function registrar(id, motivo) {
+            const vivos = productos.filter(p => Number(p.stock) > 0), p = i => productos.find(x => String(x.id) === String(i));
+            const f = P.formulario({ titulo: 'Registrar merma', boton: 'Descontar del inventario', url: URL_M, cuerpo: `
+                <label class="p-campo">Producto<select name="producto"><option value="">Elige un producto</option>${vivos.map(x => `<option value="${x.id}">${esc(x.nombre)} (${P.num(x.stock)} kg${x.vencido ? ', vencido' : ''})</option>`).join('')}</select></label>
+                <div class="p-dos"><label class="p-campo">Kilos<input type="number" name="cantidad" min="1" step="1" inputmode="numeric"><small id="cuesta">En kilos enteros, como el inventario</small></label>
+                <label class="p-campo">Motivo<select name="motivo">${Object.entries(MOT).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label></div>
+                <label class="p-campo">Nota (opcional)<input name="nota" maxlength="255" placeholder="Se dañó la nevera 2"></label>`,
+                datos: f => !f.producto.value ? 'Elige el producto.' : !/^[1-9]\d*$/.test(f.cantidad.value) ? 'Escribe los kilos en números enteros.' : { action: 'registrar', producto: f.producto.value, cantidad: f.cantidad.value, motivo: f.motivo.value, nota: f.nota.value },
+                listo: () => { P.toast('Merma registrada y descontada del inventario'); cargar(true); } });
+            f.addEventListener('input', () => { const x = p(f.producto.value), n = Number(f.cantidad.value); f.querySelector('#cuesta').textContent = x && n > 0 ? `Pierdes ${pesos(n * x.costo)}. Quedarán ${P.num(x.stock - n)} kg` : 'En kilos enteros, como el inventario'; });
+            if (id) { f.producto.value = id; f.cantidad.value = p(id).stock; f.motivo.value = motivo; f.dispatchEvent(new Event('input')); }
+        }
+        $('nueva').addEventListener('click', () => registrar());
+        $('cifras').addEventListener('click', e => { if (!e.target.closest('[data-ven]')) return; const v = productos.find(p => p.vencido && Number(p.stock) > 0); v ? registrar(v.id, 'vencido') : P.toast('No hay productos vencidos con existencias'); });
+        $('tabla').addEventListener('click', async e => {
+            const b = e.target.closest('[data-anular]'); if (!b) return; const m = mermas.find(x => String(x.id) === b.dataset.anular);
+            if (await P.confirmar('¿Anular esta merma?', `Los ${P.num(m.cantidad)} kg de ${m.producto} vuelven al inventario.`, 'Sí, anular') && await P.guardar(URL_M, { action: 'anular', id: m.id })) { P.toast('Merma anulada'); cargar(true); }
+        });
+        window.exportarPagina = x => P.exportar(x, 'Mermas', [{ nombre: 'Mermas', cols: ['Fecha', 'Producto', 'Motivo', 'Kilos', 'Costo', 'Nota', 'Registró', 'Anulada'], filas: visible.map(m => [P.dia(m.created_at), m.producto, MOT[m.motivo], m.cantidad, costo(m), m.nota || '', m.registrado_por || '', m.anulada ? 'Sí' : 'No']) }]);
+        cargar();
+    </script>
+    <script src="../static/js/session_guard.js?v=20261230h" defer></script>
+    <script src="../static/js/network_guard.js?v=20261230h" defer></script>
+</body>
+</html>

@@ -14,6 +14,8 @@ $bp = $basePath;
     <script>
         // Sesiones abiertas antes del cambio: el rol de los compradores ahora es "cliente"
         try { [[localStorage, 'userData'], [sessionStorage, 'currentSession']].forEach(function (a) { var t = a[0].getItem(a[1]); if (t && /"(rol|role)":"trabajo"/.test(t)) a[0].setItem(a[1], t.replace(/"(rol|role)":"trabajo"/g, '"$1":"cliente"')); }); } catch (e) {}
+        // El acceso al panel solo lo ve quien trabaja en la tienda (el servidor vuelve a comprobarlo)
+        document.addEventListener('DOMContentLoaded', function () { try { var u = JSON.parse(localStorage.getItem('userData') || 'null'); u = u && (u.user || u); var si = u && (u.rol === 'admin' || u.rol === 'empleado'); document.querySelectorAll('[data-solo-panel]').forEach(function (a) { si ? a.removeAttribute('hidden') : a.remove(); }); if (sessionStorage.getItem('dc_sin_secciones')) { sessionStorage.removeItem('dc_sin_secciones'); var t = document.createElement('div'); t.setAttribute('role', 'status'); t.textContent = 'Todavía no tienes secciones del panel. Pídele al administrador que te las asigne.'; t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10040;max-width:calc(100vw - 32px);padding:13px 18px;border-radius:10px;background:#1b1a1c;color:#fff;border:1px solid #55504f'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 9000); } } catch (e) {} });
     </script>
     <header class="header ">
         <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
@@ -267,6 +269,7 @@ $bp = $basePath;
                     <a href="<?php echo $bp; ?>/login/register.php"><i class="bi bi-person-plus-fill"></i> REGISTRARSE</a>
                 </div>
                 <div id="drawerUserLogged" style="display:none;padding:8px 12px;gap:10px;flex-direction:column;align-items:stretch">
+                    <a href="<?php echo $bp; ?>/admin/admin_dashboard.html" data-solo-panel hidden><i class="fas fa-gauge-high"></i> Ir al panel</a>
                     <a href="<?php echo $bp; ?>/perfil.php"><i class="fas fa-user"></i> Mi Perfil</a>
                     <a href="#" class="drawer-logout-btn"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</a>
                 </div>
@@ -342,6 +345,10 @@ $bp = $basePath;
                         <div class="menu-divider"></div>
 
                         <div class="menu-items">
+                            <a href="<?php echo $bp; ?>/admin/admin_dashboard.html" class="menu-item" data-solo-panel hidden>
+                                <i class="fas fa-gauge-high"></i>
+                                <span>Ir al panel</span>
+                            </a>
                             <a href="<?php echo $bp; ?>/perfil.php?tab=overview" class="menu-item">
                                 <i class="fas fa-user"></i>
                                 <span>Mi Perfil</span>

@@ -12,6 +12,7 @@
       document.head.appendChild(s);
     }));
   }
+  window.dcLeaflet = leaflet;
   window.dcMapaPunto = function (div, op) {
     return leaflet().then(function (L) {
       var m = L.map(div).setView([op.punto.lat, op.punto.lng], op.zoom || 15);

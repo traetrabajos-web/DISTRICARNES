@@ -7,8 +7,10 @@ require_once __DIR__ . '/../core/producto_caducidad.php';
 require_once __DIR__ . '/../core/cache_respuesta.php';
 require_once __DIR__ . '/../core/orders_schema.php';
 
+// Un empleado solo recibe los conteos de sus secciones, sin cifras de ventas
+$dcEmpleado = !dc_is_admin_session();
 // Copia fresca en caché? Evita el costo de caducidad + todos los conteos
-if (cache_respuesta_probar(15, 'dash_stats')) { exit; }
+if (!$dcEmpleado && cache_respuesta_probar(15, 'dash_stats')) { exit; }
 
 ensure_orders_schema($conexion);
 ensure_notificaciones_schema($conexion);
@@ -122,6 +124,24 @@ $resp = [
   'lowStockItems' => safe_low_stock_count($conexion),
   'activeCustomers' => safe_active_customers($conexion),
 ];
+// Pendientes de las secciones nuevas
+require_once __DIR__ . '/../core/permisos.php';
+if (dc_esquema_panel($conexion)) {
+  $resp['resenas'] = (int)$conexion->query("SELECT COUNT(*) FROM resenas WHERE NOT revisada AND estado IS NOT TRUE")->fetchColumn();
+  $resp['domicilios'] = (int)$conexion->query("SELECT COUNT(*) FROM orders_pg o LEFT JOIN domicilios d ON d.order_id = o.id WHERE " . DC_SQL_POR_REPARTIR . " AND (d.order_id IS NULL OR d.estado = 'fallido')")->fetchColumn();
+  $resp['compras'] = (int)$conexion->query("SELECT COUNT(*) FROM compras c WHERE NOT anulada AND pagar_antes <= CURRENT_DATE AND total > (SELECT COALESCE(SUM(monto),0) FROM compra_pagos WHERE compra_id = c.id)")->fetchColumn();
+  $resp['cajaAbierta'] = (bool)$conexion->query("SELECT EXISTS (SELECT 1 FROM caja_turnos WHERE cerrada_at IS NULL)")->fetchColumn();
+}
+if ($dcEmpleado) {
+  $mio = ['ok' => true];
+  foreach (['pendingOrders' => 'pedidos', 'lowStockItems' => 'inventario', 'resenas' => 'resenas', 'compras' => 'compras'] as $k => $s) if (isset($resp[$k]) && dc_puede($conexion, $s)) $mio[$k] = $resp[$k];
+  if (dc_puede($conexion, 'domicilios')) {
+    if (dc_puede($conexion, 'pedidos')) $mio['domicilios'] = $resp['domicilios'] ?? 0;
+    else { $st = $conexion->prepare("SELECT COUNT(*) FROM domicilios d JOIN orders_pg o ON o.id = d.order_id WHERE d.repartidor_id = ? AND d.estado IN ('asignado','en_camino') AND " . DC_SQL_POR_REPARTIR); $st->execute([(int)$_SESSION['user_id']]); $mio['domicilios'] = (int)$st->fetchColumn(); }
+  }
+  echo json_encode($mio);
+  exit;
+}
 cache_respuesta_guardar($resp, 'dash_stats');
 echo json_encode($resp);
 exit;

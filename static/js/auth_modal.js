@@ -281,7 +281,7 @@
   function redirectAfterLogin(user) {
     var pending = null;
     try { pending = sessionStorage.getItem('postLoginRedirect'); sessionStorage.removeItem('postLoginRedirect'); } catch (e) {}
-    var isAdmin = user && String(user.rol || '').toLowerCase() === 'admin';
+    var isAdmin = user && ['admin', 'empleado'].indexOf(String(user.rol || '').toLowerCase()) >= 0; // los dos entran al panel
     if (isAdmin) {
       if (pending && pending.indexOf('/admin/') !== -1) { window.location.href = pending; return; }
       window.location.href = URL_ADMIN;

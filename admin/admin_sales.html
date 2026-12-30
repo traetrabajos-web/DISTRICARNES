@@ -5,38 +5,38 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Ventas - DistriCarnes Admin</title>
     <script>
-        // Solo administradores
+        // Solo quien trabaja en la tienda; admin_session.js revisa además qué secciones puede abrir
         (function () {
             try {
                 var d = JSON.parse(localStorage.getItem('userData') || sessionStorage.getItem('currentSession') || 'null');
                 var u = d && d.user ? d.user : d;
-                if (!u || u.rol !== 'admin') location.href = '../index.php';
+                if (!u || (u.rol !== 'admin' && u.rol !== 'empleado')) location.href = '../index.php';
             } catch (e) { location.href = '../index.php'; }
         })();
     </script>
-    <script src="js/admin_session.js?v=20261230f"></script>
-    <script src="js/admin_onboarding.js?v=20261230f"></script>
-    <script src="../static/js/auth_modal.js?v=20261230f"></script>
-    <link rel="stylesheet" href="../static/css/theme.css?v=20261230f">
-    <script src="../static/js/theme.js?v=20261230f"></script>
+    <script src="js/admin_session.js?v=20261230h"></script>
+    <script src="js/admin_onboarding.js?v=20261230h"></script>
+    <script src="../static/js/auth_modal.js?v=20261230h"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261230h">
+    <script src="../static/js/theme.js?v=20261230h"></script>
     <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230f">
-    <link rel="stylesheet" href="css/panel_menu.css?v=20261230f">
-    <link rel="stylesheet" href="css/panel_app.css?v=20261230f">
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230h">
+    <link rel="stylesheet" href="css/panel_menu.css?v=20261230h">
+    <link rel="stylesheet" href="css/panel_app.css?v=20261230h">
 </head>
 <body class="panel">
     <nav id="sidebar"></nav>
-    <script src="js/panel_menu.js?v=20261230f"></script>
+    <script src="js/panel_menu.js?v=20261230h"></script>
 
     <main id="mainContent"><div class="p-ancho">
         <div class="p-barra">
             <button type="button" class="p-btn solo plano menu-toggle" id="menuToggle" aria-label="Mostrar u ocultar el menú"><i class="fas fa-bars"></i></button>
             <h1>Ventas</h1>
             <span class="p-nota" id="nota"></span>
-            <div class="p-derecha"><details class="p-menu-exp" data-exportar></details><span class="dc-theme-target"></span></div>
+            <div class="p-derecha"><details class="p-menu-exp" data-exportar></details><button type="button" class="p-btn fuerte" id="nueva"><i class="fas fa-plus"></i> <span class="txt">Nueva venta</span></button><span class="dc-theme-target"></span></div>
         </div>
         <div class="p-filtros" style="padding:0 0 16px">
             <select class="p-sel" id="fecha" aria-label="Período"><option value="hoy">Hoy</option><option value="ayer">Ayer</option><option value="semana" selected>Últimos 7 días</option><option value="mes">Este mes</option><option value="mespasado">Mes pasado</option><option value="fechas">Elegir fechas</option><option value="">Todo</option></select>
@@ -51,9 +51,9 @@
         </section>
     </div></main>
 
-    <script src="../static/js/admin_logout.js?v=20261230f"></script>
-    <script src="../static/js/csrf_client.js?v=20261230f"></script>
-    <script src="js/panel_app.js?v=20261230f"></script>
+    <script src="../static/js/admin_logout.js?v=20261230h"></script>
+    <script src="../static/js/csrf_client.js?v=20261230h"></script>
+    <script src="js/panel_app.js?v=20261230h"></script>
     <script>
         const { $, esc, pesos, estado } = P;
         let ventas = [], visible = [];
@@ -109,9 +109,38 @@
         ['fecha', 'desde', 'hasta'].forEach(i => $(i).addEventListener('change', cargar));
         $('buscar').addEventListener('input', pintar);
         window.exportarPagina = x => P.exportar(x, 'Ventas', [{ nombre: 'Ventas', cols: ['Pedido', 'Fecha', 'Cliente', 'Correo', 'Kilos', 'Pago', 'Estado', 'Total'], filas: visible.map(v => [v.id, P.dia(v.created_at), v.customer_name, v.customer_email, kilos(v), P.pago(v.pay_method), P.estadoTexto(v.status), v.total]) }]);
-        cargar();
+
+        // Venta en el mostrador: el servidor pone los precios y descuenta el inventario
+        async function vender() {
+            let prods = []; try { prods = (await P.get('catalog/get_products.php')).products.filter(p => Number(p.stock) > 0).map(p => ({ id: p.id_producto, nombre: p.nombre, precio: Number(p.precio_venta), stock: Number(p.stock) })); } catch (e) { return P.fallo(); }
+            const car = new Map(); let total = 0;
+            const f = P.formulario({ titulo: 'Nueva venta en la tienda', boton: 'Cobrar', url: 'sales/pos_checkout.php', cuerpo: `
+                <label class="p-campo">Agregar producto<input type="search" name="q" placeholder="Escribe el nombre" autocomplete="off"></label><div class="p-lista" id="hay" hidden style="margin:-6px 0 14px"></div>
+                <table class="p-lineas" style="margin-bottom:12px"><tbody id="car"></tbody></table>
+                <div class="p-dos"><label class="p-campo">Pago<select name="pago"><option value="efectivo">Efectivo</option><option value="nequi">Nequi</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option></select></label><label class="p-campo" id="cajaRecibe">Recibes ($)<input type="number" name="recibe" min="0" step="50" inputmode="numeric"><small id="vueltas">&nbsp;</small></label></div>
+                <div class="p-dos"><label class="p-campo">Cliente (opcional)<input name="cliente" maxlength="200"></label><label class="p-campo">Su correo (opcional)<input type="email" name="correo" maxlength="200"></label></div>`,
+                datos: f => !car.size ? 'Agrega al menos un producto.' : f.correo.value && !f.correo.checkValidity() ? 'El correo no es válido.' : f.pago.value === 'efectivo' && f.recibe.value && Number(f.recibe.value) < total ? 'Lo que recibes no alcanza para el total.' : { client_name: f.cliente.value.trim() || 'Venta en la tienda', client_email: f.correo.value.trim(), payment_method: f.pago.value, items: [...car].map(([id, q]) => ({ id: String(id), qty: q })) },
+                listo: r => { P.toast(`Venta #${r.order_id} cobrada: ${pesos(total)}`, 'Ver recibo', () => window.open(`../backend/php/orders/order_invoice.php?order_id=${r.order_id}&print=1`, '_blank', 'noopener')); cargar(); } });
+            const hay = f.querySelector('#hay'), cual = id => prods.find(p => String(p.id) === String(id));
+            const pinta = () => {
+                total = [...car].reduce((s, [id, q]) => s + Math.round(cual(id).precio * q), 0);
+                f.querySelector('#car').innerHTML = [...car].map(([id, q]) => { const p = cual(id); return `<tr><td>${esc(p.nombre)}<span class="p-sub">${pesos(p.precio)} el kilo</span></td><td><span class="p-junto" style="margin:0;justify-content:flex-end;align-items:center"><button type="button" class="p-btn solo mini" data-m="${id}" aria-label="Medio kilo menos de ${esc(p.nombre)}">−</button><span style="min-width:58px;text-align:center">${P.num(q)} kg</span><button type="button" class="p-btn solo mini" data-n="${id}" aria-label="Medio kilo más de ${esc(p.nombre)}">+</button></span></td><td>${pesos(p.precio * q)}</td></tr>`; }).join('') + (car.size ? `<tr class="total"><td colspan="2">Total</td><td>${pesos(total)}</td></tr>` : ''); cambio();
+            };
+            const cambio = () => { const ef = f.pago.value === 'efectivo', v = Number(f.recibe.value) - total; f.querySelector('#cajaRecibe').hidden = !ef; f.querySelector('#vueltas').innerHTML = f.recibe.value && total ? (v >= 0 ? `Devuelve ${pesos(v)}` : `Faltan ${pesos(-v)}`) : '&nbsp;'; };
+            const buscar = () => { const q = P.sinTildes(f.q.value).trim(), l = q ? prods.filter(p => P.sinTildes(p.nombre).includes(q)).slice(0, 6) : []; hay.hidden = !q; hay.innerHTML = l.map(p => `<label><button type="button" data-n="${p.id}" style="display:flex;width:100%;border:0;background:none;padding:0;text-align:left;cursor:pointer"><span style="flex:1">${esc(p.nombre)}<span class="p-sub">Hay ${P.num(p.stock)} kg</span></span><span>${pesos(p.precio)}</span></button></label>`).join('') || '<p class="p-sub" style="padding:10px 12px;margin:0">No hay productos con ese nombre.</p>'; };
+            f.q.addEventListener('input', buscar); f.addEventListener('input', cambio);
+            f.q.addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); hay.querySelector('[data-n]')?.click(); });
+            f.addEventListener('click', e => {
+                const b = e.target.closest('[data-n], [data-m]'); if (!b) return; e.preventDefault(); const id = Number(b.dataset.n || b.dataset.m), p = cual(id), en = car.get(id) || 0, lista = hay.contains(b);
+                const q = b.dataset.m ? en - .5 : en + (en && !lista ? .5 : 1); if (q > p.stock) return P.toast(`Solo hay ${P.num(p.stock)} kg de ${p.nombre}`);
+                q <= 0 ? car.delete(id) : car.set(id, q); pinta(); if (lista) { f.q.value = ''; hay.hidden = true; f.q.focus(); }
+            });
+            pinta();
+        }
+        $('nueva').addEventListener('click', vender);
+        cargar(); if (location.hash === '#nueva') vender();
     </script>
-    <script src="../static/js/session_guard.js?v=20261230f" defer></script>
-    <script src="../static/js/network_guard.js?v=20261230f" defer></script>
+    <script src="../static/js/session_guard.js?v=20261230h" defer></script>
+    <script src="../static/js/network_guard.js?v=20261230h" defer></script>
 </body>
 </html>

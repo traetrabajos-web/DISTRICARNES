@@ -5,31 +5,31 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Inicio - DistriCarnes Admin</title>
     <script>
-        // Solo administradores
+        // Solo quien trabaja en la tienda; admin_session.js revisa además qué secciones puede abrir
         (function () {
             try {
                 var d = JSON.parse(localStorage.getItem('userData') || sessionStorage.getItem('currentSession') || 'null');
                 var u = d && d.user ? d.user : d;
-                if (!u || u.rol !== 'admin') location.href = '../index.php';
+                if (!u || (u.rol !== 'admin' && u.rol !== 'empleado')) location.href = '../index.php';
             } catch (e) { location.href = '../index.php'; }
         })();
     </script>
-    <script src="js/admin_session.js?v=20261230f"></script>
-    <script src="js/admin_onboarding.js?v=20261230f"></script>
-    <script src="../static/js/auth_modal.js?v=20261230f"></script>
-    <link rel="stylesheet" href="../static/css/theme.css?v=20261230f">
-    <script src="../static/js/theme.js?v=20261230f"></script>
+    <script src="js/admin_session.js?v=20261230h"></script>
+    <script src="js/admin_onboarding.js?v=20261230h"></script>
+    <script src="../static/js/auth_modal.js?v=20261230h"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261230h">
+    <script src="../static/js/theme.js?v=20261230h"></script>
     <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230f">
-    <link rel="stylesheet" href="css/panel_menu.css?v=20261230f">
-    <link rel="stylesheet" href="css/panel_app.css?v=20261230f">
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230h">
+    <link rel="stylesheet" href="css/panel_menu.css?v=20261230h">
+    <link rel="stylesheet" href="css/panel_app.css?v=20261230h">
 </head>
 <body class="panel">
     <nav id="sidebar"></nav>
-    <script src="js/panel_menu.js?v=20261230f"></script>
+    <script src="js/panel_menu.js?v=20261230h"></script>
 
     <main id="mainContent"><div class="p-ancho">
         <div class="p-barra">
@@ -37,7 +37,7 @@
             <h1>Inicio</h1>
             <span class="p-nota" id="nota"></span>
             <div class="p-derecha"><label class="p-buscar" style="width:260px;flex:0 1 260px" id="cajaBuscar"><span class="sr">Buscar producto</span><i class="fas fa-magnifying-glass" aria-hidden="true"></i><input type="search" id="buscar" placeholder="Buscar producto" autocomplete="off"></label>
-                <details class="p-menu-exp"><summary class="p-btn fuerte"><i class="fas fa-plus" aria-hidden="true"></i> <span class="txt">Agregar</span></summary><div><a href="./admin_products.html#nuevo"><i class="fas fa-drumstick-bite"></i> Producto</a><a href="./admin_promotions.html#nuevo"><i class="fas fa-percent"></i> Promoción</a><a href="./admin_users.html#nuevo"><i class="fas fa-user-plus"></i> Usuario</a></div></details><span class="dc-theme-target"></span></div>
+                <details class="p-menu-exp"><summary class="p-btn fuerte"><i class="fas fa-plus" aria-hidden="true"></i> <span class="txt">Agregar</span></summary><div><a href="./admin_sales.html#nueva"><i class="fas fa-cash-register"></i> Venta en la tienda</a><a href="./admin_products.html#nuevo"><i class="fas fa-drumstick-bite"></i> Producto</a><a href="./admin_promotions.html#nuevo"><i class="fas fa-percent"></i> Promoción</a><a href="./admin_users.html#nuevo"><i class="fas fa-user-plus"></i> Usuario</a></div></details><span class="dc-theme-target"></span></div>
         </div>
         <div class="p-aviso" id="pausa" hidden><i class="fas fa-circle-pause" aria-hidden="true"></i><div><strong>La tienda no está recibiendo pedidos.</strong> <a href="./admin_settings.html#pausa">Volver a recibirlos</a></div></div>
         <div class="p-cifras" id="cifras"><div style="height:92px"></div></div>
@@ -54,9 +54,9 @@
         </div>
     </div></main>
 
-    <script src="../static/js/admin_logout.js?v=20261230f"></script>
-    <script src="../static/js/csrf_client.js?v=20261230f"></script>
-    <script src="js/panel_app.js?v=20261230f"></script>
+    <script src="../static/js/admin_logout.js?v=20261230h"></script>
+    <script src="../static/js/csrf_client.js?v=20261230h"></script>
+    <script src="js/panel_app.js?v=20261230h"></script>
     <script>
         const { $, esc, pesos, estado } = P;
         $('nota').textContent = P.oracion(new Date().toLocaleDateString('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }));
@@ -92,10 +92,10 @@
                 [e(['PENDING', 'PAID']).length - revisar.length, 'Pedidos por preparar', 'Pagados o para pagar al recibir', './admin_orders.html?ver=atender', 1], [e(['PROCESSING']).length, 'Pedidos por entregar', 'Ya están en preparación', './admin_orders.html?ver=proceso']];
             tabla.poner(e(['PENDING', 'PAID']), silencio); window.dcMenuNumero('orders', e(['PENDING', 'PAID']).length); tareas();
         }
-        const hacer = { pedidos: null, stock: null };
+        const hacer = { pedidos: null, stock: null, otros: [] };
         function tareas() {
             if (!hacer.pedidos || !hacer.stock) return;
-            const l = [...hacer.pedidos, ...hacer.stock].filter(t => t[0] > 0);
+            const l = [...hacer.pedidos, ...hacer.otros, ...hacer.stock].filter(t => t[0] > 0);
             $('tareas').innerHTML = l.map(([n, t, s, u, urge]) => `<li><a href="${u}" class="${urge ? 'urge' : ''}"><b>${n}</b><span><strong>${t}</strong><span class="p-sub">${s}</span></span><i class="fas fa-chevron-right" aria-hidden="true"></i></a></li>`).join('') || '<li class="p-vacio"><strong>Todo al día</strong>No hay pedidos ni productos pendientes.</li>';
         }
         async function stock() {
@@ -117,15 +117,19 @@
             const [d, s] = await Promise.all([P.get('sales/get_users.php'), P.get('admin/admin_settings_manage.php?action=get_settings')]);
             window.nClientes = (d.users || []).filter(u => !['admin', 'empleado'].includes(u.rol)).length; if ($('nClientes')) $('nClientes').textContent = window.nClientes; $('pausa').hidden = !s.settings?.pedidos_pausados;
         }
+        async function otros() {
+            const r = await P.get('sales/dashboard_stats.php'); if (!r.ok) return;
+            hacer.otros = [[r.domicilios || 0, 'Domicilios por asignar', 'Elige quién los lleva', './admin_deliveries.html', 1], [r.compras || 0, 'Compras por pagar', 'Su fecha de pago ya llegó', './admin_purchases.html', 1], [r.resenas || 0, 'Reseñas por revisar', 'No se ven en la tienda hasta que las publiques', './admin_reviews.html']]; tareas();
+        }
         // Cada bloque carga por su cuenta: si uno falla, los demás se siguen viendo
         const bloque = (fn, id, silencio) => fn(silencio).catch(e => { console.error(e); if (!silencio && id) $(id).innerHTML = `<li class="p-vacio"><strong>No se pudo cargar</strong>Recarga la página para intentarlo otra vez.</li>`; });
         function cargar(silencio) {
-            bloque(pedidos, 'tabla', silencio); bloque(stock, 'tareas', silencio); bloque(actividad, 'actividad', silencio); bloque(resto, '', silencio);
+            bloque(pedidos, 'tabla', silencio); bloque(stock, 'tareas', silencio); bloque(actividad, 'actividad', silencio); bloque(resto, '', silencio); bloque(otros, '', true);
         }
         $('buscar').addEventListener('keydown', e => { const q = e.target.value.trim(); if (e.key === 'Enter' && q) location.href = './admin_products.html?q=' + encodeURIComponent(q); });
         cargar(); setInterval(() => { if (!document.hidden) cargar(true); }, 45000);
     </script>
-    <script src="../static/js/session_guard.js?v=20261230f" defer></script>
-    <script src="../static/js/network_guard.js?v=20261230f" defer></script>
+    <script src="../static/js/session_guard.js?v=20261230h" defer></script>
+    <script src="../static/js/network_guard.js?v=20261230h" defer></script>
 </body>
 </html>

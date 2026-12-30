@@ -54,7 +54,7 @@
   function isAdminUser(user) {
     const role = user && (user.rol || user.role || user.tipo || user.userType);
     const r = String(role || '').toLowerCase();
-    return ['admin', 'administrador', 'superuser', 'staff'].includes(r) || r.includes('admin');
+    return ['admin', 'administrador', 'superuser', 'staff', 'empleado'].includes(r) || r.includes('admin');
   }
 
   function redirectToLogin() {

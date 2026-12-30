@@ -17,7 +17,7 @@
       var u = data && data.user ? data.user : data;
       if (!u) return null;
       var role = u.rol || u.role || u.tipo || '';
-      if (String(role).toLowerCase() !== 'admin') return null;
+      if (['admin', 'empleado'].indexOf(String(role).toLowerCase()) < 0) return null;
       var id = u.id || u.id_usuario;
       var email = u.correo_electronico || u.email;
       if (!id || !email) return null;
@@ -25,6 +25,25 @@
     } catch (e) {
       return null;
     }
+  }
+
+  // Sección que necesita cada página. Las que no están aquí son solo del administrador.
+  var PAGINAS = window.DC_PAGINAS = { orders: 'pedidos', deliveries: 'domicilios', sales: 'ventas', cash: 'caja', invoices: 'facturas', products: 'productos', categories: 'categorias', inventory: 'inventario', waste: 'mermas', purchases: 'compras', promotions: 'promociones', customers: 'clientes', reviews: 'resenas', reports: 'reportes' };
+
+  // Un empleado solo abre lo que le permitieron; el servidor comprueba lo mismo en cada petición
+  function acceso(r) {
+    window.dcYo = { rol: String(r.rol || '').toLowerCase(), permisos: r.permisos || [] };
+    window.dcPuede = function (pagina) { return window.dcYo.rol === 'admin' || pagina === 'profile' || window.dcYo.permisos.indexOf(PAGINAS[pagina]) >= 0; };
+    if (window.dcYo.rol === 'admin') return;
+    var actual = (location.pathname.split('/').pop() || '').replace(/^admin_|\.html$/g, '');
+    if (window.dcYo.rol === 'empleado' && window.dcYo.permisos.length) {
+      if (window.dcPuede(actual)) return;
+      var primera = Object.keys(PAGINAS).filter(window.dcPuede)[0];
+      location.replace('./admin_' + primera + '.html');
+      return;
+    }
+    if (window.dcYo.rol === 'empleado') { try { sessionStorage.setItem('dc_sin_secciones', '1'); } catch (e) {} }
+    location.replace('../index.php');
   }
 
   function restoreSession() {
@@ -37,6 +56,7 @@
       xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
       xhr.send('id=' + encodeURIComponent(u.id) + '&email=' + encodeURIComponent(u.email));
       var r = JSON.parse(xhr.responseText || '{}');
+      if (r && r.success) acceso(r);
       if (r && r.code === 'login_required') {
         // La sesión del servidor ya no existe: pedir el acceso otra vez en lugar de mostrar un panel vacío
         localStorage.removeItem('userData');

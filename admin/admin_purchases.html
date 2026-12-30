@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Compras - DistriCarnes Admin</title>
+    <script>
+        // Solo quien trabaja en la tienda; admin_session.js revisa además qué secciones puede abrir
+        (function () {
+            try {
+                var d = JSON.parse(localStorage.getItem('userData') || sessionStorage.getItem('currentSession') || 'null');
+                var u = d && d.user ? d.user : d;
+                if (!u || (u.rol !== 'admin' && u.rol !== 'empleado')) location.href = '../index.php';
+            } catch (e) { location.href = '../index.php'; }
+        })();
+    </script>
+    <script src="js/admin_session.js?v=20261230h"></script>
+    <script src="js/admin_onboarding.js?v=20261230h"></script>
+    <script src="../static/js/auth_modal.js?v=20261230h"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261230h">
+    <script src="../static/js/theme.js?v=20261230h"></script>
+    <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230h">
+    <link rel="stylesheet" href="css/panel_menu.css?v=20261230h">
+    <link rel="stylesheet" href="css/panel_app.css?v=20261230h">
+</head>
+<body class="panel">
+    <nav id="sidebar"></nav>
+    <script src="js/panel_menu.js?v=20261230h"></script>
+
+    <main id="mainContent"><div class="p-ancho">
+        <div class="p-barra">
+            <button type="button" class="p-btn solo plano menu-toggle" id="menuToggle" aria-label="Mostrar u ocultar el menú"><i class="fas fa-bars"></i></button>
+            <h1>Compras</h1>
+            <span class="p-nota" id="nota"></span>
+            <div class="p-derecha"><details class="p-menu-exp" data-exportar></details><button type="button" class="p-btn" id="nuevoProv"><i class="fas fa-truck"></i> <span class="txt">Nuevo proveedor</span></button><button type="button" class="p-btn fuerte" id="nueva"><i class="fas fa-plus"></i> <span class="txt">Registrar compra</span></button><span class="dc-theme-target"></span></div>
+        </div>
+        <div class="p-filtros" style="padding:0 0 16px"><select class="p-sel" id="fecha" aria-label="Período"><option value="hoy">Hoy</option><option value="semana">Últimos 7 días</option><option value="mes" selected>Este mes</option><option value="mespasado">Mes pasado</option><option value="fechas">Elegir fechas</option></select><span class="p-fechas" id="fechas" hidden><input type="date" class="p-sel" id="desde" aria-label="Desde"> a <input type="date" class="p-sel" id="hasta" aria-label="Hasta"></span></div>
+        <div class="p-cifras" id="cifras"></div>
+        <section class="p-caja">
+            <div class="p-tabs" id="tabs"></div>
+            <div class="p-filtros"><label class="p-buscar"><span class="sr">Buscar proveedor, factura o producto</span><i class="fas fa-magnifying-glass" aria-hidden="true"></i><input type="search" id="buscar" placeholder="Buscar proveedor, factura o producto" autocomplete="off"></label></div>
+            <div id="tabla"></div><div id="provs" hidden></div>
+        </section>
+    </div></main>
+
+    <script src="../static/js/admin_logout.js?v=20261230h"></script>
+    <script src="../static/js/csrf_client.js?v=20261230h"></script>
+    <script src="js/panel_app.js?v=20261230h"></script>
+    <script>
+        const { $, esc, pesos } = P, URL_K = 'admin/admin_purchases_manage.php';
+        let compras = [], proveedores = [], productos = [], abierta = false, visible = [];
+        const debe = c => c.anulada ? 0 : Number(c.total) - Number(c.pagado), hoy = P.dia(new Date()), tarde = c => debe(c) > 0 && c.pagar_antes && c.pagar_antes < hoy;
+        const dia = f => P.fecha(f + ' 12:00');
+        const tabla = P.tabla($('tabla'), {
+            orden: '-fecha', alAbrir: abrir, vacio: ['No hay compras aquí', 'Al registrar una compra, los kilos entran solos al inventario.'],
+            cols: [
+                { k: 'prov', t: 'Proveedor', orden: c => c.proveedor, mov: 'ancho sinrotulo', celda: c => `<strong>${esc(c.proveedor)}</strong><small class="p-corta">${esc(c.productos || '')}</small>` },
+                { k: 'fac', t: 'Factura', mov: 'nomovil', celda: c => esc(c.factura || '') || '<span class="p-sub">Sin número</span>' },
+                { k: 'fecha', t: 'Fecha', orden: c => P.es(c.created_at).getTime(), mov: 'sinrotulo', celda: c => P.cuando(c.created_at) },
+                { k: 'kg', t: 'Kilos', orden: c => Number(c.kilos), cls: 'num', mov: 'nomovil', celda: c => P.num(c.kilos) },
+                { k: 'total', t: 'Total', orden: c => Number(c.total), cls: 'num', mov: 'sinrotulo', celda: c => `<strong>${pesos(c.total)}</strong>` },
+                { k: 'debe', t: 'Pago', orden: debe, mov: 'sinrotulo', celda: c => c.anulada ? '<span class="p-est gris">Anulada</span>' : debe(c) > 0 ? `<span class="p-est ${tarde(c) ? 'rojo' : 'ambar'}">Debes ${pesos(debe(c))}</span>${c.pagar_antes ? `<small>${tarde(c) ? 'Venció' : 'Antes del'} ${dia(c.pagar_antes)}</small>` : ''}` : '<span class="p-est verde">Pagada</span>' },
+                { k: 'acc', t: '', cls: 'acc', celda: c => debe(c) > 0 ? `<div><button type="button" class="p-btn mini" data-pagar="${c.id}">Pagar</button></div>` : '' }
+            ]
+        });
+        const provs = P.tabla($('provs'), {
+            orden: 'nombre', alAbrir: p => proveedor(p), vacio: ['No tienes proveedores', 'Agrega el primero para registrar tus compras.'],
+            cols: [
+                { k: 'nombre', t: 'Proveedor', orden: p => p.nombre, mov: 'ancho sinrotulo', celda: p => `<strong>${esc(p.nombre)}</strong><small>${esc([p.contacto, p.telefono].filter(Boolean).join(', ') || 'Sin contacto')}</small>` },
+                { k: 'prod', t: 'Productos', orden: p => Number(p.productos), cls: 'num', mov: 'nomovil', celda: p => p.productos },
+                { k: 'compras', t: 'Compras', orden: p => Number(p.compras), cls: 'num', mov: 'nomovil', celda: p => p.compras },
+                { k: 'debe', t: 'Le debes', orden: p => Number(p.debe), cls: 'num', mov: 'izq sinrotulo', celda: p => Number(p.debe) > 0 ? `<strong class="baja-t">${pesos(p.debe)}</strong>` : 'Al día' },
+                { k: 'acc', t: '', cls: 'acc', celda: p => { const w = P.whatsapp(p.telefono, 'Hola, te escribimos de DistriCarnes.'); return `<div>${w ? `<a class="p-btn mini" href="${w}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Escribir</a>` : ''}<button type="button" class="p-btn mini" data-comprar="${p.id}">Comprar</button></div>`; } }
+            ]
+        });
+        const tabs = P.tabs($('tabs'), [['todas', 'Compras'], ['deber', 'Por pagar'], ['provs', 'Proveedores']], () => pintar());
+        function pintar(misma) {
+            const q = P.sinTildes($('buscar').value).trim(), si = t => !q || P.sinTildes(t).includes(q), f = compras.filter(c => si(`${c.proveedor} ${c.factura || ''} ${c.productos || ''}`)), pv = proveedores.filter(p => si(`${p.nombre} ${p.contacto || ''} ${p.telefono || ''}`)), v = tabs.valor;
+            tabs.contar({ todas: f.length, deber: f.filter(c => debe(c) > 0).length, provs: pv.length }); $('tabla').hidden = v === 'provs'; $('provs').hidden = v !== 'provs';
+            visible = f.filter(c => v !== 'deber' || debe(c) > 0); tabla.poner(visible, misma); provs.poner(pv, misma);
+        }
+        $('buscar').addEventListener('input', () => pintar());
+
+        function rango() { const v = $('fecha').value; $('fechas').hidden = v !== 'fechas'; const [d, h] = P.rango(v, $('desde').value, $('hasta').value); return d ? `desde=${d}&hasta=${h}` : null; }
+        ['fecha', 'desde', 'hasta'].forEach(i => $(i).addEventListener('change', () => { if (rango()) cargar(); }));
+        async function cargar(misma) {
+            try {
+                const r = await P.leer(`${URL_K}?${rango()}`); ({ compras, proveedores, productos } = r); abierta = r.caja_abierta; pintar(misma);
+                const [d, h] = P.rango($('fecha').value, $('desde').value, $('hasta').value), per = compras.filter(c => !c.anulada && P.dia(c.created_at) >= d && P.dia(c.created_at) <= h), deu = compras.filter(c => debe(c) > 0), ven = deu.filter(tarde);
+                $('cifras').innerHTML = `
+                    <div><span>Comprado</span><strong>${pesos(per.reduce((s, c) => s + Number(c.total), 0))}</strong><small>${per.length} ${per.length === 1 ? 'compra' : 'compras'}, ${P.num(per.reduce((s, c) => s + Number(c.kilos), 0))} kg</small></div>
+                    <button type="button" data-ir class="${ven.length ? 'alerta' : ''}"><span>Debes a proveedores</span><strong>${pesos(deu.reduce((s, c) => s + debe(c), 0))}</strong><small>${ven.length ? `${ven.length} con la fecha vencida` : 'En todas las compras'}</small></button>
+                    <div><span>Por reabastecer</span><strong>${productos.filter(p => Number(p.stock) <= Number(p.minimo)).length}</strong><small>Productos en su mínimo o menos</small></div>`;
+                window.dcMenuNumero('purchases', deu.filter(c => c.pagar_antes && c.pagar_antes <= hoy).length);
+            } catch (e) { console.error(e); tabla.falla(() => cargar(), e.aviso); }
+        }
+        $('cifras').addEventListener('click', e => { if (e.target.closest('[data-ir]')) tabs.poner('deber'); });
+        const medio = `<label class="p-campo">Se pagó con<select name="medio">MEDIOS</select></label>`, medios = () => medio.replace('MEDIOS', `<option value="efectivo" ${abierta ? '' : 'disabled'}>Efectivo de la caja${abierta ? '' : ' (está cerrada)'}</option><option value="transferencia" ${abierta ? '' : 'selected'}>Transferencia o dinero de fuera de la caja</option>`);
+        function comprar(pid) {
+            if (!proveedores.length) return proveedor(null, comprar);
+            let n = 0; const ops = l => l.map(p => `<option value="${p.id}">${esc(p.nombre)}</option>`).join('');
+            const reng = i => `<div class="p-renglon" data-i="${i}"><label class="p-campo">Producto<select data-c="producto"><option value="">Elige</option></select></label><label class="p-campo">Kilos<input type="number" data-c="cantidad" min="1" step="1" inputmode="numeric"></label><label class="p-campo">$ por kilo<input type="number" data-c="costo" min="0" step="50" inputmode="numeric"></label><button type="button" class="p-btn solo mini plano" data-menos aria-label="Quitar producto"><i class="fas fa-xmark"></i></button><label class="p-campo vence">Vence (opcional)<input type="date" data-c="vence" min="${hoy}"></label><span class="p-sub" data-gana style="grid-column:3/5"></span></div>`;
+            const f = P.formulario({ titulo: 'Registrar compra', boton: 'Guardar compra', url: URL_K, cuerpo: `
+                <div class="p-dos"><label class="p-campo">Proveedor<select name="proveedor"><option value="">Elige</option>${ops(proveedores)}</select></label><label class="p-campo">Factura (opcional)<input name="factura" maxlength="60"></label></div>
+                <div id="rengs"></div><button type="button" class="p-btn mini" id="mas" style="margin:4px 0 16px"><i class="fas fa-plus"></i> Otro producto</button>
+                <dl class="p-datos" style="padding:0 0 14px"><div><dt>Total</dt><dd id="tot">$0</dd></div></dl>
+                <div class="p-dos"><label class="p-campo">Pagaste ahora ($)<input type="number" name="pagado" min="0" step="50" inputmode="numeric" placeholder="0"><small id="queda">&nbsp;</small></label>${medios()}</div>
+                <div class="p-dos"><label class="p-campo">Pagar lo demás antes del<input type="date" name="pagar_antes" min="${hoy}"></label><label class="p-campo">Nota (opcional)<input name="nota" maxlength="255"></label></div>`,
+                datos: f => { const it = items(); return !f.proveedor.value ? 'Elige el proveedor.' : !it.length ? 'Agrega al menos un producto.' : it.some(x => !x.producto || !/^[1-9]\d*$/.test(x.cantidad) || !(Number(x.costo) > 0)) ? 'Completa producto, kilos enteros y precio en cada renglón.' : Number(f.pagado.value) > total() ? 'No puedes pagar más que el total.' : { action: 'registrar', proveedor: f.proveedor.value, factura: f.factura.value, pagar_antes: f.pagar_antes.value, nota: f.nota.value, pagado: f.pagado.value, medio: f.medio.value, items: it }; },
+                listo: (r, d) => { P.toast(`Compra guardada. Entraron ${P.num(d.items.reduce((s, x) => s + Number(x.cantidad), 0))} kg al inventario`); cargar(true); } });
+            const R = f.querySelector('#rengs'), todos = () => [...R.children], items = () => todos().map(r => Object.fromEntries([...r.querySelectorAll('[data-c]')].map(x => [x.dataset.c, x.value]))).filter(x => x.producto || x.cantidad || x.costo), total = () => items().reduce((s, x) => s + Number(x.cantidad) * Number(x.costo), 0);
+            // Primero los productos que ya le compras a este proveedor
+            const llenar = r => { const s = r.querySelector('select'), v = s.value, suyos = productos.filter(p => String(p.proveedor) === f.proveedor.value), otros = productos.filter(p => !suyos.includes(p)); s.innerHTML = '<option value="">Elige</option>' + (suyos.length ? `<optgroup label="De este proveedor">${ops(suyos)}</optgroup><optgroup label="Los demás">${ops(otros)}</optgroup>` : ops(otros)); s.value = v; };
+            const mas = () => { R.insertAdjacentHTML('beforeend', reng(n++)); llenar(R.lastElementChild); };
+            const cuenta = () => { const t = total(); f.querySelector('#tot').textContent = pesos(t); f.querySelector('#queda').innerHTML = t ? `Quedas debiendo ${pesos(Math.max(0, t - Number(f.pagado.value)))}` : '&nbsp;'; todos().forEach(r => { const p = productos.find(x => String(x.id) === r.querySelector('select').value), c = Number(r.querySelector('[data-c=costo]').value), g = p && c ? p.venta - c : null; r.querySelector('[data-gana]').innerHTML = g === null ? '' : g > 0 ? `Lo vendes a ${pesos(p.venta)}: ganas ${pesos(g)}` : `<span class="baja-t">Lo vendes a ${pesos(p.venta)}: pierdes</span>`; }); };
+            mas(); if (pid) { f.proveedor.value = pid; llenar(R.firstElementChild); }
+            f.querySelector('#mas').onclick = mas; f.proveedor.addEventListener('change', () => todos().forEach(llenar));
+            R.addEventListener('click', e => { if (e.target.closest('[data-menos]')) { e.target.closest('.p-renglon').remove(); if (!R.children.length) mas(); cuenta(); } });
+            R.addEventListener('change', e => { if (e.target.dataset.c !== 'producto') return; const p = productos.find(x => String(x.id) === e.target.value), c = e.target.closest('.p-renglon').querySelector('[data-c=costo]'); if (p && !c.value) c.value = Math.round(p.costo) || ''; cuenta(); });
+            f.addEventListener('input', cuenta);
+        }
+        function pagar(c) {
+            P.formulario({ titulo: `Pagar a ${c.proveedor}`, boton: 'Registrar pago', url: URL_K, cuerpo: `<p style="margin:0 0 14px">Debes <strong>${pesos(debe(c))}</strong> de esta compra.</p><label class="p-campo">Cuánto pagas ($)<input type="number" name="monto" min="0" step="50" inputmode="numeric" value="${debe(c)}"></label>${medios()}`, datos: f => Number(f.monto.value) > 0 ? { action: 'pagar', id: c.id, monto: f.monto.value, medio: f.medio.value } : 'Escribe cuánto pagas.', listo: () => { P.toast('Pago registrado'); cargar(true); } });
+        }
+        async function abrir(c) {
+            const caja = P.lateral({ titulo: `Compra a ${c.proveedor}`, cuerpo: `<div class="p-bloque"><p class="p-sub">${P.cuando(c.created_at)}, la registró ${esc(P.nombre(c.registrado_por))}${c.factura ? `. Factura ${esc(c.factura)}` : ''}</p>${c.nota ? `<p>${esc(c.nota)}</p>` : ''}</div><div id="det"><div class="p-cargando" style="height:120px;margin:0"></div></div>`, pie: c.anulada ? '' : `${debe(c) > 0 ? `<button type="button" class="p-btn fuerte" data-pagar="${c.id}">Registrar pago</button>` : ''}<span class="crece"></span><button type="button" class="p-btn peligro plano" data-anular="${c.id}">Anular compra</button>` });
+            try {
+                const r = await P.leer(`${URL_K}?action=ver&id=${c.id}`);
+                caja.querySelector('#det').innerHTML = `<div class="p-bloque"><h3>Productos</h3><table class="p-lineas"><tbody>${r.items.map(i => `<tr><td>${esc(i.producto)}<span class="p-sub">${P.num(i.cantidad)} kg × ${pesos(i.costo)}${i.vence ? `, vence ${dia(i.vence)}` : ''}</span></td><td>${pesos(i.cantidad * i.costo)}</td></tr>`).join('')}<tr class="total"><td>Total</td><td>${pesos(c.total)}</td></tr></tbody></table></div><div class="p-bloque"><h3>Pagos</h3>${r.pagos.length ? `<table class="p-lineas"><tbody>${r.pagos.map(p => `<tr><td>${P.cuando(p.created_at)}<span class="p-sub">${p.medio === 'efectivo' ? 'Efectivo de la caja' : 'Transferencia'}, ${esc(P.nombre(p.registrado_por))}</span></td><td>${pesos(p.monto)}</td></tr>`).join('')}</tbody></table>` : '<p class="p-sub">Todavía no has pagado nada.</p>'}${debe(c) > 0 ? `<p style="margin-top:10px"><strong>Debes ${pesos(debe(c))}</strong></p>` : ''}</div>`;
+            } catch (e) { caja.querySelector('#det').textContent = 'No se pudo cargar el detalle.'; }
+        }
+        function proveedor(p, luego) {
+            const v = k => esc(p?.[k] || '');
+            const f = P.formulario({ titulo: p ? 'Editar proveedor' : 'Nuevo proveedor', boton: p ? 'Guardar cambios' : 'Agregar proveedor', url: URL_K, cuerpo: `<label class="p-campo">Nombre<input name="nombre" maxlength="100" value="${v('nombre')}"></label><div class="p-dos"><label class="p-campo">Persona de contacto<input name="contacto" maxlength="100" value="${v('contacto')}"></label><label class="p-campo">Teléfono<input type="tel" name="telefono" maxlength="20" value="${v('telefono')}"></label></div><label class="p-campo">Correo<input type="email" name="correo" maxlength="100" value="${v('correo')}"></label><label class="p-campo">Dirección<input name="direccion" maxlength="255" value="${v('direccion')}"></label>${p ? '<button type="button" class="p-btn mini peligro" id="borrarP">Eliminar proveedor</button>' : ''}`,
+                datos: f => f.nombre.value.trim() ? { action: 'proveedor', id: p?.id || 0, ...Object.fromEntries(['nombre', 'contacto', 'telefono', 'correo', 'direccion'].map(k => [k, f[k].value])) } : 'Escribe el nombre.', listo: async r => { await cargar(true); P.toast('Proveedor guardado'); if (luego) luego(r.id); } });
+            if (p) f.querySelector('#borrarP').onclick = async () => { if (await P.confirmar(`¿Eliminar a ${p.nombre}?`, 'No se puede deshacer.', 'Sí, eliminar') && await P.guardar(URL_K, { action: 'borrar_proveedor', id: p.id })) { P.cerrar(); P.toast('Proveedor eliminado'); cargar(true); } };
+        }
+        $('nueva').addEventListener('click', () => comprar()); $('nuevoProv').addEventListener('click', () => proveedor());
+        document.addEventListener('click', async e => {
+            const p = e.target.closest('[data-pagar]'), a = e.target.closest('[data-anular]'), k = e.target.closest('[data-comprar]'), c = compras.find(x => String(x.id) === (p?.dataset.pagar || a?.dataset.anular));
+            if (k) return comprar(k.dataset.comprar); if (p) return pagar(c);
+            if (a && await P.confirmar('¿Anular esta compra?', `Los ${P.num(c.kilos)} kg salen del inventario y sus pagos dejan de contar. El precio de compra de los productos no cambia.`, 'Sí, anular') && await P.guardar(URL_K, { action: 'anular', id: c.id })) { P.cerrar(); P.toast('Compra anulada'); cargar(true); }
+        });
+        window.exportarPagina = x => P.exportar(x, 'Compras', [{ nombre: 'Compras', cols: ['Fecha', 'Proveedor', 'Factura', 'Productos', 'Kilos', 'Total', 'Pagado', 'Debe', 'Pagar antes', 'Anulada'], filas: visible.map(c => [P.dia(c.created_at), c.proveedor, c.factura || '', c.productos || '', Number(c.kilos), Number(c.total), Number(c.pagado), debe(c), c.pagar_antes || '', c.anulada ? 'Sí' : 'No']) }]);
+        cargar();
+    </script>
+    <script src="../static/js/session_guard.js?v=20261230h" defer></script>
+    <script src="../static/js/network_guard.js?v=20261230h" defer></script>
+</body>
+</html>

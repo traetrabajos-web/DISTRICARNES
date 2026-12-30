@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Empleados - DistriCarnes Admin</title>
+    <script>
+        // Solo quien trabaja en la tienda; admin_session.js revisa además qué secciones puede abrir
+        (function () {
+            try {
+                var d = JSON.parse(localStorage.getItem('userData') || sessionStorage.getItem('currentSession') || 'null');
+                var u = d && d.user ? d.user : d;
+                if (!u || (u.rol !== 'admin' && u.rol !== 'empleado')) location.href = '../index.php';
+            } catch (e) { location.href = '../index.php'; }
+        })();
+    </script>
+    <script src="js/admin_session.js?v=20261230h"></script>
+    <script src="js/admin_onboarding.js?v=20261230h"></script>
+    <script src="../static/js/auth_modal.js?v=20261230h"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261230h">
+    <script src="../static/js/theme.js?v=20261230h"></script>
+    <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230h">
+    <link rel="stylesheet" href="css/panel_menu.css?v=20261230h">
+    <link rel="stylesheet" href="css/panel_app.css?v=20261230h">
+</head>
+<body class="panel">
+    <nav id="sidebar"></nav>
+    <script src="js/panel_menu.js?v=20261230h"></script>
+
+    <main id="mainContent"><div class="p-ancho">
+        <div class="p-barra">
+            <button type="button" class="p-btn solo plano menu-toggle" id="menuToggle" aria-label="Mostrar u ocultar el menú"><i class="fas fa-bars"></i></button>
+            <h1>Empleados</h1>
+            <span class="p-nota" id="nota"></span>
+            <div class="p-derecha"><button type="button" class="p-btn fuerte" id="nuevo"><i class="fas fa-user-plus"></i> <span class="txt">Agregar empleado</span></button><span class="dc-theme-target"></span></div>
+        </div>
+        <div class="p-caja">
+            <div class="p-filtros"><label class="p-buscar"><span class="sr">Buscar por nombre, correo o cargo</span><i class="fas fa-magnifying-glass" aria-hidden="true"></i><input type="search" id="buscar" placeholder="Buscar por nombre, correo o cargo" autocomplete="off"></label><span class="p-total">Actividad de los últimos 30 días</span></div>
+            <div id="tabla"></div>
+        </div>
+    </div></main>
+
+    <script src="../static/js/admin_logout.js?v=20261230h"></script>
+    <script src="../static/js/csrf_client.js?v=20261230h"></script>
+    <script src="js/panel_app.js?v=20261230h"></script>
+    <script>
+        const { $, esc, pesos } = P, URL_E = 'admin/admin_staff_manage.php';
+        let empleados = [], personas = [];
+        const SEC = { pedidos: 'Pedidos', domicilios: 'Domicilios', ventas: 'Ventas', caja: 'Caja', facturas: 'Facturas', productos: 'Productos', categorias: 'Categorías', inventario: 'Inventario', compras: 'Compras', mermas: 'Mermas', promociones: 'Promociones', clientes: 'Clientes', resenas: 'Reseñas', reportes: 'Reportes y ganancias' };
+        const CARGOS = { 'Cajero': ['pedidos', 'ventas', 'caja', 'facturas', 'clientes'], 'Repartidor': ['domicilios'], 'Bodega': ['inventario', 'compras', 'mermas', 'productos'], 'Carnicero': ['pedidos', 'inventario', 'mermas'], 'Encargado de la tienda': Object.keys(SEC) };
+        const situ = e => !e.activo ? ['gris', 'En pausa'] : e.permisos.length ? ['verde', 'Puede entrar'] : ['ambar', 'Sin secciones'];
+        const hizo = e => [e.ventas > 0 && `${e.ventas} ventas por ${pesos(e.vendido)}`, e.entregas > 0 && `${e.entregas} domicilios`, e.turnos > 0 && `${e.turnos} turnos de caja`, e.mermas > 0 && `${e.mermas} mermas`].filter(Boolean);
+        const tabla = P.tabla($('tabla'), {
+            orden: 'nombre', alAbrir: e => formulario(e), vacio: ['Todavía no tienes empleados', 'Agrégalos y elige qué secciones del panel puede usar cada uno.'],
+            cols: [
+                { k: 'nombre', t: 'Empleado', orden: e => e.nombre, mov: 'ancho sinrotulo', celda: e => `<div class="p-prod"><span class="p-avatar">${esc(P.iniciales(e.nombre))}</span><div><strong>${esc(e.nombre)}</strong><small>${esc(e.cargo || e.correo)}</small></div></div>` },
+                { k: 'perm', t: 'Puede usar', mov: 'ancho sinrotulo', celda: e => `<span class="p-permisos">${e.permisos.length === Object.keys(SEC).length ? 'Todas las secciones de trabajo' : e.permisos.map(p => SEC[p]).join(', ') || '<span class="p-sub">Nada todavía</span>'}</span>` },
+                { k: 'hizo', t: 'Actividad', mov: 'ancho sinrotulo', celda: e => hizo(e).join('<br>') || '<span class="p-sub">Sin movimientos</span>' },
+                { k: 'est', t: 'Acceso', orden: e => situ(e)[1], mov: 'sinrotulo', celda: e => `<span class="p-est ${situ(e)[0]}">${situ(e)[1]}</span>` },
+                { k: 'acc', t: '', cls: 'acc', celda: e => `<div><button type="button" class="p-btn mini" data-pausa="${e.id}">${e.activo ? 'Pausar' : 'Reactivar'}</button><button type="button" class="p-btn mini solo peligro" data-quitar="${e.id}" title="Quitar" aria-label="Quitar a ${esc(e.nombre)}"><i class="fas fa-trash"></i></button></div>` }
+            ]
+        });
+        const pintar = misma => { const q = P.sinTildes($('buscar').value).trim(); tabla.poner(empleados.filter(e => !q || P.sinTildes(`${e.nombre} ${e.correo} ${e.cargo || ''}`).includes(q)), misma); };
+        $('buscar').addEventListener('input', () => pintar());
+        async function cargar(misma) { try { const r = await P.leer(URL_E); empleados = r.empleados.map(e => ({ ...e, nombre: P.nombre(e.nombre) })); personas = r.personas; pintar(misma); } catch (e) { console.error(e); tabla.falla(() => cargar(), e.aviso); } }
+        function formulario(u) {
+            const c = P.lateral({ titulo: u ? u.nombre : 'Agregar empleado', cuerpo: `<form id="fEmp" novalidate autocomplete="off"><div class="p-error" role="alert" hidden></div>
+                ${u ? `<p class="p-sub" style="margin-bottom:14px">${esc(u.correo)}</p>` : `<label class="p-campo">Persona<select name="persona"><option value="">Crear una cuenta nueva</option>${personas.map(p => `<option value="${p.id}">${esc(p.nombre)}, ${esc(p.correo)}</option>`).join('')}</select><small>Si ya tiene cuenta en la tienda, elígela aquí</small></label>
+                <div id="cuenta"><label class="p-campo">Nombre completo<input name="nombre" maxlength="200"></label><label class="p-campo">Correo<input type="email" name="correo" maxlength="100"><small>Con este correo entra al panel</small></label><label class="p-campo">Teléfono (opcional)<input type="tel" name="tel" maxlength="20"></label></div>`}
+                <label class="p-campo">Cargo<input name="cargo" maxlength="60" list="cargos" value="${esc(u?.cargo || '')}" placeholder="Cajero"><datalist id="cargos">${Object.keys(CARGOS).map(k => `<option value="${k}">`).join('')}</datalist></label>
+                <div class="p-enlaces" style="margin:0 0 16px">${Object.keys(CARGOS).map(k => `<button type="button" class="p-btn mini" data-cargo="${k}">${k}</button>`).join('')}</div>
+                <fieldset style="border:0;padding:0;margin:0"><legend class="p-campo" style="margin:0">Secciones que puede usar</legend><div class="p-casillas">${Object.entries(SEC).map(([k, t]) => `<label><input type="checkbox" name="perm" value="${k}" ${u?.permisos.includes(k) ? 'checked' : ''}> ${t}</label>`).join('')}</div></fieldset>
+                <p class="p-sub">Quien tenga Domicilios sin Pedidos solo ve las entregas a su nombre. Inicio, Empleados, Usuarios y Configuración son solo para administradores.</p></form>`,
+                pie: `<button type="submit" form="fEmp" class="p-btn fuerte">${u ? 'Guardar cambios' : 'Agregar'}</button><button type="button" class="p-btn" onclick="P.cerrar()">Volver</button>` });
+            const f = c.querySelector('form'), er = c.querySelector('.p-error'), mal = t => { er.textContent = t; er.hidden = false; er.scrollIntoView({ block: 'center' }); };
+            c.addEventListener('click', e => { const b = e.target.closest('[data-cargo]'); if (!b) return; f.cargo.value = b.dataset.cargo; f.perm.forEach(x => { x.checked = CARGOS[b.dataset.cargo].includes(x.value); }); });
+            if (!u) f.persona.addEventListener('change', () => { c.querySelector('#cuenta').hidden = !!f.persona.value; });
+            f.addEventListener('submit', async e => {
+                e.preventDefault(); er.hidden = true; const permisos = [...f.perm].filter(x => x.checked).map(x => x.value), nueva = !u && !f.persona.value;
+                if (nueva && !f.nombre.value.trim()) return mal('Escribe el nombre.');
+                if (nueva && (!f.correo.value.trim() || !f.correo.checkValidity())) return mal('Escribe un correo válido.');
+                if (!permisos.length) return mal('Elige al menos una sección.');
+                const b = c.querySelector('[type=submit]'); b.disabled = true; let clave = '';
+                try {
+                    if (nueva) {
+                        const pt = f.nombre.value.trim().split(/\s+/), k = pt.length > 2 ? Math.ceil(pt.length / 2) : 1;
+                        const r = await P.form('admin/admin_users_manage.php', { action: 'create', user_type: 'user', first_name: pt.slice(0, k).join(' '), last_name: pt.slice(k).join(' '), email: f.correo.value.trim(), phone: f.tel.value.trim() });
+                        if (!r.success) { b.disabled = false; return mal(r.message); } clave = r.generated_credentials?.password || '';
+                    }
+                    const r = await P.json(URL_E, { action: 'guardar', id: u?.id || (nueva ? 0 : f.persona.value), correo: nueva ? f.correo.value.trim() : '', cargo: f.cargo.value, permisos });
+                    if (!r.ok) { b.disabled = false; return mal(r.error); }
+                    const correo = nueva && f.correo.value.trim(); P.cerrar(); await cargar(true);
+                    // La contraseña se muestra una sola vez
+                    if (clave) P.lateral({ titulo: 'Empleado agregado', cuerpo: `<div class="p-bloque"><p>Entrégale estos datos. La contraseña no se vuelve a mostrar y puede cambiarla en su perfil.</p></div><div class="p-bloque"><h3>Correo</h3><div class="p-clave">${esc(correo)}</div></div><div class="p-bloque"><h3>Contraseña</h3><div class="p-clave" id="claveNueva">${esc(clave)}</div></div>`, pie: '<button type="button" class="p-btn fuerte" onclick="P.cerrar()">Listo</button>' });
+                    else P.toast(u ? 'Cambios guardados. Aplican de inmediato' : 'Empleado agregado. Debe cerrar sesión y volver a entrar');
+                } catch (x) { b.disabled = false; mal('No hay conexión con el servidor. Inténtalo de nuevo.'); }
+            });
+        }
+        $('nuevo').addEventListener('click', () => formulario());
+        $('tabla').addEventListener('click', async e => {
+            const a = e.target.closest('[data-pausa]'), q = e.target.closest('[data-quitar]'), u = empleados.find(x => String(x.id) === (a?.dataset.pausa || q?.dataset.quitar)); if (!u) return;
+            if (a) { if (await P.guardar(URL_E, { action: 'activar', id: u.id, activo: !u.activo })) { P.toast(u.activo ? `${u.nombre} ya no puede entrar al panel` : `${u.nombre} puede entrar otra vez`); cargar(true); } return; }
+            if (await P.confirmar(`¿Quitar a ${u.nombre}?`, 'Pierde el acceso al panel y queda como cliente. Lo que hizo se conserva.', 'Sí, quitar') && await P.guardar(URL_E, { action: 'quitar', id: u.id })) { P.toast('Ya no es empleado'); cargar(true); }
+        });
+        cargar();
+    </script>
+    <script src="../static/js/session_guard.js?v=20261230h" defer></script>
+    <script src="../static/js/network_guard.js?v=20261230h" defer></script>
+</body>
+</html>

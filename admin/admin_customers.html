@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Clientes - DistriCarnes Admin</title>
+    <script>
+        // Solo quien trabaja en la tienda; admin_session.js revisa además qué secciones puede abrir
+        (function () {
+            try {
+                var d = JSON.parse(localStorage.getItem('userData') || sessionStorage.getItem('currentSession') || 'null');
+                var u = d && d.user ? d.user : d;
+                if (!u || (u.rol !== 'admin' && u.rol !== 'empleado')) location.href = '../index.php';
+            } catch (e) { location.href = '../index.php'; }
+        })();
+    </script>
+    <script src="js/admin_session.js?v=20261230h"></script>
+    <script src="js/admin_onboarding.js?v=20261230h"></script>
+    <script src="../static/js/auth_modal.js?v=20261230h"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261230h">
+    <script src="../static/js/theme.js?v=20261230h"></script>
+    <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230h">
+    <link rel="stylesheet" href="css/panel_menu.css?v=20261230h">
+    <link rel="stylesheet" href="css/panel_app.css?v=20261230h">
+</head>
+<body class="panel">
+    <nav id="sidebar"></nav>
+    <script src="js/panel_menu.js?v=20261230h"></script>
+
+    <main id="mainContent"><div class="p-ancho">
+        <div class="p-barra">
+            <button type="button" class="p-btn solo plano menu-toggle" id="menuToggle" aria-label="Mostrar u ocultar el menú"><i class="fas fa-bars"></i></button>
+            <h1>Clientes</h1>
+            <span class="p-nota" id="nota"></span>
+            <div class="p-derecha"><details class="p-menu-exp" data-exportar></details><span class="dc-theme-target"></span></div>
+        </div>
+        <div class="p-cifras" id="cifras"></div>
+        <div class="p-caja">
+            <div class="p-tabs" id="tabs"></div>
+            <div class="p-filtros"><label class="p-buscar"><span class="sr">Buscar por nombre, correo o teléfono</span><i class="fas fa-magnifying-glass" aria-hidden="true"></i><input type="search" id="buscar" placeholder="Buscar por nombre, correo o teléfono" autocomplete="off"></label><span class="p-total" id="explica"></span></div>
+            <div id="tabla"></div>
+        </div>
+    </div></main>
+
+    <script src="../static/js/admin_logout.js?v=20261230h"></script>
+    <script src="../static/js/csrf_client.js?v=20261230h"></script>
+    <script src="js/panel_app.js?v=20261230h"></script>
+    <script>
+        const { $, esc, pesos } = P, URL_C = 'admin/admin_customers_manage.php';
+        let clientes = [], visible = [];
+        const GR = { frecuente: ['verde', 'Frecuente', 'Tres compras o más en los últimos 90 días'], nuevo: ['azul', 'Nuevo', 'Hizo su primera compra en los últimos 30 días'], ocasional: ['gris', 'Ocasional', 'Compra de vez en cuando'], recuperar: ['ambar', 'Por recuperar', 'Lleva más de 45 días sin comprar'], sin: ['gris', 'Sin compras', 'Tiene cuenta pero no ha comprado'] };
+        const primero = c => c.nombre.split(' ')[0];
+        const MSJ = { recuperar: c => `Hola ${primero(c)}, te extrañamos en DistriCarnes. ¿Te preparamos tu pedido de siempre?`, sin: c => `Hola ${primero(c)}, gracias por registrarte en DistriCarnes. ¿Te ayudamos con tu primer pedido?` };
+        const wa = c => P.whatsapp(c.celular, (MSJ[c.grupo] || (c => `Hola ${primero(c)}, te escribimos de DistriCarnes.`))(c));
+        const tabla = P.tabla($('tabla'), {
+            orden: '-total', id: c => c.correo, alAbrir: abrir, vacio: ['No hay clientes aquí', 'Prueba con otra pestaña o búsqueda.'],
+            cols: [
+                { k: 'nombre', t: 'Cliente', orden: c => c.nombre, mov: 'ancho sinrotulo', celda: c => `<div class="p-prod"><span class="p-avatar">${esc(P.iniciales(c.nombre))}</span><div><strong>${esc(c.nombre)}</strong><small>${esc(c.correo)}</small></div></div>` },
+                { k: 'total', t: 'Ha comprado', orden: c => c.total, cls: 'num', mov: 'izq sinrotulo', celda: c => c.pedidos ? `<strong>${pesos(c.total)}</strong><small>${c.pedidos} ${c.pedidos === 1 ? 'pedido' : 'pedidos'}</small>` : '<span class="p-sub">Nada todavía</span>' },
+                { k: 'prom', t: 'Por pedido', orden: c => c.pedidos ? c.total / c.pedidos : 0, cls: 'num', mov: 'nomovil', celda: c => c.pedidos ? pesos(c.total / c.pedidos) : '' },
+                { k: 'ultima', t: 'Última compra', orden: c => c.ultima ? P.es(c.ultima).getTime() : 0, mov: 'nomovil', celda: c => c.ultima ? P.cuando(c.ultima) : '' },
+                { k: 'grupo', t: 'Tipo', orden: c => Object.keys(GR).indexOf(c.grupo), mov: 'der sinrotulo', celda: c => `<span class="p-est ${GR[c.grupo][0]}">${GR[c.grupo][1]}</span>` },
+                { k: 'acc', t: '', cls: 'acc', celda: c => `<div>${wa(c) ? `<a class="p-btn mini" href="${wa(c)}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Escribir</a>` : ''}</div>` }
+            ]
+        });
+        const tabs = P.tabs($('tabs'), [['todos', 'Todos'], ...Object.entries(GR).map(([k, v]) => [k, v[1]])], () => pintar());
+        function pintar(misma) {
+            const q = P.sinTildes($('buscar').value).trim(), f = clientes.filter(c => !q || P.sinTildes(`${c.nombre} ${c.correo} ${c.celular || ''}`).includes(q));
+            tabs.contar({ todos: f.length, ...Object.fromEntries(Object.keys(GR).map(k => [k, f.filter(c => c.grupo === k).length])) });
+            visible = f.filter(c => tabs.valor === 'todos' || c.grupo === tabs.valor); tabla.poner(visible, misma);
+            $('explica').textContent = GR[tabs.valor]?.[2] || '';
+        }
+        $('cifras').addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) tabs.poner(b.dataset.ir); });
+        $('buscar').addEventListener('input', () => pintar());
+        async function cargar(misma) {
+            try {
+                clientes = (await P.leer(URL_C)).clientes.map(c => ({ ...c, nombre: P.nombre(c.nombre) || 'Sin nombre' })); pintar(misma);
+                const con = clientes.filter(c => c.pedidos), rep = con.filter(c => c.pedidos > 1).length, tot = con.reduce((s, c) => s + c.total, 0), diez = [...con].sort((a, b) => b.total - a.total).slice(0, 10).reduce((s, c) => s + c.total, 0), n = k => clientes.filter(c => c.grupo === k).length;
+                $('cifras').innerHTML = `
+                    <div><span>Han comprado</span><strong>${con.length}</strong><small>De ${clientes.length} clientes</small></div>
+                    <div><span>Vuelven a comprar</span><strong>${con.length ? Math.round(rep / con.length * 100) : 0}%</strong><small>${rep} con dos pedidos o más</small></div>
+                    <button type="button" data-ir="recuperar" class="${n('recuperar') ? 'alerta' : ''}"><span>Por recuperar</span><strong>${n('recuperar')}</strong><small>Más de 45 días sin comprar</small></button>
+                    <div><span>Tus 10 mejores clientes</span><strong>${tot ? Math.round(diez / tot * 100) : 0}%</strong><small>De todo lo vendido</small></div>`;
+            } catch (e) { console.error(e); tabla.falla(() => cargar(), e.aviso); }
+        }
+        async function abrir(c) {
+            const caja = P.lateral({ titulo: c.nombre, cuerpo: `
+                <div class="p-bloque"><p><span class="p-est ${GR[c.grupo][0]}">${GR[c.grupo][1]}</span></p><p class="p-sub">${GR[c.grupo][2]}</p><p style="margin-top:8px">${esc(c.correo)}</p><p>${esc(c.celular || 'Sin teléfono')}</p>${c.direccion ? `<p>${esc(c.direccion)}</p>` : ''}
+                    <div class="p-enlaces">${wa(c) ? `<a class="p-btn mini" href="${wa(c)}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>` : ''}<a class="p-btn mini" href="mailto:${esc(c.correo)}"><i class="fas fa-envelope"></i> Correo</a></div></div>
+                ${c.pedidos ? `<div class="p-bloque"><h3>Compras</h3><dl class="p-datos" style="padding:0"><div><dt>Total comprado</dt><dd>${pesos(c.total)}</dd></div><div><dt>Pedidos</dt><dd>${c.pedidos}</dd></div><div><dt>Promedio por pedido</dt><dd>${pesos(c.total / c.pedidos)}</dd></div><div><dt>Primera compra</dt><dd>${P.fecha(c.primera)}</dd></div></dl></div>
+                <div class="p-bloque"><h3>Lo que más pide</h3><div id="fav"><div class="p-cargando" style="height:90px;margin:0"></div></div></div><div class="p-bloque"><h3>Últimos pedidos</h3><div id="ult"></div></div>` : ''}
+                <div class="p-bloque"><form id="fNota"><label class="p-campo">Nota interna<textarea name="nota" rows="3" maxlength="1000" placeholder="Prefiere cortes gruesos, paga los viernes…">${esc(c.nota || '')}</textarea><small>El cliente no la ve</small></label><button type="submit" class="p-btn">Guardar nota</button></form></div>`,
+                pie: c.pedidos && window.dcPuede('orders') ? `<a class="p-btn" href="./admin_orders.html?q=${encodeURIComponent(c.correo)}">Ver todos sus pedidos</a>` : '' });
+            caja.querySelector('#fNota').addEventListener('submit', async e => { e.preventDefault(); const nota = e.target.nota.value.trim(); if (await P.guardar(URL_C, { action: 'nota', correo: c.correo, nota })) { c.nota = nota; P.toast('Nota guardada'); } });
+            if (!c.pedidos) return;
+            try {
+                const r = await P.leer(`${URL_C}?action=ver&correo=${encodeURIComponent(c.correo)}`), fav = caja.querySelector('#fav'), ult = caja.querySelector('#ult');
+                fav.innerHTML = `<table class="p-lineas"><tbody>${r.favoritos.map(f => `<tr><td>${esc(f.producto)}<span class="p-sub">En ${f.veces} ${Number(f.veces) === 1 ? 'pedido' : 'pedidos'}</span></td><td>${P.num(f.kilos)} kg</td></tr>`).join('')}</tbody></table>`;
+                ult.innerHTML = `<table class="p-lineas"><tbody>${r.pedidos.map(p => `<tr><td>#${p.id}, ${P.cuando(p.created_at).toLowerCase()}<span class="p-sub">${P.estadoTexto(p.status)}</span></td><td>${pesos(p.total)}</td></tr>`).join('')}</tbody></table>`;
+            } catch (e) { caja.querySelector('#fav').innerHTML = '<p class="p-sub">No se pudieron cargar sus compras.</p>'; }
+        }
+        window.exportarPagina = x => P.exportar(x, 'Clientes', [{ nombre: 'Clientes', cols: ['Nombre', 'Correo', 'Teléfono', 'Tipo', 'Pedidos', 'Total', 'Última compra', 'Nota'], filas: visible.map(c => [c.nombre, c.correo, c.celular || '', GR[c.grupo][1], c.pedidos, c.total, P.dia(c.ultima), c.nota || '']) }]);
+        cargar();
+    </script>
+    <script src="../static/js/session_guard.js?v=20261230h" defer></script>
+    <script src="../static/js/network_guard.js?v=20261230h" defer></script>
+</body>
+</html>

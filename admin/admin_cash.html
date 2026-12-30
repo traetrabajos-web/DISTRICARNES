@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Caja - DistriCarnes Admin</title>
+    <script>
+        // Solo quien trabaja en la tienda; admin_session.js revisa además qué secciones puede abrir
+        (function () {
+            try {
+                var d = JSON.parse(localStorage.getItem('userData') || sessionStorage.getItem('currentSession') || 'null');
+                var u = d && d.user ? d.user : d;
+                if (!u || (u.rol !== 'admin' && u.rol !== 'empleado')) location.href = '../index.php';
+            } catch (e) { location.href = '../index.php'; }
+        })();
+    </script>
+    <script src="js/admin_session.js?v=20261230h"></script>
+    <script src="js/admin_onboarding.js?v=20261230h"></script>
+    <script src="../static/js/auth_modal.js?v=20261230h"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261230h">
+    <script src="../static/js/theme.js?v=20261230h"></script>
+    <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230h">
+    <link rel="stylesheet" href="css/panel_menu.css?v=20261230h">
+    <link rel="stylesheet" href="css/panel_app.css?v=20261230h">
+</head>
+<body class="panel">
+    <nav id="sidebar"></nav>
+    <script src="js/panel_menu.js?v=20261230h"></script>
+
+    <main id="mainContent"><div class="p-ancho">
+        <div class="p-barra">
+            <button type="button" class="p-btn solo plano menu-toggle" id="menuToggle" aria-label="Mostrar u ocultar el menú"><i class="fas fa-bars"></i></button>
+            <h1>Caja</h1>
+            <span class="p-nota" id="nota"></span>
+            <div class="p-derecha"><details class="p-menu-exp" data-exportar></details><button type="button" class="p-btn fuerte" id="gasto"><i class="fas fa-plus"></i> <span class="txt">Anotar gasto</span></button><span class="dc-theme-target"></span></div>
+        </div>
+        <div id="turno"><div class="p-caja"><div class="p-cargando" style="height:180px"></div></div></div>
+        <div class="p-filtros" style="padding:0 0 16px"><select class="p-sel" id="fecha" aria-label="Período"><option value="hoy">Hoy</option><option value="semana">Últimos 7 días</option><option value="mes" selected>Este mes</option><option value="mespasado">Mes pasado</option><option value="fechas">Elegir fechas</option></select><span class="p-fechas" id="fechas" hidden><input type="date" class="p-sel" id="desde" aria-label="Desde"> a <input type="date" class="p-sel" id="hasta" aria-label="Hasta"></span></div>
+        <section class="p-caja" id="ganancias" hidden><div class="p-cabeza"><h2>Ganancias del período</h2><span class="p-sub" id="compara"></span></div><table class="p-cuentas"><tbody id="cuentas"></tbody></table><p class="p-sub" id="avisoCosto" style="padding:0 18px 14px"></p></section>
+        <section class="p-caja" style="margin-top:18px">
+            <div class="p-tabs" id="tabs"></div>
+            <div id="tabla" style="padding-top:12px"></div><div id="cierres" hidden style="padding-top:12px"></div>
+        </section>
+    </div></main>
+
+    <script src="../static/js/admin_logout.js?v=20261230h"></script>
+    <script src="../static/js/csrf_client.js?v=20261230h"></script>
+    <script src="js/panel_app.js?v=20261230h"></script>
+    <script>
+        const { $, esc, pesos } = P, URL_J = 'admin/admin_cash_manage.php';
+        let datos = {}, movs = [];
+        const TIPO = { gasto: ['rojo', 'Gasto'], retiro: ['ambar', 'Retiro'], entrada: ['verde', 'Entrada'] };
+        const dif = n => Math.abs(n) < 1 ? '<span class="p-est verde">Cuadró</span>' : n > 0 ? `<span class="p-est azul">Sobraron ${pesos(n)}</span>` : `<span class="p-est rojo">Faltaron ${pesos(-n)}</span>`;
+        const tabla = P.tabla($('tabla'), {
+            orden: '-fecha', vacio: ['No hay movimientos en este período', 'Anota aquí arriendo, nómina, bolsas, domicilios y demás gastos.'],
+            cols: [
+                { k: 'concepto', t: 'Concepto', orden: m => m.concepto, mov: 'ancho sinrotulo', celda: m => `<strong>${esc(m.concepto)}</strong><small>${esc(m.categoria || '')}</small>` },
+                { k: 'tipo', t: 'Tipo', orden: m => m.tipo, mov: 'sinrotulo', celda: m => m.anulado ? '<span class="p-est gris">Anulado</span>' : `<span class="p-est ${TIPO[m.tipo][0]}">${TIPO[m.tipo][1]}</span>` },
+                { k: 'monto', t: 'Monto', orden: m => Number(m.monto), cls: 'num', mov: 'sinrotulo', celda: m => `<strong>${pesos(m.monto)}</strong>` },
+                { k: 'medio', t: 'Medio', mov: 'nomovil', celda: m => m.medio === 'efectivo' ? 'Efectivo de la caja' : 'Transferencia' },
+                { k: 'fecha', t: 'Fecha', orden: m => P.es(m.created_at).getTime(), mov: 'sinrotulo', celda: m => `${P.cuando(m.created_at)}, ${P.hora(m.created_at)}<small>${esc(P.nombre(m.registrado_por))}</small>` },
+                { k: 'acc', t: '', cls: 'acc', celda: m => m.anulado || m.turno_cerrado ? '' : `<div><button type="button" class="p-btn mini" data-anular="${m.id}">Anular</button></div>` }
+            ]
+        });
+        const cierres = P.tabla($('cierres'), {
+            orden: '-fecha', alAbrir: t => verCierre(t.id), vacio: ['No hay cierres en este período', 'Cada vez que cierres la caja queda guardado aquí.'],
+            cols: [
+                { k: 'fecha', t: 'Cerró', orden: t => P.es(t.cerrada_at).getTime(), mov: 'sinrotulo', celda: t => `<strong>${P.cuando(t.cerrada_at)}, ${P.hora(t.cerrada_at)}</strong><small>${esc(P.nombre(t.cerrada_por))}</small>` },
+                { k: 'abrio', t: 'Abrió', mov: 'nomovil', celda: t => `${P.cuando(t.abierta_at)}, ${P.hora(t.abierta_at)}<small>${esc(P.nombre(t.abierta_por))}</small>` },
+                { k: 'esp', t: 'Debía haber', cls: 'num', mov: 'nomovil', celda: t => pesos(t.esperado) },
+                { k: 'cont', t: 'Contaron', cls: 'num', mov: 'sinrotulo', celda: t => `<strong>${pesos(t.contado)}</strong>` },
+                { k: 'dif', t: 'Diferencia', orden: t => t.contado - t.esperado, mov: 'ancho sinrotulo', celda: t => dif(t.contado - t.esperado) }
+            ]
+        });
+        const tabs = P.tabs($('tabs'), [['mov', 'Gastos y movimientos'], ['cie', 'Cierres de caja']], k => { $('tabla').hidden = k !== 'mov'; $('cierres').hidden = k !== 'cie'; });
+        const filas = r => [['Base inicial', r.base], ['Ventas en efectivo', r.efectivo], ['Otras entradas', r.entrada], ['Gastos', -r.gasto], ['Retiros', -r.retiro], ['Pagos a proveedores', -r.compras]].filter(([t, v], i) => i < 2 || v).map(([t, v]) => `<div><dt>${t}</dt><dd>${v < 0 ? '−' + pesos(-v) : pesos(v)}</dd></div>`).join('');
+        function pintarTurno() {
+            const t = datos.turno;
+            if (!t) { $('turno').innerHTML = `<section class="p-caja" style="margin-bottom:18px"><div class="p-cabeza"><div><h2>La caja está cerrada</h2><p class="p-sub" style="margin:4px 0 0">Ábrela con el efectivo que tienes para dar vueltas. Al cerrar, el panel te dice cuánto debería haber.</p></div><div class="p-derecha"><button type="button" class="p-btn fuerte" data-j="abrir"><i class="fas fa-lock-open"></i> Abrir caja</button></div></div></section>`; return; }
+            const r = { ...t.resumen, base: Number(t.base) }, otros = Object.entries(r.otros);
+            $('turno').innerHTML = `<div class="p-turno">
+                <section class="p-caja"><div class="p-cabeza"><h2>Caja abierta</h2><span class="p-sub">${P.cuando(t.abierta_at)} a las ${P.hora(t.abierta_at)}, ${esc(P.nombre(t.abierta_por))}</span></div><div class="p-total-grande"><span>Debería haber en efectivo</span><strong>${pesos(r.esperado)}</strong></div><div class="p-enlaces" style="padding:0 18px 18px;margin:0"><button type="button" class="p-btn fuerte" data-j="cerrar"><i class="fas fa-lock"></i> Cerrar caja</button><button type="button" class="p-btn" data-j="entrada">Meter dinero</button><button type="button" class="p-btn" data-j="retiro">Retirar dinero</button></div></section>
+                <section class="p-caja"><div class="p-cabeza"><h2>De dónde sale</h2></div><dl class="p-datos">${filas(r)}${otros.length ? `<div><dt>Cobrado por otros medios<br><span class="p-sub">${otros.map(([m]) => P.pago(m)).join(', ')}. No está en la caja</span></dt><dd>${pesos(otros.reduce((s, [, v]) => s + v, 0))}</dd></div>` : ''}</dl></section></div>`;
+        }
+
+        function rango() { const v = $('fecha').value; $('fechas').hidden = v !== 'fechas'; const [d, h] = P.rango(v, $('desde').value, $('hasta').value); return d ? `desde=${d}&hasta=${h}` : null; }
+        ['fecha', 'desde', 'hasta'].forEach(i => $(i).addEventListener('change', () => { if (rango()) cargar(); }));
+        async function cargar(misma) {
+            try {
+                datos = await P.leer(`${URL_J}?${rango()}`); movs = datos.movimientos; pintarTurno(); tabla.poner(movs, misma); cierres.poner(datos.cierres, misma); tabs.contar({ mov: movs.filter(m => !m.anulado).length, cie: datos.cierres.length });
+                $('ganancias').hidden = !datos.ve_ganancias; if (datos.ve_ganancias) ganancias();
+            } catch (e) { console.error(e); tabla.falla(() => cargar(), e.aviso); if (!misma) $('turno').innerHTML = ''; }
+        }
+        async function ganancias() {
+            try {
+                const { ahora: a, antes: b } = await P.leer(`${URL_J}?action=ganancias&${rango()}`), pct = v => a.ventas && v / a.ventas >= .01 ? `<span class="p-sub" style="display:inline">${Math.round(v / a.ventas * 100)}%</span> ` : '';
+                const f = (t, v, s, cls = '') => `<tr class="${cls}"><td>${t}${s ? `<span class="p-sub">${s}</span>` : ''}</td><td>${pct(Math.abs(v))}${v < 0 ? '−' + pesos(-v) : pesos(v)}</td></tr>`;
+                $('cuentas').innerHTML = `<tr><td>Ventas<span class="p-sub">${a.pedidos} pedidos, con ${pesos(a.envio)} de envíos. Incluye los que faltan por cobrar</span></td><td>${pesos(a.ventas)}</td></tr>` + f('Lo que te costó lo vendido', -a.costo, 'Al precio de compra del día de la venta') + f('Gastos', -a.gastos, a.por_categoria.map(c => `${esc(c.categoria)} ${pesos(c.monto)}`).join(', ') || 'No has anotado gastos en este período') + f('Mermas', -a.mermas, '') + f(a.neta < 0 ? 'Perdiste' : 'Te quedó', a.neta, '', 'fin');
+                $('compara').innerHTML = b.ventas ? `En el período anterior ${b.neta < 0 ? 'perdiste' : 'te quedaron'} <strong>${pesos(Math.abs(b.neta))}</strong>` : '';
+                $('avisoCosto').textContent = a.sin_costo > 0 ? `Hay ventas por ${pesos(a.sin_costo)} de productos sin precio de compra: su costo no está restado. Complétalo en Productos.` : ''; $('avisoCosto').hidden = !a.sin_costo;
+            } catch (e) { $('cuentas').innerHTML = '<tr><td class="p-vacio" colspan="2">No se pudieron calcular las ganancias.</td></tr>'; }
+        }
+        const valor = (f, n) => f[n].value.trim() !== '' && Number(f[n].value) >= 0;
+        const campo = (t, n, s = '', v = '') => `<label class="p-campo">${t}<input type="number" name="${n}" min="0" step="50" inputmode="numeric" value="${v}">${s ? `<small>${s}</small>` : ''}</label>`;
+        function anotar(tipo) {
+            const T = { gasto: ['Anotar gasto', 'Guardar gasto', 'En qué fue', 'Bolsas para empacar'], entrada: ['Meter dinero a la caja', 'Meter', 'De dónde sale', 'Sencillo para vueltas'], retiro: ['Retirar dinero de la caja', 'Retirar', 'Para qué', 'Consignación al banco'] }[tipo];
+            P.formulario({ titulo: T[0], boton: T[1], url: URL_J, cuerpo: `${tipo === 'gasto' ? `<label class="p-campo">Categoría<select name="categoria"><option value="">Elige una</option>${datos.categorias.map(c => `<option>${c}</option>`).join('')}</select></label>` : ''}${campo('Monto ($)', 'monto')}<label class="p-campo">${T[2]}<input name="concepto" maxlength="255" placeholder="${T[3]}"></label>${tipo === 'gasto' ? `<label class="p-campo">Se pagó con<select name="medio"><option value="efectivo" ${datos.turno ? '' : 'disabled'}>Efectivo de la caja${datos.turno ? '' : ' (está cerrada)'}</option><option value="transferencia" ${datos.turno ? '' : 'selected'}>Transferencia o dinero de fuera de la caja</option></select></label>` : ''}`,
+                datos: f => tipo === 'gasto' && !f.categoria.value ? 'Elige la categoría.' : !(Number(f.monto.value) > 0) ? 'Escribe el monto.' : !f.concepto.value.trim() ? 'Escribe en qué fue.' : { action: 'anotar', tipo, categoria: f.categoria?.value, monto: f.monto.value, concepto: f.concepto.value, medio: f.medio?.value },
+                listo: () => { P.toast('Anotado'); cargar(true); } });
+        }
+        $('gasto').addEventListener('click', () => datos.categorias && anotar('gasto'));
+        $('turno').addEventListener('click', e => {
+            const j = e.target.closest('[data-j]')?.dataset.j; if (!j) return;
+            if (j === 'abrir') return P.formulario({ titulo: 'Abrir caja', boton: 'Abrir caja', url: URL_J, cuerpo: campo('Efectivo con el que empiezas ($)', 'base', datos.ultimo_contado ? `En el último cierre quedaron ${pesos(datos.ultimo_contado)}` : 'Cuenta los billetes y monedas que hay ahora', datos.ultimo_contado || ''), datos: f => valor(f, 'base') ? { action: 'abrir', base: f.base.value } : 'Escribe con cuánto empiezas. Puede ser 0.', listo: () => { P.toast('Caja abierta'); cargar(true); } });
+            if (j !== 'cerrar') return anotar(j);
+            const esp = datos.turno.resumen.esperado;
+            const f = P.formulario({ titulo: 'Cerrar caja', boton: 'Cerrar caja', url: URL_J, cuerpo: `<p style="margin:0 0 14px">Cuenta todo el efectivo, con la base incluida. Debería haber <strong>${pesos(esp)}</strong>.</p>${campo('Efectivo contado ($)', 'contado', '&nbsp;')}<label class="p-campo">Nota (opcional)<input name="nota" maxlength="255" placeholder="Por qué sobró o faltó"></label>`, datos: f => valor(f, 'contado') ? { action: 'cerrar', contado: f.contado.value, nota: f.nota.value } : 'Escribe cuánto contaste.', listo: r => { cargar(true); tabs.poner('cie'); P.toast(Math.abs(r.diferencia) < 1 ? 'Caja cerrada. Cuadró exacta' : `Caja cerrada. ${r.diferencia > 0 ? 'Sobraron' : 'Faltaron'} ${pesos(Math.abs(r.diferencia))}`); } });
+            f.contado.addEventListener('input', () => { f.querySelector('.p-campo small').innerHTML = f.contado.value.trim() ? dif(Number(f.contado.value) - esp) : '&nbsp;'; });
+        });
+        async function verCierre(id) {
+            try {
+                const { turno: t, movimientos: m } = await P.leer(`${URL_J}?action=cierre&id=${id}`), r = { ...t.resumen, base: Number(t.base) };
+                P.lateral({ titulo: `Cierre del ${P.fecha(t.cerrada_at)}`, cuerpo: `<div class="p-bloque"><p>${dif(t.contado - t.esperado)}</p><p class="p-sub">Abrió ${esc(P.nombre(t.abierta_por))}, ${P.fecha(t.abierta_at)}, ${P.hora(t.abierta_at)}<br>Cerró ${esc(P.nombre(t.cerrada_por))}, ${P.fecha(t.cerrada_at)}, ${P.hora(t.cerrada_at)}</p>${t.nota ? `<p>${esc(t.nota)}</p>` : ''}</div><div class="p-bloque"><dl class="p-datos" style="padding:0">${filas(r)}<div><dt>Debía haber</dt><dd>${pesos(t.esperado)}</dd></div><div><dt>Contaron</dt><dd>${pesos(t.contado)}</dd></div>${Object.entries(r.otros).map(([k, v]) => `<div><dt>Cobrado por ${P.pago(k)}</dt><dd>${pesos(v)}</dd></div>`).join('')}</dl></div>${m.length ? `<div class="p-bloque"><h3>Movimientos</h3><table class="p-lineas"><tbody>${m.map(x => `<tr><td>${esc(x.concepto)}<span class="p-sub">${TIPO[x.tipo][1]}${x.categoria ? ', ' + esc(x.categoria) : ''}</span></td><td>${pesos(x.monto)}</td></tr>`).join('')}</tbody></table></div>` : ''}` });
+            } catch (e) { P.fallo(e.aviso); }
+        }
+        $('tabla').addEventListener('click', async e => { const b = e.target.closest('[data-anular]'); if (!b) return; const m = movs.find(x => String(x.id) === b.dataset.anular); if (await P.confirmar('¿Anular este movimiento?', `${m.concepto}, ${pesos(m.monto)}. Deja de contar en la caja y en las ganancias.`, 'Sí, anular') && await P.guardar(URL_J, { action: 'anular', id: m.id })) { P.toast('Movimiento anulado'); cargar(true); } });
+        window.exportarPagina = x => P.exportar(x, 'Caja', [{ nombre: 'Movimientos', cols: ['Fecha', 'Tipo', 'Categoría', 'Concepto', 'Monto', 'Medio', 'Registró', 'Anulado'], filas: movs.map(m => [P.dia(m.created_at), TIPO[m.tipo][1], m.categoria || '', m.concepto, Number(m.monto), m.medio, m.registrado_por || '', m.anulado ? 'Sí' : 'No']) }, { nombre: 'Cierres', cols: ['Abrió', 'Cerró', 'Base', 'Debía haber', 'Contaron', 'Diferencia', 'Responsable', 'Nota'], filas: (datos.cierres || []).map(t => [P.dia(t.abierta_at), P.dia(t.cerrada_at), Number(t.base), Number(t.esperado), Number(t.contado), t.contado - t.esperado, t.cerrada_por || '', t.nota || '']) }]);
+        cargar();
+    </script>
+    <script src="../static/js/session_guard.js?v=20261230h" defer></script>
+    <script src="../static/js/network_guard.js?v=20261230h" defer></script>
+</body>
+</html>

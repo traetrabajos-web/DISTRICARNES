@@ -5,31 +5,31 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Pedidos - DistriCarnes Admin</title>
     <script>
-        // Solo administradores
+        // Solo quien trabaja en la tienda; admin_session.js revisa además qué secciones puede abrir
         (function () {
             try {
                 var d = JSON.parse(localStorage.getItem('userData') || sessionStorage.getItem('currentSession') || 'null');
                 var u = d && d.user ? d.user : d;
-                if (!u || u.rol !== 'admin') location.href = '../index.php';
+                if (!u || (u.rol !== 'admin' && u.rol !== 'empleado')) location.href = '../index.php';
             } catch (e) { location.href = '../index.php'; }
         })();
     </script>
-    <script src="js/admin_session.js?v=20261230f"></script>
-    <script src="js/admin_onboarding.js?v=20261230f"></script>
-    <script src="../static/js/auth_modal.js?v=20261230f"></script>
-    <link rel="stylesheet" href="../static/css/theme.css?v=20261230f">
-    <script src="../static/js/theme.js?v=20261230f"></script>
+    <script src="js/admin_session.js?v=20261230h"></script>
+    <script src="js/admin_onboarding.js?v=20261230h"></script>
+    <script src="../static/js/auth_modal.js?v=20261230h"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261230h">
+    <script src="../static/js/theme.js?v=20261230h"></script>
     <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230f">
-    <link rel="stylesheet" href="css/panel_menu.css?v=20261230f">
-    <link rel="stylesheet" href="css/panel_app.css?v=20261230f">
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230h">
+    <link rel="stylesheet" href="css/panel_menu.css?v=20261230h">
+    <link rel="stylesheet" href="css/panel_app.css?v=20261230h">
 </head>
 <body class="panel">
     <nav id="sidebar"></nav>
-    <script src="js/panel_menu.js?v=20261230f"></script>
+    <script src="js/panel_menu.js?v=20261230h"></script>
 
     <main id="mainContent"><div class="p-ancho">
         <div class="p-barra">
@@ -49,9 +49,9 @@
         </div>
     </div></main>
 
-    <script src="../static/js/admin_logout.js?v=20261230f"></script>
-    <script src="../static/js/csrf_client.js?v=20261230f"></script>
-    <script src="js/panel_app.js?v=20261230f"></script>
+    <script src="../static/js/admin_logout.js?v=20261230h"></script>
+    <script src="../static/js/csrf_client.js?v=20261230h"></script>
+    <script src="js/panel_app.js?v=20261230h"></script>
     <script>
         const { $, esc, pesos, estado } = P;
         const URL_ESTADO = 'orders/orders_update_status.php';
@@ -177,7 +177,7 @@
         });
         setInterval(() => { if (!document.hidden && !P.hayLateral()) cargar(true); }, 30000);
     </script>
-    <script src="../static/js/session_guard.js?v=20261230f" defer></script>
-    <script src="../static/js/network_guard.js?v=20261230f" defer></script>
+    <script src="../static/js/session_guard.js?v=20261230h" defer></script>
+    <script src="../static/js/network_guard.js?v=20261230h" defer></script>
 </body>
 </html>

@@ -96,7 +96,9 @@ require_once __DIR__ . '/tienda.php';
  */
 function dc_calcular_pedido(PDO $db, $items, string $delivery = 'domicilio', ?string $cupon = null, $direccion = null, bool $exigirPunto = true): array {
     $cfg = dc_config($db);
-    if ($cfg['pedidos_pausados']) throw new DcPedidoError($cfg['pausa_mensaje'] ?: 'Por ahora no estamos recibiendo pedidos. Vuelve a intentarlo más tarde.', 'orders_paused');
+    // En el mostrador se puede vender aunque los pedidos por internet estén en pausa
+    $mostrador = $delivery === 'mostrador'; if ($mostrador) $delivery = 'punto';
+    if ($cfg['pedidos_pausados'] && !$mostrador) throw new DcPedidoError($cfg['pausa_mensaje'] ?: 'Por ahora no estamos recibiendo pedidos. Vuelve a intentarlo más tarde.', 'orders_paused');
     if (!is_array($items) || !$items) throw new DcPedidoError('No hay productos en tu carrito', 'empty_cart');
     $st = $db->prepare('SELECT id_producto, nombre, precio_venta, stock, imagen_producto, estado, estado_vencido, fecha_caducidad FROM producto WHERE id_producto = ? LIMIT 1');
     $so = $db->prepare('SELECT * FROM ofertas WHERE id = ? AND ' . DC_SQL_OFERTA_VIGENTE);
@@ -168,6 +170,8 @@ function dc_guardar_lineas(PDO $db, int $orderId, array $calc): void {
         $upd->execute([$l['descontar'], $l['id_producto'], $l['descontar']]);
         if ($upd->rowCount() < 1) throw new RuntimeException('Sin stock suficiente para el producto ' . $l['id_producto']);
     }
+    // Lo que costaba cada producto al venderlo: así la ganancia no cambia si luego sube la compra
+    $db->prepare('UPDATE order_items_pg i SET costo = p.precio_abastecimiento FROM producto p WHERE p.id_producto = i.producto_id AND i.order_id = ? AND i.costo IS NULL')->execute([$orderId]);
     if ($calc['descuento'] > 0) $ins->execute([$orderId, 'Descuento ' . $calc['cupon']['codigo'], -$calc['descuento'], 1, null, null, 0]);
     $db->prepare('UPDATE orders_pg SET envio = ?, distancia_km = ? WHERE id = ?')->execute([$calc['envio'], $calc['km'], $orderId]);
 }

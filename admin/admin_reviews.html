@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reseñas - DistriCarnes Admin</title>
+    <script>
+        // Solo quien trabaja en la tienda; admin_session.js revisa además qué secciones puede abrir
+        (function () {
+            try {
+                var d = JSON.parse(localStorage.getItem('userData') || sessionStorage.getItem('currentSession') || 'null');
+                var u = d && d.user ? d.user : d;
+                if (!u || (u.rol !== 'admin' && u.rol !== 'empleado')) location.href = '../index.php';
+            } catch (e) { location.href = '../index.php'; }
+        })();
+    </script>
+    <script src="js/admin_session.js?v=20261230h"></script>
+    <script src="js/admin_onboarding.js?v=20261230h"></script>
+    <script src="../static/js/auth_modal.js?v=20261230h"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261230h">
+    <script src="../static/js/theme.js?v=20261230h"></script>
+    <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230h">
+    <link rel="stylesheet" href="css/panel_menu.css?v=20261230h">
+    <link rel="stylesheet" href="css/panel_app.css?v=20261230h">
+</head>
+<body class="panel">
+    <nav id="sidebar"></nav>
+    <script src="js/panel_menu.js?v=20261230h"></script>
+
+    <main id="mainContent"><div class="p-ancho">
+        <div class="p-barra">
+            <button type="button" class="p-btn solo plano menu-toggle" id="menuToggle" aria-label="Mostrar u ocultar el menú"><i class="fas fa-bars"></i></button>
+            <h1>Reseñas</h1>
+            <span class="p-nota" id="nota"></span>
+            <div class="p-derecha"><details class="p-menu-exp" data-exportar></details><span class="dc-theme-target"></span></div>
+        </div>
+        <div class="p-cifras" id="cifras"></div>
+        <div class="p-caja">
+            <div class="p-tabs" id="tabs"></div>
+            <div class="p-filtros"><label class="p-buscar"><span class="sr">Buscar por producto, cliente o texto</span><i class="fas fa-magnifying-glass" aria-hidden="true"></i><input type="search" id="buscar" placeholder="Buscar por producto, cliente o texto" autocomplete="off"></label>
+                <select class="p-sel" id="nota5" aria-label="Calificación"><option value="">Todas las calificaciones</option><option value="5">5 estrellas</option><option value="4">4 estrellas</option><option value="3">3 estrellas</option><option value="2">2 estrellas</option><option value="1">1 estrella</option></select>
+            </div>
+            <div id="tabla"></div>
+        </div>
+    </div></main>
+
+    <script src="../static/js/admin_logout.js?v=20261230h"></script>
+    <script src="../static/js/csrf_client.js?v=20261230h"></script>
+    <script src="js/panel_app.js?v=20261230h"></script>
+    <script>
+        const { $, esc } = P, URL_R = 'admin/admin_reviews_manage.php';
+        let resenas = [], visible = [];
+        const SIT = { pendiente: ['ambar', 'Por revisar'], publicada: ['verde', 'Publicada'], oculta: ['gris', 'Oculta'] };
+        const estrellas = n => `<span class="p-estrellas" role="img" aria-label="${n} de 5 estrellas">${'<i class="fas fa-star"></i>'.repeat(n)}${'<i class="fas fa-star no"></i>'.repeat(5 - n)}</span>`;
+        const compro = r => r.compro ? '<span class="sube">Compró este producto</span>' : 'Sin compra registrada';
+        const tabla = P.tabla($('tabla'), {
+            orden: '-fecha', id: r => r.id, alAbrir: abrir, vacio: ['No hay reseñas aquí', 'Cuando un cliente opine sobre un producto, aparece en esta lista.'],
+            cols: [
+                { k: 'cliente', t: 'Cliente', orden: r => r.cliente || '', mov: 'sinrotulo', celda: r => `<strong>${esc(r.cliente || 'Sin nombre')}</strong><small>${compro(r)}</small>` },
+                { k: 'cal', t: 'Calificación', orden: r => r.calificacion, mov: 'der sinrotulo', celda: r => estrellas(r.calificacion) },
+                { k: 'texto', t: 'Opinión', cls: 'largo', mov: 'ancho sinrotulo', celda: r => `<strong>${esc(r.producto)}</strong><small class="p-corta">${esc([r.titulo, r.comentario].filter(Boolean).join('. '))}</small>` },
+                { k: 'fecha', t: 'Fecha', orden: r => P.es(r.created_at).getTime(), mov: 'sinrotulo', celda: r => P.cuando(r.created_at) },
+                { k: 'sit', t: 'Estado', orden: r => Object.keys(SIT).indexOf(r.situacion), mov: 'der sinrotulo', celda: r => `<span class="p-est ${SIT[r.situacion][0]}">${SIT[r.situacion][1]}</span>` },
+                { k: 'acc', t: '', cls: 'acc', celda: r => `<div>${botones(r)}</div>` }
+            ]
+        });
+        function botones(r, cls = 'mini') { return (r.situacion !== 'publicada' ? `<button type="button" class="p-btn ${cls} fuerte" data-que="publicar" data-r="${r.id}">Publicar</button>` : '') + (r.situacion !== 'oculta' ? `<button type="button" class="p-btn ${cls}" data-que="ocultar" data-r="${r.id}">Ocultar</button>` : ''); }
+        const tabs = P.tabs($('tabs'), [['pendiente', 'Por revisar'], ['publicada', 'Publicadas'], ['oculta', 'Ocultas'], ['todas', 'Todas']], () => pintar());
+        function pintar(misma) {
+            const q = P.sinTildes($('buscar').value).trim(), n = $('nota5').value;
+            const f = resenas.filter(r => (!n || String(r.calificacion) === n) && (!q || P.sinTildes(`${r.producto} ${r.cliente} ${r.titulo} ${r.comentario}`).includes(q)));
+            tabs.contar({ todas: f.length, ...Object.fromEntries(Object.keys(SIT).map(k => [k, f.filter(r => r.situacion === k).length])) });
+            visible = f.filter(r => tabs.valor === 'todas' || r.situacion === tabs.valor); tabla.poner(visible, misma);
+            const pub = resenas.filter(r => r.situacion === 'publicada'), pend = resenas.filter(r => r.situacion === 'pendiente').length, prom = pub.length ? pub.reduce((s, r) => s + r.calificacion, 0) / pub.length : 0;
+            $('cifras').innerHTML = `
+                <button type="button" data-ir="pendiente" class="${pend ? 'alerta' : ''}"><span>Por revisar</span><strong>${pend}</strong><small>No se ven en la tienda todavía</small></button>
+                <div><span>Calificación de la tienda</span><strong>${prom ? prom.toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' de 5' : 'Sin datos'}</strong><small>${pub.length} publicadas</small></div>
+                <div><span>De 1 o 2 estrellas</span><strong>${pub.filter(r => r.calificacion <= 2).length}</strong><small>Respóndelas primero</small></div>
+                <div><span>Sin responder</span><strong>${pub.filter(r => !r.respuesta).length}</strong><small>De las publicadas</small></div>`;
+            window.dcMenuNumero('reviews', pend);
+        }
+        $('cifras').addEventListener('click', e => { if (e.target.closest('[data-ir]')) tabs.poner('pendiente'); });
+        ['buscar', 'nota5'].forEach(i => $(i).addEventListener('input', () => pintar()));
+        async function cargar(misma) {
+            try { resenas = (await P.leer(URL_R)).resenas.map(r => ({ ...r, cliente: P.nombre(r.cliente), calificacion: Number(r.calificacion) })); if (!misma && !resenas.some(r => r.situacion === 'pendiente') && resenas.length) tabs.poner('publicada'); else pintar(misma); }
+            catch (e) { console.error(e); misma ? P.fallo(e.aviso) : tabla.falla(() => cargar(), e.aviso); }
+        }
+        document.addEventListener('click', async e => {
+            const b = e.target.closest('[data-que]'); if (!b) return;
+            const r = resenas.find(x => String(x.id) === b.dataset.r), que = b.dataset.que, antes = r.situacion;
+            if (que === 'eliminar' && !await P.confirmar('¿Eliminar esta reseña?', 'Si solo quieres que no se vea, ocúltala. Eliminarla no se puede deshacer.', 'Sí, eliminar')) return;
+            b.disabled = true; const ok = await P.guardar(URL_R, { action: que, id: r.id }); b.disabled = false; if (!ok) return;
+            P.cerrar(); await cargar(true);
+            const volver = { publicada: 'publicar', oculta: 'ocultar' }[antes];
+            que === 'eliminar' ? P.toast('Reseña eliminada') : P.toast(que === 'publicar' ? 'Ya se ve en la tienda' : 'Ya no se ve en la tienda', volver && 'Deshacer', async () => { if (await P.guardar(URL_R, { action: volver, id: r.id })) cargar(true); });
+        });
+        function abrir(r) {
+            const c = P.lateral({ titulo: r.producto || 'Reseña', cuerpo: `
+                <div class="p-bloque"><p>${estrellas(r.calificacion)}</p>${r.titulo ? `<p><strong>${esc(r.titulo)}</strong></p>` : ''}<p class="p-cita">${esc(r.comentario || 'Sin comentario')}</p><p class="p-sub" style="margin-top:8px">${esc(r.cliente || 'Sin nombre')}, ${P.cuando(r.created_at).toLowerCase()}. ${compro(r)}</p><p style="margin-top:10px"><span class="p-est ${SIT[r.situacion][0]}">${SIT[r.situacion][1]}</span></p></div>
+                <div class="p-bloque"><form id="fRes"><label class="p-campo">Tu respuesta<textarea name="t" rows="4" maxlength="1000" placeholder="Gracias por tu opinión…">${esc(r.respuesta || '')}</textarea><small>Aparece debajo de la reseña en la tienda</small></label><button type="submit" class="p-btn">Guardar respuesta</button></form></div>
+                <div class="p-bloque"><div class="p-enlaces" style="margin:0"><a class="p-btn mini" href="../detalle_producto.php?id=${r.id_producto}" target="_blank" rel="noopener">Ver el producto en la tienda</a></div></div>`,
+                pie: `${botones(r, '')}<span class="crece"></span><button type="button" class="p-btn peligro plano" data-que="eliminar" data-r="${r.id}">Eliminar</button>` });
+            c.querySelector('#fRes').addEventListener('submit', async e => { e.preventDefault(); const t = e.target.t.value; if (await P.guardar(URL_R, { action: 'responder', id: r.id, respuesta: t })) { P.cerrar(); await cargar(true); P.toast(t.trim() ? 'Respuesta guardada' : 'Respuesta quitada'); } });
+        }
+        window.exportarPagina = x => P.exportar(x, 'Reseñas', [{ nombre: 'Reseñas', cols: ['Fecha', 'Producto', 'Cliente', 'Calificación', 'Título', 'Opinión', 'Respuesta', 'Estado'], filas: visible.map(r => [P.dia(r.created_at), r.producto, r.cliente, r.calificacion, r.titulo || '', r.comentario || '', r.respuesta || '', SIT[r.situacion][1]]) }]);
+        cargar();
+    </script>
+    <script src="../static/js/session_guard.js?v=20261230h" defer></script>
+    <script src="../static/js/network_guard.js?v=20261230h" defer></script>
+</body>
+</html>

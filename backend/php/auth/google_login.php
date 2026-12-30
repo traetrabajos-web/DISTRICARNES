@@ -86,7 +86,7 @@ try {
         // Prevenir fijación de sesión
         if (function_exists('session_regenerate_id')) { session_regenerate_id(true); }
         $base = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
-        $isAdmin = is_string($user['rol'] ?? '') && strtolower($user['rol']) === 'admin';
+        $isAdmin = is_string($user['rol'] ?? '') && in_array(strtolower($user['rol']), ['admin', 'empleado'], true); // los dos entran al panel
         $redirect_url = $base . ($isAdmin ? '/admin/admin_dashboard.html' : '/index.php');
         $response = [
             'success' => true,

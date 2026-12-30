@@ -138,8 +138,14 @@ try {
         });
     }
 
+    // En qué va el domicilio
+    $entregas = [];
+    try { foreach ($conexion->query("SELECT order_id, estado, repartidor FROM domicilios WHERE estado = 'en_camino'") as $d) $entregas[(int)$d['order_id']] = $d; } catch (Throwable $_) {}
+
     $orders = [];
     foreach($rows as $row){
+        $d = $entregas[(int)$row['id']] ?? null;
+        if ($d && $row['status'] === 'PROCESSING' && $d['estado'] === 'en_camino') { $row['status'] = 'SHIPPED'; $row['repartidor'] = explode(' ', trim((string)$d['repartidor']))[0]; }
         $row['address'] = !empty($row['address_json']) ? (json_decode($row['address_json'], true) ?: null) : null;
         $row['schedule'] = !empty($row['schedule_json']) ? (json_decode($row['schedule_json'], true) ?: null) : null;
         unset($row['address_json'], $row['schedule_json']);

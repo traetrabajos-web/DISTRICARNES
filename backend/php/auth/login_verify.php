@@ -217,7 +217,7 @@ try {
         dc_rate_limit_reset($rlIpKey);
 
         // Redirigir según el rol: admin al panel, clientes al catálogo
-        $isAdmin = is_string($role) && strtolower($role) === 'admin';
+        $isAdmin = is_string($role) && in_array(strtolower($role), ['admin', 'empleado'], true); // los dos entran al panel
         $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
         $redirect_url = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . ($isAdmin ? '/admin/admin_dashboard.html' : '/index.php');
 

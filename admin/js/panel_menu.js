@@ -4,10 +4,14 @@
   if (!nav) return;
   var GRUPOS = [
     ['', [['dashboard', 'house', 'Inicio']]],
-    ['Vender', [['orders', 'bag-shopping', 'Pedidos'], ['invoices', 'file-invoice', 'Facturas'], ['sales', 'cash-register', 'Ventas']]],
-    ['Catálogo', [['products', 'drumstick-bite', 'Productos'], ['categories', 'tags', 'Categorías'], ['inventory', 'boxes-stacked', 'Inventario'], ['promotions', 'percent', 'Promociones']]],
-    ['Negocio', [['reports', 'chart-column', 'Reportes'], ['users', 'users', 'Usuarios'], ['settings', 'gear', 'Configuración']]]
+    ['Vender', [['orders', 'bag-shopping', 'Pedidos'], ['deliveries', 'motorcycle', 'Domicilios'], ['sales', 'cash-register', 'Ventas'], ['cash', 'vault', 'Caja'], ['invoices', 'file-invoice', 'Facturas']]],
+    ['Catálogo', [['products', 'drumstick-bite', 'Productos'], ['categories', 'tags', 'Categorías'], ['inventory', 'boxes-stacked', 'Inventario'], ['purchases', 'truck-ramp-box', 'Compras'], ['waste', 'trash-can', 'Mermas'], ['promotions', 'percent', 'Promociones']]],
+    ['Clientes', [['customers', 'address-book', 'Clientes'], ['reviews', 'star', 'Reseñas']]],
+    ['Negocio', [['reports', 'chart-column', 'Reportes'], ['staff', 'id-badge', 'Empleados'], ['users', 'users', 'Usuarios'], ['settings', 'gear', 'Configuración']]]
   ];
+  // Cada empleado ve solo sus secciones
+  var puede = window.dcPuede || function () { return true; };
+  GRUPOS = GRUPOS.map(function (g) { return [g[0], g[1].filter(function (e) { return puede(e[0]); })]; }).filter(function (g) { return g[1].length; });
   var actual = (location.pathname.split('/').pop() || '').replace(/^admin_|\.html$/g, '');
   function enlace(e) {
     return '<a class="p-link" href="./admin_' + e[0] + '.html" title="' + e[2] + '" data-menu="' + e[0] + '"' + (e[0] === actual ? ' aria-current="page"' : '') + '><i class="fas fa-' + e[1] + '" aria-hidden="true"></i><span>' + e[2] + '</span></a>';
@@ -23,6 +27,8 @@
     var nom = String(yo.nombre || yo.nombres_completos || '').trim().toLowerCase().split(/\s+/).slice(0, 2).map(function (x) { return x.charAt(0).toUpperCase() + x.slice(1); }).join(' ');
     if (nom) document.getElementById('menuNombre').textContent = nom;
   } catch (e) {}
+  // En pantallas bajas el menú se desplaza: la página actual siempre queda a la vista
+  var aqui = nav.querySelector('.p-grupos [aria-current]'); if (aqui) aqui.scrollIntoView({ block: 'nearest' });
   document.getElementById('menuSalir').addEventListener('click', function (e) { e.preventDefault(); if (window.logout) window.logout(); });
 
   var grande = function () { return window.innerWidth > 992; };
@@ -50,11 +56,12 @@
     if (!n) { if (s) s.remove(); return; }
     if (!s) { s = document.createElement('span'); s.className = 'p-num'; a.appendChild(s); }
     s.textContent = n > 99 ? '99+' : n;
-    a.title = a.querySelector('span').textContent + ': ' + n + (pagina === 'orders' ? ' por atender' : ' por agotarse');
+    a.title = a.querySelector('span').textContent + ': ' + n + ' ' + ({ orders: 'por atender', inventory: 'por agotarse', reviews: 'por revisar', deliveries: 'por entregar', purchases: 'por pagar' }[pagina] || '');
   };
   fetch('../backend/php/sales/dashboard_stats.php', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
     if (!d || !d.ok) return;
     if (d.pendingOrders !== undefined && !nav.querySelector('[data-menu="orders"] .p-num')) window.dcMenuNumero('orders', Number(d.pendingOrders));
     if (!nav.querySelector('[data-menu="inventory"] .p-num')) window.dcMenuNumero('inventory', Number(d.lowStockItems) || 0);
+    [['reviews', d.resenas], ['deliveries', d.domicilios], ['purchases', d.compras]].forEach(function (x) { if (x[1] !== undefined && !nav.querySelector('[data-menu="' + x[0] + '"] .p-num')) window.dcMenuNumero(x[0], Number(x[1])); });
   }).catch(function () {});
 })();

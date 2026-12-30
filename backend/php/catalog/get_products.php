@@ -299,6 +299,16 @@ if ($incluirLotes && !empty($products)) {
   }
 }
 
+// El precio de compra, el proveedor y los lotes solo los ve quien trabaja en el panel
+$dcInterno = false;
+if (!empty($_COOKIE[session_name()]) || !empty($_COOKIE['dc_recordar'])) {
+  require_once __DIR__ . '/../core/sesion.php';
+  require_once __DIR__ . '/../core/permisos.php';
+  $dcInterno = dc_usuario_actual($conexion) && (bool)dc_mis_permisos($conexion);
+}
+if (!$dcInterno) foreach ($products as &$p) unset($p['precio_abastecimiento'], $p['precio_compra_lote'], $p['id_proveedor'], $p['proveedor'], $p['numero_lote'], $p['lotes']);
+unset($p);
+
 echo json_encode([
   'ok' => true,
   'count' => count($products),

@@ -7,7 +7,7 @@ require_once __DIR__ . '/../core/orders_schema.php';
 require_once __DIR__ . '/../core/csrf.php';
 require_once __DIR__ . '/../core/pedido.php';
 require_once __DIR__ . '/../core/cache_respuesta.php';
-require_once __DIR__ . '/../sales/sales_utils.php';
+require_once __DIR__ . '/../core/pedido_estado.php';
 
 $raw = file_get_contents('php://input');
 $input = json_decode($raw, true);
@@ -36,15 +36,7 @@ ensure_orders_schema($conexion);
 
 try {
   $conexion->beginTransaction();
-  $st = $conexion->prepare('SELECT status FROM orders_pg WHERE id = ? FOR UPDATE');
-  $st->execute([$orderId]);
-  $antes = $st->fetchColumn();
-  if ($antes === false) throw new DcPedidoError('El pedido no existe', 'not_found');
-  dc_inventario_por_estado($conexion, $orderId, strtoupper((string)$antes), $statusNorm);
-  $conexion->prepare('UPDATE orders_pg SET status = ? WHERE id = ?')->execute([$statusNorm, $orderId]);
-  if ($statusNorm === 'PAID') {
-    $conexion->prepare('UPDATE orders_pg SET payment_confirmed = TRUE, payment_confirmed_at = CURRENT_TIMESTAMP WHERE id = ?')->execute([$orderId]);
-  }
+  dc_cambiar_estado($conexion, $orderId, $statusNorm);
   $conexion->commit();
 } catch (DcPedidoError $e) {
   if ($conexion->inTransaction()) $conexion->rollBack();
@@ -58,33 +50,10 @@ if ($ok && $statusNorm === 'COMPLETED') {
     // Registrar venta automáticamente cuando la orden queda COMPLETED
     $sale = record_sale_for_order($conexion, $orderId);
 
-    // Registrar notificación de venta completada
-    try {
-        ensure_notificaciones_schema($conexion);
-        record_notificacion(
-            $conexion,
-            'sale',
-            "Orden completada #$orderId",
-            "La orden fue marcada como completada",
-            $orderId
-        );
-        cache_respuesta_invalidar();
-    } catch (Throwable $_) {}
-} else if ($ok) {
-    // Registrar notificación de actualización de estado
-    try {
-        ensure_notificaciones_schema($conexion);
-        record_notificacion(
-            $conexion,
-            'order',
-            "Pedido actualizado #$orderId",
-            'Ahora está ' . (['PENDING'=>'pendiente','PROCESSING'=>'en proceso','PAID'=>'pagado','CANCELLED'=>'cancelado'][$statusNorm] ?? strtolower($statusNorm)),
-            $orderId
-        );
-        cache_respuesta_invalidar();
-    } catch (Throwable $_) {}
 }
+dc_avisar_estado($conexion, $orderId, $statusNorm);
+cache_respuesta_invalidar();
 
 echo json_encode(['ok'=>$ok, 'sale'=>$sale]);
 exit;
-?>
+?>

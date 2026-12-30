@@ -2,9 +2,9 @@
 html[data-theme] #sidebar.p-menu { position: fixed !important; inset: 0 auto 0 0; z-index: 800 !important; width: 232px !important; max-width: none !important; height: 100vh !important; height: 100dvh !important; padding: 0 !important; margin: 0; box-sizing: border-box; display: flex !important; flex-direction: column; overflow: hidden !important; transform: none; background: var(--dc-surface) !important; border: 0 !important; border-right: 1px solid var(--dc-border) !important; box-shadow: none !important; transition: width .18s ease; }
 #sidebar .p-logo { flex: 0 0 auto; display: flex; align-items: center; height: 64px; padding: 0 18px; border-bottom: 1px solid var(--dc-border-soft); }
 #sidebar .p-logo img { width: auto !important; height: 42px !important; max-width: 100%; margin: 0 !important; object-fit: contain; }
-#sidebar .p-grupos { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 10px 10px 4px; scrollbar-width: thin; }
-#sidebar .p-grupo { font-weight: 600; font-size: 12.5px; line-height: 1.2; font-family: inherit; color: var(--dc-text-faint); padding: 13px 10px 5px; margin: 0; }
-#sidebar .p-link { display: flex; align-items: center; gap: 11px; min-height: 36px; padding: 0 10px; margin: 1px 0; border-radius: 8px; color: var(--dc-text-muted); font-size: 14.5px; font-weight: 500; text-decoration: none; white-space: nowrap; box-sizing: border-box; }
+#sidebar .p-grupos { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 10px 4px; scrollbar-width: thin; }
+#sidebar .p-grupo { font-weight: 600; font-size: 12.5px; line-height: 1.2; font-family: inherit; color: var(--dc-text-faint); padding: 10px 10px 3px; margin: 0; }
+#sidebar .p-link { display: flex; align-items: center; gap: 11px; min-height: 32px; padding: 0 10px; margin: 1px 0; border-radius: 8px; color: var(--dc-text-muted); font-size: 14.5px; font-weight: 500; text-decoration: none; white-space: nowrap; box-sizing: border-box; }
 #sidebar .p-link i { flex: 0 0 18px; width: 18px; text-align: center; font-size: 14.5px; color: var(--dc-text-faint) !important; }
 #sidebar .p-link:hover { background: var(--dc-surface-2); color: var(--dc-text); }
 #sidebar .p-link[aria-current] { background: var(--dc-primary); color: #fff; font-weight: 600; }

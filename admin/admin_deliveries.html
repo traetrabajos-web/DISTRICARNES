@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Domicilios - DistriCarnes Admin</title>
+    <script>
+        // Solo quien trabaja en la tienda; admin_session.js revisa además qué secciones puede abrir
+        (function () {
+            try {
+                var d = JSON.parse(localStorage.getItem('userData') || sessionStorage.getItem('currentSession') || 'null');
+                var u = d && d.user ? d.user : d;
+                if (!u || (u.rol !== 'admin' && u.rol !== 'empleado')) location.href = '../index.php';
+            } catch (e) { location.href = '../index.php'; }
+        })();
+    </script>
+    <script src="js/admin_session.js?v=20261230h"></script>
+    <script src="js/admin_onboarding.js?v=20261230h"></script>
+    <script src="../static/js/auth_modal.js?v=20261230h"></script>
+    <link rel="stylesheet" href="../static/css/theme.css?v=20261230h">
+    <script src="../static/js/theme.js?v=20261230h"></script>
+    <link rel="icon" type="image/x-icon" href="../assets/icon/image-removebg-preview sin fondo (1).ico">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="../static/css/ajustes.css?v=20261230h">
+    <link rel="stylesheet" href="css/panel_menu.css?v=20261230h">
+    <link rel="stylesheet" href="css/panel_app.css?v=20261230h">
+</head>
+<body class="panel">
+    <nav id="sidebar"></nav>
+    <script src="js/panel_menu.js?v=20261230h"></script>
+
+    <main id="mainContent"><div class="p-ancho">
+        <div class="p-barra">
+            <button type="button" class="p-btn solo plano menu-toggle" id="menuToggle" aria-label="Mostrar u ocultar el menú"><i class="fas fa-bars"></i></button>
+            <h1>Domicilios</h1>
+            <span class="p-nota" id="nota"></span>
+            <div class="p-derecha"><span class="dc-theme-target"></span></div>
+        </div>
+        <div class="p-cifras" id="cifras"></div>
+        <section class="p-caja" id="cajaMapa"><div class="p-cabeza"><h2>Mapa de entregas</h2><span class="p-sub">El número es el del pedido</span></div><div id="mapa" class="p-mapa"></div></section>
+        <section class="p-caja">
+            <div class="p-tabs" id="tabs"></div>
+            <div class="p-filtros"><label class="p-buscar"><span class="sr">Buscar por pedido, cliente, dirección o repartidor</span><i class="fas fa-magnifying-glass" aria-hidden="true"></i><input type="search" id="buscar" placeholder="Buscar por pedido, cliente, dirección o repartidor" autocomplete="off"></label></div>
+            <div id="tabla"></div>
+        </section>
+    </div></main>
+
+    <script src="../static/js/admin_logout.js?v=20261230h"></script>
+    <script src="../static/js/csrf_client.js?v=20261230h"></script>
+    <script src="../static/js/mapa_punto.js?v=20261230h"></script>
+    <script src="js/panel_app.js?v=20261230h"></script>
+    <script>
+        const { $, esc, pesos } = P, URL_D = 'admin/admin_deliveries_manage.php';
+        let lista = [], jefe = false, repartidores = [], tienda = null, mapa = null, capa = null;
+        const EST = { sin_asignar: ['ambar', 'Sin asignar'], asignado: ['morado', 'Por salir'], en_camino: ['azul', 'En camino'], fallido: ['rojo', 'No se entregó'], entregado: ['verde', 'Entregado'] };
+        const GR = { falta: ['sin_asignar', 'fallido'], salir: ['asignado'], camino: ['en_camino'], listo: ['entregado'] };
+        const efectivo = d => ['efectivo', 'cash'].includes(String(d.pay_method || '').toLowerCase()), punto = d => d.direccion && d.direccion.lat && d.direccion.lng ? [Number(d.direccion.lat), Number(d.direccion.lng)] : null;
+        const cobro = d => efectivo(d) ? `Cobrar <strong>${pesos(d.total)}</strong>` : 'Ya pagó';
+        const como = d => 'https://www.google.com/maps/dir/?api=1&destination=' + (punto(d)?.join(',') || encodeURIComponent(P.direccion(d.direccion)));
+        const boton = (d, cls = 'mini') => ({ sin_asignar: ['asignar', 'Asignar'], fallido: ['asignar', 'Volver a asignar'], asignado: ['salir', 'Salió'], en_camino: ['entregar', 'Entregado'] })[d.estado]?.reduce((a, t) => a ? `<button type="button" class="p-btn ${cls} fuerte" data-que="${a}" data-d="${d.id}">${t}</button>` : t, '') || '';
+        const puede = d => jefe || !['sin_asignar', 'fallido'].includes(d.estado);
+        const tabla = P.tabla($('tabla'), {
+            orden: 'fecha', alAbrir: abrir, vacio: ['No hay domicilios aquí', 'Los pedidos a domicilio pagados o en efectivo aparecen solos.'],
+            cols: [
+                { k: 'id', t: 'Pedido', orden: d => d.id, mov: 'sinrotulo', celda: d => `<strong>#${d.id}</strong>` },
+                { k: 'fecha', t: 'Pidió', orden: d => P.es(d.created_at).getTime(), mov: 'der sinrotulo', celda: d => `${P.cuando(d.created_at)}<small>${P.hora(d.created_at)}</small>` },
+                { k: 'cliente', t: 'Entregar a', orden: d => d.cliente || '', mov: 'ancho sinrotulo', celda: d => `<strong>${esc(d.cliente || 'Sin nombre')}</strong><small>${esc(P.direccion(d.direccion) || 'Sin dirección')}${d.km ? `, a ${P.num(d.km)} km` : ''}</small>` },
+                { k: 'cobro', t: 'Cobro', mov: 'sinrotulo', celda: cobro },
+                { k: 'rep', t: 'Lo lleva', orden: d => d.repartidor || '', mov: 'der sinrotulo', celda: d => esc(d.repartidor || '') },
+                { k: 'est', t: 'Estado', orden: d => Object.keys(EST).indexOf(d.estado), mov: 'sinrotulo', celda: d => `<span class="p-est ${EST[d.estado][0]}">${EST[d.estado][1]}</span>${d.estado === 'fallido' ? `<small>${esc(d.nota || '')}</small>` : ''}` },
+                { k: 'acc', t: '', cls: 'acc', celda: d => `<div>${puede(d) ? boton(d) : ''}</div>` }
+            ]
+        });
+        const tabs = P.tabs($('tabs'), [['falta', 'Por asignar'], ['salir', 'Por salir'], ['camino', 'En camino'], ['listo', 'Entregados']], () => pintar());
+        const minutos = d => d.salio_at && d.entregado_at ? (P.es(d.entregado_at) - P.es(d.salio_at)) / 6e4 : null;
+        function pintar(misma) {
+            const q = P.sinTildes($('buscar').value).replace('#', '').trim(), f = lista.filter(d => !q || String(d.id) === q || P.sinTildes(`${d.cliente} ${P.direccion(d.direccion)} ${d.repartidor || ''}`).includes(q)), n = g => lista.filter(d => GR[g].includes(d.estado));
+            tabs.contar(Object.fromEntries(Object.keys(GR).map(g => [g, f.filter(d => GR[g].includes(d.estado)).length]))); tabla.poner(f.filter(d => GR[tabs.valor].includes(d.estado)), misma);
+            const hoy = n('listo').filter(d => P.dia(d.entregado_at || d.created_at) === P.dia(new Date())), t = n('listo').map(minutos).filter(x => x > 0 && x < 600), calle = [...n('camino'), ...n('salir')].filter(efectivo);
+            $('cifras').innerHTML = `
+                ${jefe ? `<button type="button" data-ir="falta" class="${n('falta').length ? 'alerta' : ''}"><span>Por asignar</span><strong>${n('falta').length}</strong><small>Nadie los lleva todavía</small></button>` : `<button type="button" data-ir="salir"><span>Por salir</span><strong>${n('salir').length}</strong><small>A tu nombre</small></button>`}
+                <button type="button" data-ir="camino"><span>En camino</span><strong>${n('camino').length}</strong><small>${n('salir').length} por salir</small></button>
+                <div><span>Entregados hoy</span><strong>${hoy.length}</strong><small>${t.length ? `Tardan ${Math.round(t.reduce((a, b) => a + b, 0) / t.length)} min en promedio` : '&nbsp;'}</small></div>
+                <div><span>Efectivo por cobrar</span><strong>${pesos(calle.reduce((s, d) => s + Number(d.total), 0))}</strong><small>En ${calle.length} ${calle.length === 1 ? 'domicilio' : 'domicilios'}</small></div>`;
+            window.dcMenuNumero('deliveries', jefe ? n('falta').length : n('salir').length + n('camino').length);
+        }
+        async function pintarMapa() {
+            const vivos = lista.filter(d => d.estado !== 'entregado' && punto(d)); $('cajaMapa').hidden = !vivos.length; if (!vivos.length) return;
+            let L; try { L = await window.dcLeaflet(); } catch (e) { $('cajaMapa').hidden = true; return; }
+            const nuevo = !mapa;
+            if (nuevo) { mapa = L.map('mapa', { scrollWheelZoom: false }); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(mapa); capa = L.layerGroup().addTo(mapa); }
+            capa.clearLayers(); const pin = (p, cls, t, titulo) => L.marker(p, { title: titulo, icon: L.divIcon({ className: '', html: `<span class="p-pin ${cls}">${t}</span>`, iconSize: [28, 28] }) }).addTo(capa);
+            pin([tienda.lat, tienda.lng], 'tienda', '<i class="fas fa-store" style="font-size:12px"></i>', 'La tienda');
+            vivos.forEach(d => pin(punto(d), { sin_asignar: 'sin', fallido: 'sin', en_camino: 'camino' }[d.estado] || '', d.id, `Pedido ${d.id}: ${d.cliente}`).on('click', () => abrir(d)));
+            if (nuevo) mapa.fitBounds([[tienda.lat, tienda.lng], ...vivos.map(punto)], { padding: [40, 40], maxZoom: 15 });
+        }
+        $('cifras').addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) tabs.poner(b.dataset.ir); });
+        $('buscar').addEventListener('input', () => pintar());
+        async function cargar(misma) {
+            try { const r = await P.leer(URL_D); lista = r.domicilios.map(d => ({ ...d, cliente: P.nombre(d.cliente), repartidor: P.nombre(d.repartidor) })); jefe = r.jefe; repartidores = r.repartidores; tienda = r.tienda; const con = Object.keys(GR).find(g => lista.some(d => GR[g].includes(d.estado) && g !== 'listo')); if (!misma && con && con !== tabs.valor) tabs.poner(con); else pintar(misma); pintarMapa(); }
+            catch (e) { console.error(e); if (!misma) tabla.falla(() => cargar(), e.aviso); }
+        }
+        function abrir(d) {
+            const wa = P.whatsapp(d.telefono, d.estado === 'en_camino' ? `Hola ${d.cliente || ''}, tu pedido #${d.id} de DistriCarnes va en camino.${efectivo(d) ? ` El total es ${pesos(d.total)}.` : ''}` : `Hola ${d.cliente || ''}, te escribimos de DistriCarnes por tu pedido #${d.id}.`), dir = P.direccion(d.direccion);
+            P.lateral({ titulo: `Domicilio #${d.id}`, cuerpo: `
+                <div class="p-bloque"><p><span class="p-est ${EST[d.estado][0]}">${EST[d.estado][1]}</span></p>${d.nota ? `<p>${esc(d.nota)}</p>` : ''}${d.repartidor ? `<p class="p-sub">Lo lleva ${esc(d.repartidor)}${d.salio_at ? `. Salió a las ${P.hora(d.salio_at)}` : ''}${d.entregado_at ? `. Entregó a las ${P.hora(d.entregado_at)}` : ''}</p>` : ''}</div>
+                <div class="p-bloque"><h3>Entregar en</h3><p><strong>${esc(dir || 'Sin dirección')}</strong></p>${d.direccion?.notes ? `<p>${esc(d.direccion.notes)}</p>` : ''}${d.km ? `<p class="p-sub">A ${P.num(d.km)} km de la tienda</p>` : ''}${dir ? `<div class="p-enlaces"><a class="p-btn mini" href="${como(d)}" target="_blank" rel="noopener"><i class="fas fa-location-arrow"></i> Cómo llegar</a></div>` : ''}</div>
+                <div class="p-bloque"><h3>Cliente</h3><p><strong>${esc(d.cliente || 'Sin nombre')}</strong></p><p>${esc(d.telefono || 'Sin teléfono')}</p>${d.telefono ? `<div class="p-enlaces"><a class="p-btn mini" href="tel:${esc(d.telefono)}"><i class="fas fa-phone"></i> Llamar</a>${wa ? `<a class="p-btn mini" href="${wa}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>` : ''}</div>` : ''}</div>
+                <div class="p-bloque"><h3>Cobro</h3><p>${cobro(d)}</p><p class="p-sub">${P.pago(d.pay_method)}</p></div><div class="p-bloque"><h3>Lleva</h3><p>${esc(d.productos || '')}</p></div>`,
+                pie: d.estado === 'entregado' ? '' : `${puede(d) ? boton(d, '') : ''}${jefe && ['asignado', 'en_camino'].includes(d.estado) ? `<button type="button" class="p-btn" data-que="asignar" data-d="${d.id}">Cambiar repartidor</button>` : ''}<span class="crece"></span>${['asignado', 'en_camino'].includes(d.estado) ? `<button type="button" class="p-btn peligro plano" data-que="fallo" data-d="${d.id}">No se pudo entregar</button>` : ''}` });
+        }
+        document.addEventListener('click', async e => {
+            const b = e.target.closest('[data-que]'); if (!b) return; const d = lista.find(x => String(x.id) === b.dataset.d), que = b.dataset.que, fin = t => { P.toast(t); cargar(true); };
+            if (que === 'asignar') {
+                if (!repartidores.length) return P.fallo('Agrega un empleado con la sección Domicilios.');
+                const lleva = r => lista.filter(x => String(x.repartidor_id) === String(r.id) && ['asignado', 'en_camino'].includes(x.estado)).length;
+                return P.formulario({ titulo: `Asignar el pedido #${d.id}`, boton: 'Asignar', url: URL_D, cuerpo: `<p style="margin:0 0 14px">${esc(P.direccion(d.direccion))}</p><label class="p-campo">Quién lo lleva<select name="r">${repartidores.map(r => `<option value="${r.id}" ${String(d.repartidor_id) === String(r.id) ? 'selected' : ''}>${esc(P.nombre(r.nombre))}${lleva(r) ? ` (lleva ${lleva(r)})` : ''}</option>`).join('')}</select></label>`, datos: f => ({ action: 'asignar', id: d.id, repartidor: f.r.value }), listo: () => fin(`Pedido #${d.id} asignado`) });
+            }
+            if (que === 'fallo') return P.formulario({ titulo: 'No se pudo entregar', boton: 'Guardar', url: URL_D, cuerpo: `<label class="p-campo">Qué pasó<input name="nota" maxlength="255" placeholder="Nadie abrió la puerta"></label><p class="p-sub">El pedido vuelve a la lista por asignar.</p>`, datos: f => f.nota.value.trim() ? { action: 'fallo', id: d.id, nota: f.nota.value } : 'Escribe qué pasó.', listo: () => fin('Guardado') });
+            if (que === 'entregar' && efectivo(d) && !await P.confirmar(`¿Cobraste ${pesos(d.total)}?`, `Este pedido se paga en efectivo al recibir. Al confirmar queda entregado y pagado.`, 'Sí, lo cobré')) return;
+            b.disabled = true; const r = await P.guardar(URL_D, { action: que, id: d.id }); b.disabled = false; if (r) { P.cerrar(); fin(que === 'salir' ? `Pedido #${d.id} en camino. El cliente lo ve en su historial` : `Pedido #${d.id} entregado`); }
+        });
+        cargar(); setInterval(() => { if (!document.hidden && !P.hayLateral()) cargar(true); }, 45000);
+    </script>
+    <script src="../static/js/session_guard.js?v=20261230h" defer></script>
+    <script src="../static/js/network_guard.js?v=20261230h" defer></script>
+</body>
+</html>

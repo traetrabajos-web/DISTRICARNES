@@ -107,6 +107,7 @@ if (!function_exists('dc_sesion_iniciar')) {
         if ($t !== '' && hash_equals(dc_factura_token($orderId), $t)) return true;
         $u = dc_usuario_actual($db);
         if (!$u) return false;
+        if ($u['rol'] === 'empleado') { require_once __DIR__ . '/permisos.php'; if (dc_puede($db, 'pedidos', 'ventas', 'facturas')) return true; }
         return $u['rol'] === 'admin' || ($emailPedido && strcasecmp($u['email'], $emailPedido) === 0);
     }
 }

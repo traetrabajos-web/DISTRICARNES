@@ -1,6 +1,7 @@
 /* Piezas comunes de las páginas del panel. Todo cuelga de P. */
 (function () {
   const P = window.P = {};
+  window.dcPuede = window.dcPuede || (() => true);
   P.$ = id => document.getElementById(id);
   P.esc = t => String(t ?? '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[s]);
   P.pesos = n => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
@@ -37,6 +38,11 @@
   };
   P.json = async (url, datos) => (await window.dcFetchJson(B + url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) })).json();
 
+  // Lee de una sección del panel; si el servidor explica un problema, se muestra tal cual
+  P.leer = async url => { const r = await P.get(url); if (!r.ok) { const e = new Error(r.error || 'Error'); e.aviso = r.error; throw e; } return r; };
+  // Guarda y avisa. Devuelve la respuesta, o null si no se pudo
+  P.guardar = async (url, datos) => { try { const r = await P.json(url, datos); if (!r.ok) { P.fallo(r.error); return null; } return r; } catch (e) { P.fallo(); return null; } };
+
   // ---------- Avisos ----------
   let tt;
   P.toast = (texto, accion, alPulsar) => {
@@ -72,6 +78,20 @@
     ['mainContent', 'sidebar'].forEach(i => { if (P.$(i)) P.$(i).inert = true; });
     abierto = { fondo, caja, foco, alCerrar }; caja.focus({ preventScroll: true });
     return caja;
+  };
+  // Panel lateral con formulario. enviar(datos, form) devuelve un texto si algo está mal, o la promesa de guardar
+  P.formulario = ({ titulo, cuerpo, boton, url, datos, listo }) => {
+    const caja = P.lateral({ titulo, cuerpo: `<form id="pForm" novalidate autocomplete="off"><div class="p-error" role="alert" hidden></div>${cuerpo}</form>`, pie: `<button type="submit" form="pForm" class="p-btn fuerte">${boton}</button><button type="button" class="p-btn" onclick="P.cerrar()">Volver</button>` });
+    const f = caja.querySelector('form'), er = caja.querySelector('.p-error'), mal = t => { er.textContent = t; er.hidden = !t; if (t) er.scrollIntoView({ block: 'center' }); };
+    f.addEventListener('submit', async e => {
+      e.preventDefault(); mal('');
+      const d = datos(f); if (typeof d === 'string') return mal(d);
+      const b = caja.querySelector('[type=submit]'); b.disabled = true;
+      try { const r = await P.json(url, d); if (!r.ok) { b.disabled = false; return mal(r.error || 'No se pudo guardar.'); } P.cerrar(); listo(r, d); }
+      catch (err) { b.disabled = false; mal('No hay conexión con el servidor. Inténtalo de nuevo.'); }
+    });
+    f.querySelector('input:not([type=hidden]), select')?.focus();
+    return f;
   };
   P.hayLateral = () => !!abierto;
   document.addEventListener('keydown', e => {
@@ -116,7 +136,7 @@
     el.innerHTML = '<div class="p-cargando" aria-label="Cargando"></div>';
     return {
       poner(l, misma) { filas = [...l]; if (!misma && cargada) pag = 1; cargada = true; mostrar(); },
-      falla(reintentar) { el.innerHTML = '<div class="p-vacio"><strong>No se pudo cargar</strong>Revisa la conexión e inténtalo otra vez.<br><button type="button" class="p-btn">Reintentar</button></div>'; el.querySelector('button').onclick = reintentar; },
+      falla(reintentar, aviso) { el.innerHTML = '<div class="p-vacio"><strong>No se pudo cargar</strong>' + (aviso ? P.esc(aviso) : 'Revisa la conexión e inténtalo otra vez.') + '<br><button type="button" class="p-btn">Reintentar</button></div>'; el.querySelector('button').onclick = reintentar; },
       fila: i => filas.find(f => String(id(f)) === String(i))
     };
   };
@@ -138,6 +158,8 @@
     i.addEventListener('blur', () => fin(true));
   };
   P.param = k => new URLSearchParams(location.search).get(k) || '';
+  // "JUAN VEGA" o "juan vega" se escriben Juan Vega
+  P.nombre = n => { n = String(n || '').trim(); return n === n.toUpperCase() || n === n.toLowerCase() ? n.toLowerCase().replace(/(^|\s)\S/g, x => x.toUpperCase()) : n; };
   P.iniciales = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase();
 
   // ---------- Pedidos ----------
@@ -146,7 +168,7 @@
   P.estadoTexto = s => EST[P.estado(s)][0];
   P.estadoHtml = s => `<span class="p-est ${EST[P.estado(s)][1]}">${P.estadoTexto(s)}</span>`;
   P.entrega = m => m === 'punto' ? 'Recoge en la tienda' : 'Domicilio';
-  P.pago = m => ({ nequi: 'Nequi', efectivo: 'Efectivo', cash: 'Efectivo', paypal: 'PayPal', payu: 'PayU', card: 'Tarjeta' })[String(m || '').toLowerCase()] || (m ? P.oracion(m) : 'Sin registrar');
+  P.pago = m => ({ nequi: 'Nequi', efectivo: 'Efectivo', cash: 'Efectivo', paypal: 'PayPal', payu: 'PayU', card: 'Tarjeta', tarjeta: 'Tarjeta', transferencia: 'Transferencia', transfer: 'Transferencia' })[String(m || '').toLowerCase()] || (m ? P.oracion(m) : 'Sin registrar');
   P.direccion = a => a ? [a.street, a.city, a.dept].filter(Boolean).join(', ') : '';
   P.lineas = (items) => (items || []).map(i => `<tr><td>${P.esc(i.title || i.name || 'Producto')}<span class="p-sub">${P.num(i.qty || 1)} kg × ${P.pesos(i.price)}</span></td><td>${P.pesos(i.price * (i.qty || 1))}</td></tr>`).join('');
   P.whatsapp = (tel, texto) => { let n = String(tel || '').replace(/\D/g, ''); if (n.length === 10) n = '57' + n; return n.length >= 11 ? `https://wa.me/${n}?text=${encodeURIComponent(texto)}` : ''; };

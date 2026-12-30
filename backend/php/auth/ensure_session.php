@@ -5,6 +5,7 @@ header('Content-Type: application/json; charset=utf-8');
 define('BYPASS_SECURITY', true);
 require_once __DIR__ . '/../core/conexion.php';
 require_once __DIR__ . '/../core/sesion.php';
+require_once __DIR__ . '/../core/permisos.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     echo json_encode(['success' => false, 'message' => 'Método no permitido.']);
@@ -13,7 +14,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 $u = dc_usuario_actual($conexion);
 $email = trim((string)($_POST['email'] ?? ''));
 if ($u && ($email === '' || strcasecmp($u['email'], $email) === 0)) {
-    echo json_encode(['success' => true, 'message' => 'Sesión activa.', 'rol' => $u['rol']]);
+    echo json_encode(['success' => true, 'message' => 'Sesión activa.', 'rol' => $u['rol'], 'permisos' => dc_mis_permisos($conexion)]);
 } else {
     echo json_encode(['success' => false, 'message' => 'Inicia sesión de nuevo.', 'code' => 'login_required']);
 }
